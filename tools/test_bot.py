@@ -8,7 +8,8 @@
   * всё, что бот отправляет, проходит ограничения Telegram: HTML-разметка, длина
     текста/подписи, длина текста кнопки и callback_data, файлы картинок существуют;
   * кнопки из старых сообщений (другой раздел, до перезапуска, старый формат);
-  * статистика, серия дней, напоминания, донаты, админ-команды.
+  * статистика, серия дней, напоминания, донаты, админ-команды;
+  * кодовые слова из роликов: слово в чате (регистр, опечатка), /start <code>, /video_stats.
 Код выхода 1, если есть ошибки.
 """
 import asyncio
@@ -554,6 +555,147 @@ async def test_misc_commands() -> None:
         fail("[клавиатура] после /start клавиатура прислана ещё раз")
 
 
+async def test_video_links() -> None:
+    """Кодовые слова из роликов: слово в чате (регистр, кавычки, опечатка), /start <code>,
+    сессия «задача из ролика + 2», кнопка «Все задачи №…», статистика /video_stats."""
+    context[0] = "ролики"
+    if set(bot.VIDEO_INDEX) != set(bot.VIDEO_LINKS):
+        fail(f"[ролики] не найдены вопросы для ссылок: {sorted(set(bot.VIDEO_LINKS) - set(bot.VIDEO_INDEX))}")
+    for code, (track_key, section_key, idx) in bot.VIDEO_INDEX.items():
+        link = bot.VIDEO_LINKS[code]
+        questions = bot.get_section(track_key, section_key)["questions"]
+        same = [q for q in questions if " ".join(q["text"].split()).startswith(" ".join(link["text_prefix"].split()))]
+        if len(same) != 1 or questions[idx] is not same[0]:
+            fail(f"[ролики] {code}: ссылка находит не ровно один вопрос")
+
+    def typo(word: str) -> str:
+        mid = len(word) // 2
+        return word[:mid] + ("о" if word[mid] != "о" else "а") + word[mid + 1:]
+
+    async def enter(code: str, sent: list[Sent], user, how: str) -> None:
+        track_key, section_key, idx = bot.VIDEO_INDEX[code]
+        title = bot.VIDEO_LINKS[code]["title"]
+        q = bot.get_section(track_key, section_key)["questions"][idx]
+        if not sent or "🎬" not in sent[0].text or html.escape(title) not in sent[0].text:
+            fail(f"[ролики] {how}: нет сообщения «🎬 Задача из ролика: {title}»")
+            return
+        if len(sent) < 2 or q["text"][:40] not in html.unescape(sent[1].text):
+            fail(f"[ролики] {how}: после заголовка не пришла задача из ролика")
+        s = bot.user_sessions.get(user.id)
+        if not s or s.get("video") != code or s["order"][0] != idx or len(s["order"]) != 3 \
+                or len(set(s["order"])) != 3 or (s["track"], s["section"]) != (track_key, section_key):
+            fail(f"[ролики] {how}: неверная сессия {s}")
+
+    # слово в чате: разный регистр, кавычки/пробелы, ё, одна опечатка
+    for n, (code, link) in enumerate(bot.VIDEO_LINKS.items()):
+        user = SimpleNamespace(id=7000 + n, full_name="Зритель")
+        for kw in link["keywords"]:
+            variants = [kw, kw.upper(), kw.capitalize(), f"  «{kw}» ", kw.replace("е", "ё")]
+            if len(bot.normalize_word(kw)) >= bot.VIDEO_FUZZY_MIN:
+                variants.append(typo(kw))
+            for v in variants:
+                sent = await send_text(bot.video_word, v, user=user)
+                await enter(code, sent, user, f"слово «{v}»")
+        # две опечатки — уже не узнаём
+        kw0 = bot.normalize_word(link["keywords"][0])
+        far = kw0[0] + "ъ" + kw0[2:-2] + "ъ" + kw0[-1]
+        if bot.match_video_word(far) is not None:
+            fail(f"[ролики] «{far}» (две опечатки) узнан как {bot.match_video_word(far)}")
+
+    # deep link для каждого code — в том числе новым пользователем
+    for n, code in enumerate(bot.VIDEO_LINKS):
+        user = SimpleNamespace(id=7100 + n, full_name="Новичок по ссылке")
+        sent = await send_text(bot.cmd_start, f"/start {code}", user=user)
+        await enter(code, sent, user, f"/start {code}")
+        if sent and sent[0].markup is not bot.MAIN_KEYBOARD:
+            fail(f"[ролики] /start {code}: новому пользователю не пришла нижняя клавиатура")
+        conn = sqlite3.connect(bot.DB_PATH)
+        known = conn.execute("SELECT 1 FROM users WHERE user_id = ?", (user.id,)).fetchone()
+        conn.close()
+        if not known:
+            fail(f"[ролики] /start {code}: пользователь не зарегистрирован")
+
+    # прохождение: задача из ролика → кнопка «Все задачи №…» → ещё 2 → итог
+    user = SimpleNamespace(id=7200, full_name="Решатель")
+    code = "trubka"
+    await send_text(bot.cmd_start, f"/start {code}", user=user)
+    s = bot.user_sessions[user.id]
+    track_key, section_key, idx = bot.VIDEO_INDEX[code]
+    questions = bot.get_section(track_key, section_key)["questions"]
+    all_cb = f"section:{track_key}:{section_key}"
+    sent = await press(f"ans:{s['sid']}:{idx}:{questions[idx]['correct']}", user)
+    if not any(all_cb in x.callbacks() for x in sent):
+        fail("[ролики] после задачи из ролика нет кнопки «📚 Все задачи №…»")
+    label = [b.text for x in sent if x.markup is not None and hasattr(x.markup, "inline_keyboard")
+             for row in x.markup.inline_keyboard for b in row if b.callback_data == all_cb]
+    if label and label[0] != "📚 Все задачи №26":
+        fail(f"[ролики] подпись кнопки: {label[0]}")
+    if not any(f"sol:{s['sid']}:{idx}" in x.callbacks() for x in sent):
+        fail("[ролики] у задачи из ролика нет «📖 Полное решение»")
+    await press(f"sol:{s['sid']}:{idx}", user)
+    for i in s["order"][1:]:
+        sent = await press(f"q:{s['sid']}:{i}", user)
+        if not sent or "Вопрос" not in sent[-1].text or "/3" not in sent[-1].text:
+            fail("[ролики] в сессии из ролика номер вопроса не «…/3»")
+        sent = await press(f"ans:{s['sid']}:{i}:{(questions[i]['correct'] + 1) % len(questions[i]['options'])}", user)
+        if any(all_cb in x.callbacks() for x in sent):
+            fail("[ролики] кнопка «Все задачи» у обычной задачи сессии")
+    sent = await press("finish", user)
+    if not sent or "1/3" not in sent[-1].text:
+        fail(f"[ролики] итог сессии из ролика посчитан не из 3: {sent[-1].text[:120] if sent else ''}")
+    if not any(all_cb in x.callbacks() for x in sent):
+        fail("[ролики] в итоге нет кнопки «📚 Все задачи №…»")
+    if not any("mistakes" in x.callbacks() for x in sent):
+        fail("[ролики] ошибки из сессии ролика не попали в «Работу над ошибками»")
+    await press(all_cb, user)
+    s2 = bot.user_sessions[user.id]
+    if s2.get("video") or len(s2["order"]) != len(questions):
+        fail("[ролики] «Все задачи №…» не открыли обычный раздел номера")
+
+    # /start без параметра и с чужим параметром — как раньше
+    for text in ("/start", "/start unknown_code"):
+        newbie = SimpleNamespace(id=7300 + len(text), full_name="Обычный")
+        sent = await send_text(bot.cmd_start, text, user=newbie)
+        if not sent or "Physics Bot" not in sent[0].text or newbie.id in bot.user_sessions:
+            fail(f"[ролики] «{text}» работает не как обычный /start")
+
+    # незнакомые слова и кнопки нижней клавиатуры словом из ролика не считаются
+    for text in ("привет", "квиз", "ок", bot.QUIZ_BUTTON, bot.STATS_BUTTON, bot.MISTAKES_BUTTON, bot.DONATE_BUTTON):
+        if bot.match_video_word(text):
+            fail(f"[ролики] «{text}» принят за слово из ролика")
+        if await send_text(bot.video_word, text, user=SimpleNamespace(id=7400, full_name="x")):
+            fail(f"[ролики] на «{text}» бот ответил как на слово из ролика")
+    names = [h.callback.__name__ for h in bot.dp.message.handlers]
+    if names[-1] != "video_word":
+        fail(f"[ролики] обработчик слов не последний: {names[-3:]}")
+    for button in (bot.QUIZ_BUTTON, bot.STATS_BUTTON, bot.MISTAKES_BUTTON, bot.DONATE_BUTTON):
+        owner = None
+        for h in bot.dp.message.handlers:
+            msg = FakeMessage(USER)
+            msg.text = button
+            try:
+                ok, _ = await h.check(msg, bot=bot.bot)
+            except Exception:
+                ok = False
+            if ok:
+                owner = h.callback.__name__
+                break
+        if owner in (None, "video_word"):
+            fail(f"[ролики] кнопку «{button}» перехватывает {owner}")
+
+    # статистика
+    st = bot.get_video_stats()
+    if st["trubka"]["deeplink"] < 2 or st["trubka"]["word"] < 1 or st["trubka"]["answered"] != 1 \
+            or st["trubka"]["correct"] != 1:
+        fail(f"[ролики] статистика trubka: {st['trubka']}")
+    admin = SimpleNamespace(id=bot.ADMIN_ID, full_name="Админ")
+    sent = await send_text(bot.cmd_video_stats, "/video_stats", user=admin)
+    if not sent or not all(code in sent[0].text for code in bot.VIDEO_LINKS):
+        fail("[ролики] /video_stats показывает не все ролики")
+    if await send_text(bot.cmd_video_stats, "/video_stats"):
+        fail("[ролики] /video_stats отвечает не админу")
+
+
 async def main() -> None:
     tmp = tempfile.mkdtemp(prefix="physbot-test-")
     bot.DB_PATH = os.path.join(tmp, "stats.db")
@@ -570,6 +712,7 @@ async def main() -> None:
     await test_mistakes(sections)
     await test_stats_and_streak()
     await test_misc_commands()
+    await test_video_links()
 
     print(f"Сообщений проверено: {checked['messages']}, кнопок: {checked['buttons']}")
     uniq = list(dict.fromkeys(failures))

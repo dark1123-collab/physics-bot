@@ -29,6 +29,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from formula_render import render_formula
 from questions import LEGACY_SECTION_TITLES, QUESTION_INDEX, TRACKS
+from questions.video_links import VIDEO_LINKS
 
 # Токен читается из переменной окружения BOT_TOKEN (так задаётся на хостинге).
 # Для удобного локального запуска, если переменной окружения нет, берётся
@@ -189,6 +190,124 @@ def section_title(db_key: str) -> str:
     return LEGACY_SECTION_TITLES.get(db_key, db_key)
 
 
+# ───────────── задачи из роликов (кодовые слова, questions/video_links.py) ─────────────
+
+VIDEO_EXTRA = 2          # сколько ещё задач того же номера добавить к задаче из ролика
+VIDEO_FUZZY_MIN = 5      # для слов от стольких букв прощается одна опечатка
+
+
+def normalize_word(text: str) -> str:
+    """«  „Трубка“ » → «трубка»: регистр, ё/е, пробелы, кавычки и знаки препинания не важны."""
+    return re.sub(r"[^0-9a-zа-я]", "", (text or "").lower().replace("ё", "е"))
+
+
+def within_one_edit(a: str, b: str) -> bool:
+    """Расстояние Левенштейна между a и b не больше 1."""
+    if a == b:
+        return True
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    if len(a) == len(b):
+        return a[i + 1:] == b[i + 1:]      # замена
+    return a[i:] == b[i + 1:]              # вставка / удаление
+
+
+def _edit_distance(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def resolve_video_links() -> dict[str, tuple[str, str, int]]:
+    """code -> (трек, раздел, индекс вопроса). Ссылка, которая не находит ровно один
+    вопрос, пропускается с понятной ошибкой в логе (бот при этом работает)."""
+    resolved = {}
+    for code, link in VIDEO_LINKS.items():
+        section = TRACKS.get(link["track"], {}).get("sections", {}).get(link["section"])
+        if not section:
+            logging.error("video_links: «%s» — нет раздела %s:%s", code, link["track"], link["section"])
+            continue
+        prefix = " ".join(link["text_prefix"].rstrip("…. ").split())
+        found = [i for i, q in enumerate(section["questions"]) if " ".join(q["text"].split()).startswith(prefix)]
+        if len(found) != 1:
+            logging.error("video_links: «%s» — по началу «%s» в %s:%s найдено вопросов: %d (нужен ровно 1)",
+                          code, prefix, link["track"], link["section"], len(found))
+            continue
+        resolved[code] = (link["track"], link["section"], found[0])
+    # Слова разных роликов не должны путаться даже с опечаткой.
+    words = [(normalize_word(w), code) for code, link in VIDEO_LINKS.items() for w in link["keywords"]]
+    for k, (w1, c1) in enumerate(words):
+        for w2, c2 in words[k + 1:]:
+            if c1 != c2 and (w1 == w2 or (min(len(w1), len(w2)) >= VIDEO_FUZZY_MIN and _edit_distance(w1, w2) <= 2)):
+                logging.error("video_links: слова «%s» (%s) и «%s» (%s) слишком похожи", w1, c1, w2, c2)
+    return resolved
+
+
+VIDEO_INDEX = resolve_video_links()
+
+
+def match_video_word(text: str) -> str | None:
+    """Код ролика по присланному слову: сначала точное совпадение, затем одна опечатка
+    (только для слов от VIDEO_FUZZY_MIN букв)."""
+    word = normalize_word(text)
+    if not word:
+        return None
+    candidates = [(normalize_word(w), code) for code, link in VIDEO_LINKS.items()
+                  if code in VIDEO_INDEX for w in link["keywords"]]
+    for w, code in candidates:
+        if word == w:
+            return code
+    fuzzy = {code for w, code in candidates
+             if len(w) >= VIDEO_FUZZY_MIN and len(word) >= VIDEO_FUZZY_MIN - 1 and within_one_edit(word, w)}
+    return fuzzy.pop() if len(fuzzy) == 1 else None
+
+
+def record_video_hit(user_id: int, code: str, source: str) -> None:
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("INSERT INTO video_link_hits (user_id, code, source, ts) VALUES (?, ?, ?, ?)",
+                 (user_id, code, source, datetime.utcnow().isoformat()))
+    conn.commit()
+    conn.close()
+
+
+def record_video_answer(user_id: int, code: str, correct: bool) -> None:
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("INSERT INTO video_link_answers (user_id, code, correct, ts) VALUES (?, ?, ?, ?)",
+                 (user_id, code, int(correct), datetime.utcnow().isoformat()))
+    conn.commit()
+    conn.close()
+
+
+def get_video_stats() -> dict[str, dict]:
+    conn = sqlite3.connect(DB_PATH)
+    stats = {code: {"word": 0, "deeplink": 0, "people": 0, "answered": 0, "correct": 0} for code in VIDEO_LINKS}
+    for code, source, n in conn.execute("SELECT code, source, COUNT(*) FROM video_link_hits GROUP BY code, source"):
+        stats.setdefault(code, {"word": 0, "deeplink": 0, "people": 0, "answered": 0, "correct": 0})[source] = n
+    for code, n in conn.execute("SELECT code, COUNT(DISTINCT user_id) FROM video_link_hits GROUP BY code"):
+        stats[code]["people"] = n
+    for code, n, ok in conn.execute("SELECT code, COUNT(*), SUM(correct) FROM video_link_answers GROUP BY code"):
+        if code in stats:
+            stats[code]["answered"], stats[code]["correct"] = n, ok or 0
+    conn.close()
+    return stats
+
+
+def all_tasks_button(session: dict) -> InlineKeyboardButton:
+    """«📚 Все задачи №26» — обычный раздел номера, из которого задача из ролика."""
+    title = get_section(session["track"], session["section"])["title"]
+    return InlineKeyboardButton(text=f"📚 Все задачи {title.split()[0]}",
+                                callback_data=f"section:{session['track']}:{session['section']}")
+
+
 def init_db() -> None:
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
@@ -254,6 +373,30 @@ def init_db() -> None:
             charge_id TEXT NOT NULL UNIQUE,
             created_at TEXT NOT NULL,
             refunded INTEGER NOT NULL DEFAULT 0
+        )
+        """
+    )
+    # Входы по кодовым словам из роликов: source = "word" (слово в чате) или "deeplink" (/start <code>).
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS video_link_hits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            code TEXT NOT NULL,
+            source TEXT NOT NULL,
+            ts TEXT NOT NULL
+        )
+        """
+    )
+    # Ответы на саму задачу из ролика (первую в такой сессии).
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS video_link_answers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            code TEXT NOT NULL,
+            correct INTEGER NOT NULL,
+            ts TEXT NOT NULL
         )
         """
     )
@@ -544,6 +687,12 @@ def result_tier(percentage: int) -> str:
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
     touch_user(message.from_user.id, message.from_user.full_name)
+    # Ссылка из ролика: t.me/<бот>?start=<code> → сразу задача из ролика.
+    parts = (message.text or "").split(maxsplit=1)
+    code = parts[1].strip().lower() if len(parts) > 1 else ""
+    if code in VIDEO_INDEX:
+        await start_video_session(message, code, "deeplink")
+        return
     await message.answer(
         "⚡️ <b>Physics Bot</b>\n"
         "Тренажёр формул по физике\n\n"
@@ -713,6 +862,35 @@ async def choose_section(callback: CallbackQuery) -> None:
     await show_map(callback.from_user.id, callback.message)
 
 
+async def start_video_session(message: Message, code: str, source: str) -> None:
+    """Сессия «задача из ролика + VIDEO_EXTRA задач того же номера»; первой — задача из ролика."""
+    user_id = message.from_user.id
+    touch_user(user_id, message.from_user.full_name)
+    record_video_hit(user_id, code, source)
+    track_key, section_key, video_index = VIDEO_INDEX[code]
+    questions = get_section(track_key, section_key)["questions"]
+    others = [i for i in range(len(questions)) if i != video_index]
+    order = [video_index] + random.sample(others, min(VIDEO_EXTRA, len(others)))
+    user_sessions[user_id] = {
+        "track": track_key,
+        "section": section_key,
+        "answers": {},
+        "order": order,
+        "sid": secrets.token_hex(3),
+        "video": code,
+    }
+    save_session(user_id)
+    text = (f"🎬 <b>Задача из ролика: {html.escape(VIDEO_LINKS[code]['title'])}</b>\n\n"
+            f"Реши её, а потом ещё {len(order) - 1} задачи того же номера — кнопка ▶️.")
+    if source == "deeplink":
+        # Новый пользователь пришёл по ссылке — сразу даём нижнюю клавиатуру.
+        await message.answer(text, reply_markup=MAIN_KEYBOARD)
+        mark_keyboard_sent(user_id)
+    else:
+        await message.answer(text)
+    await show_question(user_id, message, video_index)
+
+
 async def show_map(user_id: int, message: Message) -> None:
     session = get_session(user_id)
     section = get_session_section(session)
@@ -734,7 +912,7 @@ async def show_map(user_id: int, message: Message) -> None:
     correct = sum(1 for i, c in answers.items() if c == questions[i]["correct"])
     text = (
         f"<b>{section['title']}</b>\n"
-        f"Отвечено: {len(answers)}/{len(questions)} · Правильно: {correct}\n\n"
+        f"Отвечено: {len(answers)}/{len(order)} · Правильно: {correct}\n\n"
         + (
             "📋 Сначала самые свежие ошибки. Ответишь верно — вопрос уйдёт из списка:"
             if session["track"] == MISTAKES_TRACK
@@ -806,7 +984,7 @@ async def show_question(user_id: int, message: Message, index: int) -> None:
     section = get_session_section(session)
     questions = section["questions"]
     order = session["order"]
-    total = len(questions)
+    total = len(order)
     position = order.index(index)
     q = questions[index]
     answers = session["answers"]
@@ -824,8 +1002,8 @@ async def show_question(user_id: int, message: Message, index: int) -> None:
         else:
             result_line = (
                 f"❌ <b>Отвечено неверно.</b> Ваш ответ: "
-                f"{OPTION_LETTERS[chosen]}) {q['options'][chosen]}\n"
-                f"Правильный ответ: <b>{OPTION_LETTERS[q['correct']]}) {q['options'][q['correct']]}</b>"
+                f"{OPTION_LETTERS[chosen]}) {html.escape(q['options'][chosen])}\n"
+                f"Правильный ответ: <b>{OPTION_LETTERS[q['correct']]}) {html.escape(q['options'][q['correct']])}</b>"
             )
         text = f"{header}\n\n{result_line}\n\n💡 {q['explanation']}"
         source = q.get("source")
@@ -837,6 +1015,8 @@ async def show_question(user_id: int, message: Message, index: int) -> None:
             # чтобы не заваливать чат (см. send_full_solution).
             builder.row(InlineKeyboardButton(
                 text="📖 Полное решение", callback_data=f"sol:{session['sid']}:{index}"))
+        if session.get("video") and index == order[0]:
+            builder.row(all_tasks_button(session))
         builder.row(*nav_buttons(index, session))
         markup = builder.as_markup()
 
@@ -869,7 +1049,7 @@ async def show_question(user_id: int, message: Message, index: int) -> None:
             # На телефоне длинный вариант обрезается в кнопке «…». Тогда варианты
             # пишем в тексте вопроса, а кнопки — одни буквы в один ряд.
             header += "\n\n" + "\n".join(
-                f"<b>{OPTION_LETTERS[i]})</b> {option}" for i, option in enumerate(q["options"]))
+                f"<b>{OPTION_LETTERS[i]})</b> {html.escape(option)}" for i, option in enumerate(q["options"]))
             for i in range(len(q["options"])):
                 builder.button(text=OPTION_LETTERS[i], callback_data=f"ans:{session['sid']}:{index}:{i}")
             builder.adjust(len(q["options"]))
@@ -983,6 +1163,8 @@ async def check_answer(callback: CallbackQuery) -> None:
     session["answers"][index] = choice
     save_session(user_id)
     record_answer(user_id, answer_section_key(session, q), is_correct, q.get("id"))
+    if session.get("video") and index == session["order"][0]:
+        record_video_answer(user_id, session["video"], is_correct)
     touch_user(user_id, callback.from_user.full_name)
     update_streak(user_id)
 
@@ -1005,7 +1187,7 @@ async def finish_quiz(callback: CallbackQuery) -> None:
 
     section = get_session_section(session)
     questions = section["questions"]
-    total = len(questions)
+    total = len(session["order"])
     answers = session["answers"]
     score = sum(1 for i, c in answers.items() if c == questions[i]["correct"])
     percentage = round(score / total * 100) if total else 0
@@ -1016,6 +1198,8 @@ async def finish_quiz(callback: CallbackQuery) -> None:
 
     builder = InlineKeyboardBuilder()
     builder.button(text="📋 К списку вопросов", callback_data="map")
+    if session.get("video"):
+        builder.row(all_tasks_button(session))
     mistakes_left = len(get_mistakes(user_id))
     if mistakes_left:
         builder.row(InlineKeyboardButton(text=f"{MISTAKES_BUTTON} · {mistakes_left}", callback_data="mistakes"))
@@ -1281,6 +1465,31 @@ async def cmd_admin(message: Message) -> None:
             for name, stars, created in donations["last"]
         )
     )
+
+
+@dp.message(Command("video_stats"))
+async def cmd_video_stats(message: Message) -> None:
+    if message.from_user.id != ADMIN_ID:
+        return
+    lines = []
+    for code, st in get_video_stats().items():
+        title = VIDEO_LINKS.get(code, {}).get("title", "?")
+        broken = "" if code in VIDEO_INDEX else " ⚠️ ссылка не работает"
+        lines.append(
+            f"<b>{html.escape(code)}</b> · {html.escape(title)}{broken}\n"
+            f"входы: {st['word'] + st['deeplink']} (слово {st['word']} / ссылка {st['deeplink']}) · "
+            f"людей: {st['people']} · ответили: {st['answered']} · верно: {st['correct']}"
+        )
+    await message.answer("🎬 <b>Задачи из роликов</b>\n\n" + "\n\n".join(lines))
+
+
+# Слово из ролика («трубка»). Регистрируется последним, чтобы не перехватывать
+# команды и кнопки нижней клавиатуры. Незнакомый текст, как и раньше, без ответа.
+@dp.message(F.text, ~F.text.startswith("/"))
+async def video_word(message: Message) -> None:
+    code = match_video_word(message.text)
+    if code:
+        await start_video_session(message, code, "word")
 
 
 async def daily_reminder_loop() -> None:
