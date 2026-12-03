@@ -1487,6 +1487,9 @@ async def cmd_video_stats(message: Message) -> None:
 # команды и кнопки нижней клавиатуры. Незнакомый текст, как и раньше, без ответа.
 @dp.message(F.text, ~F.text.startswith("/"))
 async def video_word(message: Message) -> None:
+    if normalize_word(message.text) == "зайка":      # пасхалка
+        await message.answer("Зайка, я тебя люблю ❤️")
+        return
     code = match_video_word(message.text)
     if code:
         await start_video_session(message, code, "word")

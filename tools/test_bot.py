@@ -659,6 +659,14 @@ async def test_video_links() -> None:
         if not sent or "Physics Bot" not in sent[0].text or newbie.id in bot.user_sessions:
             fail(f"[ролики] «{text}» работает не как обычный /start")
 
+    # пасхалка «зайка»
+    for text in ("зайка", "Зайка", " ЗАЙКА! "):
+        sent = await send_text(bot.video_word, text, user=SimpleNamespace(id=7500, full_name="x"))
+        if len(sent) != 1 or sent[0].text != "Зайка, я тебя люблю ❤️":
+            fail(f"[пасхалка] на «{text}» ответ: {[x.text for x in sent]}")
+    if await send_text(bot.video_word, "зайки", user=SimpleNamespace(id=7500, full_name="x")):
+        fail("[пасхалка] «зайки» тоже сработало")
+
     # незнакомые слова и кнопки нижней клавиатуры словом из ролика не считаются
     for text in ("привет", "квиз", "ок", bot.QUIZ_BUTTON, bot.STATS_BUTTON, bot.MISTAKES_BUTTON, bot.DONATE_BUTTON):
         if bot.match_video_word(text):
