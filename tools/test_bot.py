@@ -659,6 +659,16 @@ async def test_video_links() -> None:
         if not sent or "Physics Bot" not in sent[0].text or newbie.id in bot.user_sessions:
             fail(f"[ролики] «{text}» работает не как обычный /start")
 
+    # похожие слова разных роликов не путаются: «пуля» (4 буквы, без опечаток) и «петля» (расстояние 2)
+    for text, want in (("пуля", "pulya"), ("ПУЛЯ", "pulya"), ("пулька", "pulya"), ("пулка", "pulya"),
+                       ("петля", "petlya"), ("петла", "petlya"), ("путля", "petlya"),
+                       ("пеля", "petlya"), ("пулля", None), ("пула", None)):
+        got = bot.match_video_word(text)
+        if got != want:
+            fail(f"[ролики] «{text}» → {got}, ожидалось {want}")
+    if bot._edit_distance("пуля", "петля") != 2:
+        fail("[ролики] расстояние «пуля»–«петля» не 2")
+
     # пасхалка «зайка»
     for text in ("зайка", "Зайка", " ЗАЙКА! "):
         sent = await send_text(bot.video_word, text, user=SimpleNamespace(id=7500, full_name="x"))
