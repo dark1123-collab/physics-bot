@@ -668,6 +668,14 @@ async def test_video_links() -> None:
             fail(f"[ролики] «{text}» → {got}, ожидалось {want}")
     if bot._edit_distance("пуля", "петля") != 2:
         fail("[ролики] расстояние «пуля»–«петля» не 2")
+    # «шарики»: все формы и одна опечатка ведут к shariki, задача — последняя в ЕГЭ №26
+    for text, want in (("шарики", "shariki"), ("Шарик", "shariki"), ("шарички", "shariki"), ("шарикы", "shariki"),
+                       ("шар", None)):
+        got = bot.match_video_word(text)
+        if got != want:
+            fail(f"[ролики] «{text}» → {got}, ожидалось {want}")
+    if bot.VIDEO_INDEX.get("shariki") != ("ege", "task26", len(bot.TRACKS["ege"]["sections"]["task26"]["questions"]) - 1):
+        fail(f"[ролики] shariki → {bot.VIDEO_INDEX.get('shariki')}")
 
     # пасхалка «зайка»
     for text in ("зайка", "Зайка", " ЗАЙКА! "):
