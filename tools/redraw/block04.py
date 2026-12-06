@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Arc, Circle, Ellipse, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
 from style import (ACCENT, FILL, FONT, GRID, INK, LW, MUTED, Circuit, Plot, _arc_scale, _num, badge,  # noqa: E402
                    block, canvas, dial_meter, dynamometer, hatch, save, vec)
+import devices as dv  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview")
 OIL = "#fde68a"      # масло / керосин
@@ -172,25 +173,34 @@ for nm, (dx, dy, ha, va) in lab.items():
             style="italic" if nm == "S" else "normal", fontweight="normal" if nm == "S" else "bold")
 finish(fig, ax, "t13_lens_point", (-3.9 * K, 4.0 * K), (-1.95, 1.95))
 
-# Изображение AB (x = 2,8F, h = 1) → предмет 2 (x = −1,556F, вниз на 0,556); 3 — длиннее; 1 — вверх; 4 — справа
-K = 1.25
-fig, ax = canvas((7.6, 3.9))
-wire(ax, (-3.5 * K, 0), (3.5 * K, 0), lw=1.6)
-lens(ax, 1.75, K)
-for s in (1, -1):
-    wire(ax, (-3.3 * K, -s * 3.3 / 2.8 * K), (3.3 * K, s * 3.3 / 2.8 * K), lw=1.3, ls=(0, (5, 4)))
-xo = -1.0 / (1 - 1 / 2.8) * K                  # −1,556F
-objs = [("1", xo, 0.5556), ("3", xo, -1.0), ("2", xo, -0.5556), ("4", 1.5 * K, -1.5 / 2.8)]
-for nm, x, y in objs:
-    arrow(ax, (x, 0), (x, y * K), color=ACCENT, lw=2.4, ms=18)
-ax.text(xo + 0.14, 0.5556 * K + 0.02, "1", ha="left", va="bottom", fontsize=FONT, fontweight="bold")
-ax.text(xo + 0.14, -0.5556 * K - 0.04, "2", ha="left", va="top", fontsize=FONT, fontweight="bold")
-ax.text(xo + 0.14, -1.0 * K - 0.02, "3", ha="left", va="top", fontsize=FONT, fontweight="bold")
-ax.text(1.5 * K + 0.12, -1.5 / 2.8 * K - 0.05, "4", ha="left", va="top", fontsize=FONT, fontweight="bold")
-arrow(ax, (2.8 * K, 0), (2.8 * K, 1.0 * K), color=INK, lw=2.4, ms=18)
-ax.text(2.8 * K + 0.14, 0.12, "A", ha="left", va="bottom", fontsize=FONT + 1, style="italic")
-ax.text(2.8 * K + 0.14, 1.0 * K - 0.08, "B", ha="left", va="top", fontsize=FONT + 1, style="italic")
-finish(fig, ax, "t13_lens_object", (-3.7 * K, 3.7 * K), (-2.0, 2.0))
+# Изображение AB → какой из предметов 1–4 его даёт (как в оригинале, 1687×448)
+fig, ax = dv.canvas_px(1687, 448)
+D_, G_ = dv.DARK, "#1f9a46"
+
+
+def px_arrow(p0, p1, color, lw=2.4, ms=22):
+    ax.annotate("", xy=p1, xytext=p0, arrowprops=dict(arrowstyle="-|>", color=color, lw=lw, mutation_scale=ms,
+                                                      shrinkA=0, shrinkB=0), zorder=5)
+
+
+ax.plot([382, 1302], [226, 226], color=D_, lw=2.4, zorder=2)
+px_arrow((841, 226), (841, 14), D_, lw=2.8)
+px_arrow((841, 226), (841, 438), D_, lw=2.8)
+for x_, t_ in ((538, "2F"), (692, "F"), (990, "F"), (1138, "2F")):
+    ax.plot([x_, x_], [214, 238], color=D_, lw=2.4, zorder=2)
+    ax.text(x_ - 2, 262, f"${t_}$", ha="center", va="center", fontsize=FONT + 7, color=D_)
+ax.plot([410, 1275], [67, 386], color=D_, lw=2, ls=(0, (6, 4)), zorder=1)
+ax.plot([410, 1260], [385, 72], color=D_, lw=2, ls=(0, (6, 4)), zorder=1)
+px_arrow((1258, 226), (1258, 72), G_)
+ax.text(1288, 95, "$B$", ha="center", va="center", fontsize=FONT + 7, color=D_)
+ax.text(1287, 200, "$A$", ha="center", va="center", fontsize=FONT + 7, color=D_)
+px_arrow((612, 141), (612, 57), G_)
+px_arrow((612, 226), (612, 311), G_)
+px_arrow((612, 311), (612, 385), G_)
+px_arrow((1065, 226), (1065, 308), G_)
+for t_, x_, y_ in (("1", 586, 85), ("2", 587, 290), ("3", 587, 372), ("4", 1060, 340)):
+    ax.text(x_, y_, t_, ha="center", va="center", fontsize=FONT + 6, color=G_, fontweight="bold")
+save(fig, out("t13_lens_object"))
 
 # Ключ К: положение 1 — катушка L, положение 2 — катушка Lx
 fig, ax = canvas((5.4, 3.8))
@@ -317,13 +327,29 @@ def magnet(ax, x, y, left, right, w=1.1, h=0.75):
 
 
 # Магнит 1 (N|S) отодвигают влево от деревянного кольца №1; магнит 2 (S|N) — от медного кольца №2
-fig, ax = canvas((8.4, 2.9))
-for x0, (lp, rp), nm in ((0, ("N", "S"), "№ 1"), (4.6, ("S", "N"), "№ 2")):
-    magnet(ax, x0, 0, lp, rp)
-    ax.add_patch(Ellipse((x0 + 3.0, 0.375), 0.42, 1.7, fc="none", ec=INK, lw=LW + 1.2))
-    ax.text(x0 + 3.3, 1.25, nm, ha="left", va="bottom", fontsize=FONT)
-    arrow(ax, (x0 + 1.5, -0.4), (x0 + 0.5, -0.4), lw=1.8, ms=18)
-finish(fig, ax, "t14_rings_magnet", (-0.3, 8.6), (-0.8, 1.7))
+# (как в оригинале, 2332×480: объёмные магниты и золотистые кольца)
+fig, ax = dv.canvas_px(2332, 480)
+D_ = dv.DARK
+COL = {"N": ("#6fa6e6", "#a7c7ef", "#4a91e2"), "S": ("#d73446", "#e6808c", "#cf0a1d")}
+for dx, (lp, rp), nm in ((0, ("N", "S"), "№ 1"), (1020, ("S", "N"), "№ 2")):
+    x0_, xm_, x1_, yt_, yb_, ox, oy = 255 + dx, 417 + dx, 577 + dx, 226, 368, 61, -61
+    for xa, xb, p_ in ((x0_, xm_, lp), (xm_, x1_, rp)):
+        ax.add_patch(Polygon([(xa, yt_), (xb, yt_), (xb + ox, yt_ + oy), (xa + ox, yt_ + oy)], fc=COL[p_][1], ec=D_,
+                             lw=2.2, joinstyle="round", zorder=2))
+        ax.add_patch(Rectangle((xa, yt_), xb - xa, yb_ - yt_, fc=COL[p_][0], ec=D_, lw=2.2, zorder=2))
+        ax.text((xa + xb) / 2, 302, f"${p_}$", ha="center", va="center", fontsize=FONT + 16, color=D_, zorder=3)
+    ax.add_patch(Polygon([(x1_, yt_), (x1_ + ox, yt_ + oy), (x1_ + ox, yb_ + oy), (x1_, yb_)], fc=COL[rp][2], ec=D_,
+                         lw=2.2, joinstyle="round", zorder=2))
+    ax.annotate("", xy=(373 + dx, 434), xytext=(535 + dx, 434),
+                arrowprops=dict(arrowstyle="-|>", color=D_, lw=2.6, mutation_scale=34, shrinkA=0, shrinkB=0))
+    # кольцо: золотистый торец слева, лицевая сторона, отверстие
+    ax.add_patch(Ellipse((824 + dx, 252), 98, 358, fc="#e8c76a", ec=D_, lw=2.4, zorder=2))
+    ax.add_patch(Ellipse((853 + dx, 252), 98, 358, fc="white", ec=D_, lw=2.4, zorder=2.1))
+    ax.add_patch(Ellipse((824 + dx, 252), 98, 358, fc="none", ec=D_, lw=2.2, zorder=2.2))
+    for y_ in (73, 431):
+        ax.plot([824 + dx, 853 + dx], [y_, y_], color=D_, lw=2.4, zorder=2.3)
+    ax.text(960 + dx, 42, nm, ha="center", va="center", fontsize=FONT + 14, color=D_)
+save(fig, out("t14_rings_magnet"))
 
 # Бусинки: A (+3q) — C (середина) — B (−1,5q)
 fig, ax = canvas((5.2, 1.6))
@@ -337,125 +363,174 @@ for x, nm in ((0, "A"), (2.2, "C"), (4.4, "B")):
     ax.text(x, -0.3, nm, ha="center", va="top", fontsize=FONT + 1, style="italic")
 finish(fig, ax, "t14_beads", (-0.6, 5.0), (-0.85, 0.85))
 
-# Таблица q(t)
-fig, ax = canvas((9.6, 1.4))
-ts = list(range(10))
+# Таблица q(t) (как в оригинале, 1687×177: зелёный столбец заголовков, широкие ячейки)
+fig, ax = dv.canvas_px(1687, 177)
+D_, GB = dv.DARK, "#9aa3a8"
+x0_, x1_, y0_, ym_, y1_, xh_ = 154, 1533, 9, 88, 167, 318
+cw = (x1_ - xh_) / 10
+frame = FancyBboxPatch((x0_, y0_), x1_ - x0_, y1_ - y0_, boxstyle="round,pad=0,rounding_size=9", fc="white",
+                       ec="none", zorder=1)
+ax.add_patch(frame)
+hdr = Rectangle((x0_, y0_), xh_ - x0_, y1_ - y0_, fc="#1f9a46", ec="none", zorder=1.5)
+ax.add_patch(hdr)
+hdr.set_clip_path(frame)
+ax.plot([x0_, x1_], [ym_, ym_], color=GB, lw=2.2, zorder=2)
+for i in range(10):
+    ax.plot([xh_ + i * cw] * 2, [y0_, y1_], color=GB, lw=2.2, zorder=2)
+ax.add_patch(FancyBboxPatch((x0_, y0_), x1_ - x0_, y1_ - y0_, boxstyle="round,pad=0,rounding_size=9", fc="none",
+                            ec=GB, lw=2.4, zorder=3))
 qs = ["1", "0,71", "0", "−0,71", "−1", "−0,71", "0", "0,71", "1", "0,71"]
-w0, w, hh = 2.1, 0.78, 0.6
-for r, (head, vals) in enumerate((("t, 10⁻⁶ с", [str(t) for t in ts]), ("q, 10⁻⁹ Кл", qs))):
-    y = -r * hh
-    ax.add_patch(Rectangle((0, y), w0, hh, fc=FILL, ec=INK, lw=1.4))
-    ax.text(w0 / 2, y + hh / 2, head, ha="center", va="center", fontsize=FONT - 1)
+for r, (head, vals) in enumerate(((r"$t$, $10^{-6}$с", [str(t) for t in range(10)]),
+                                  (r"$q$, $10^{-9}$Кл", qs))):
+    yc = (y0_ + ym_) / 2 if r == 0 else (ym_ + y1_) / 2
+    ax.text((x0_ + xh_) / 2, yc, head, ha="center", va="center", fontsize=FONT - 1, color="white", zorder=4)
     for i, v in enumerate(vals):
-        ax.add_patch(Rectangle((w0 + i * w, y), w, hh, fc="white", ec=INK, lw=1.4))
-        ax.text(w0 + i * w + w / 2, y + hh / 2, v, ha="center", va="center", fontsize=FONT - 2)
-finish(fig, ax, "t14_lc_table", (-0.1, w0 + 10 * w + 0.1), (-hh - 0.1, hh + 0.1))
+        ax.text(xh_ + (i + 0.5) * cw, yc, v, ha="center", va="center", fontsize=FONT + 2, color=D_, zorder=4)
+save(fig, out("t14_lc_table"))
 
 # Рис. 1: источник, амперметр, реостат (левый конец + ползунок), вольтметр на реостате. Рис. 2: U(I)
-p = Plot((0, 13), (0, 12), size=(11.0, 4.6), grid_x=rng(0, 13, 1), grid_y=rng(0, 12, 1))
-p.ax.set_position([0.42, 0.1, 0.56, 0.85])
-p.axes("I, А", "U, В")
-p.xticks([5, 10])
-p.yticks([5, 10])
-p.line([(2, 10), (12, 0)])
-p.line([(2, 5), (12, 0)])
-badge(p.ax, 7.6, 6.5, "1")
-badge(p.ax, 4.6, 5.3, "2")
-p.text(6.5, -2.2, "Рис. 2", ha="center", va="top", fontweight="bold")
-ax1 = p.fig.add_axes([0.0, 0.12, 0.36, 0.8])
-c = circ_on(ax1)
-c.wire((0, 0), (0, 3.0), (0.68, 3.0))
-c.meter(1.0, 3.0, "V")
-c.wire((1.32, 3.0), (2.0, 3.0), (2.0, 1.52))
-c.meter(2.0, 1.2, "A")
-c.wire((2.0, 0.88), (2.0, 0), (1.08, 0))
-c.battery(1.0, 0)
-c.wire((0.92, 0), (0, 0))
-dot(ax1, 0, 1.9)
-c.wire((0, 1.9), (0.4, 1.9))
-c.resistor(1.0, 1.9, w=1.2)
-c.wire((1.2, 2.45), (2.0, 2.45))
-dot(ax1, 2.0, 2.45)
-rheo_arrow(ax1, 1.2, 2.45, 2.11)
-ax1.text(1.0, -0.6, "Рис. 1", ha="center", va="top", fontsize=FONT, fontweight="bold")
-ax1.set_xlim(-0.6, 2.6)
-ax1.set_ylim(-1.2, 3.6)
-p.finish(out("t14_emf_graphs"))
+# (как в оригинале, 1687×1054: квадратная сетка 13×12 клеток по 70 px)
+fig, ax = dv.canvas_px(1687, 1054)
+D_, G_ = dv.DARK, "#1f9a46"
+X0, Y0, CS = 672, 918, 70
+GX = lambda v: X0 + v * CS  # noqa: E731
+GY = lambda v: Y0 - v * CS  # noqa: E731
+for i in range(14):
+    ax.plot([GX(i), GX(i)], [GY(0), GY(12)], color="#a7b0b5", lw=1.3, zorder=1)
+for j in range(13):
+    ax.plot([GX(0), GX(13)], [GY(j), GY(j)], color="#a7b0b5", lw=1.3, zorder=1)
+for p0, p1 in (((X0, Y0), (1658, Y0)), ((X0, Y0), (X0, 12))):
+    ax.annotate("", xy=p1, xytext=p0, arrowprops=dict(arrowstyle="-|>", color=D_, lw=2.2, mutation_scale=22,
+                                                      shrinkA=0, shrinkB=0), zorder=3)
+for v in (5, 10):
+    ax.plot([GX(v), GX(v)], [Y0, Y0 - 10], color=D_, lw=2.2, zorder=3)
+    ax.plot([X0, X0 + 10], [GY(v), GY(v)], color=D_, lw=2.2, zorder=3)
+    ax.text(GX(v), 955, str(v), ha="center", va="center", fontsize=FONT + 7, color=D_)
+    ax.text(X0 - 18, GY(v), str(v), ha="right", va="center", fontsize=FONT + 7, color=D_)
+ax.text(X0 - 26, 955, "0", ha="center", va="center", fontsize=FONT + 7, color=D_)
+ax.text(X0 - 12, 35, "$U$, В", ha="right", va="center", fontsize=FONT + 7, color=D_)
+ax.text(1622, 958, "$I$, А", ha="center", va="center", fontsize=FONT + 7, color=D_)
+ax.plot([GX(2), GX(12)], [GY(10), GY(0)], color=G_, lw=2.6, zorder=2)
+ax.plot([GX(2), GX(12)], [GY(5), GY(0)], color=G_, lw=2.6, zorder=2)
+dv.num_badge(ax, 1116, 434, 1, r=35, fc=D_, fs=FONT + 4)
+dv.num_badge(ax, 1009, 605, 2, r=35, fc=D_, fs=FONT + 4)
+ax.text(1202, 1015, "Рис. 2", ha="center", va="center", fontsize=FONT + 8, color=D_, fontweight="bold")
+# Рис. 1
+W_ = dict(color=D_, lw=2.2, zorder=2)
+ax.plot([257, 97, 97, 221], [632, 632, 288, 288], **W_)
+ax.plot([305, 420, 420], [288, 288, 498], **W_)
+ax.plot([420, 420, 270], [582, 632, 632], **W_)
+ax.plot([270, 270], [580, 688], **W_)
+ax.plot([257, 257], [616, 650], color=D_, lw=5, zorder=2)
+for (cx_, cy_), t_ in (((263, 288), "$V$"), ((420, 540), "A")):
+    ax.add_patch(Circle((cx_, cy_), 42, fc="white", ec=D_, lw=2.2, zorder=3))
+    ax.text(cx_, cy_ + 2, t_, ha="center", va="center", fontsize=FONT + 9, color=D_, zorder=4)
+ax.add_patch(Circle((97, 447), 6, fc=D_, ec="none", zorder=4))
+ax.plot([97, 195], [447, 447], **W_)
+ax.add_patch(Rectangle((195, 420), 111, 54, fc="#cfd4d6", ec=D_, lw=2.2, zorder=3))
+ax.plot([420, 252, 252], [357, 357, 395], **W_)
+ax.annotate("", xy=(252, 420), xytext=(252, 392), arrowprops=dict(arrowstyle="-|>", color=D_, lw=2.2,
+                                                                   mutation_scale=18, shrinkA=0, shrinkB=0), zorder=3)
+ax.text(272, 765, "Рис. 1", ha="center", va="center", fontsize=FONT + 8, color=D_, fontweight="bold")
+save(fig, out("t14_emf_graphs"))
 
 # Проводник АБ на проволочках, источник (+ к А), реостат (левый конец + ползунок), магнит N справа от проводника
-fig, ax = canvas((6.2, 5.4))
-A_, B_ = (0, 0), (2.4, 1.4)
-PA, PB = (0, 3.0), (2.4, 4.4)
-sup = ((-0.5, 2.71), (2.9, 4.69))
-wire(ax, *sup, lw=LW)
-for i in range(15):
-    t = i / 14
-    x = sup[0][0] + (sup[1][0] - sup[0][0]) * t
-    y = sup[0][1] + (sup[1][1] - sup[0][1]) * t
-    wire(ax, (x, y), (x + 0.12, y + 0.22), lw=1.1)
-wire(ax, PA, A_, lw=1.3)
-wire(ax, PB, (2.4, 3.12), lw=1.3)
-wire(ax, (2.4, 2.88), B_, lw=1.3)
-dot(ax, *PA)
-dot(ax, *PB)
-ax.plot([A_[0], B_[0]], [A_[1], B_[1]], color=INK, lw=6, solid_capstyle="round", zorder=4)
-ax.plot([A_[0], B_[0]], [A_[1], B_[1]], color="#e5e7eb", lw=3.6, solid_capstyle="round", zorder=5)
-ax.text(A_[0] - 0.15, A_[1] - 0.1, "А", ha="right", va="top", fontsize=FONT + 1)
-ax.text(B_[0] - 0.1, B_[1] + 0.12, "Б", ha="right", va="bottom", fontsize=FONT + 1)
-c = circ_on(ax)
-c.wire(PA, (3.82, 3.0))
-c.battery(3.9, 3.0)
-ax.text(3.75, 3.45, "+", ha="center", va="bottom", fontsize=FONT + 1)
-ax.text(4.08, 3.45, "−", ha="center", va="bottom", fontsize=FONT + 1)
-c.wire((3.98, 3.0), (4.9, 3.0), (4.9, 4.95), (3.6, 4.95))
-c.wire(PB, (3.0, 4.4))
-c.resistor(3.6, 4.4, w=1.2)
-rheo_arrow(ax, 3.6, 4.95, 4.61)
-# магнит: передняя грань N|S, верх и бок в косоугольной проекции
-mx, my, mw, mh, d = 2.0, -0.95, 1.1, 0.8, (0.45, 0.28)
-magnet(ax, mx, my, "N", "S", w=mw, h=mh)
-for i, fc in enumerate((FILL, SOUTH)):
-    x1 = mx + i * mw
-    ax.add_patch(Polygon([(x1, my + mh), (x1 + mw, my + mh), (x1 + mw + d[0], my + mh + d[1]),
-                          (x1 + d[0], my + mh + d[1])], fc=fc, ec=INK, lw=1.6, zorder=2))
-x2 = mx + 2 * mw
-ax.add_patch(Polygon([(x2, my), (x2 + d[0], my + d[1]), (x2 + d[0], my + mh + d[1]), (x2, my + mh)],
-                     fc=SOUTH, ec=INK, lw=1.6, zorder=2))
-finish(fig, ax, "t14_conductor_magnet", (-0.9, 5.4), (-1.3, 5.3))
+# (как в оригинале, 1687×525)
+fig, ax = dv.canvas_px(1687, 525)
+D_, GR = dv.DARK, "#6b7880"
+ax.plot([612, 848], [182, 38], color=GR, lw=2.4, zorder=1)
+for i in range(13):
+    t = (i + 0.3) / 13
+    x_, y_ = 612 + 236 * t, 182 - 144 * t
+    ax.plot([x_, x_ + 6], [y_, y_ - 20], color=GR, lw=2.2, zorder=1)
+ax.plot([644, 644], [163, 458], color=GR, lw=2.2, zorder=2)
+ax.plot([821, 821], [55, 345], color=GR, lw=2.2, zorder=2)
+for p_ in ((644, 187), (821, 82)):
+    ax.add_patch(Circle(p_, 7, fc=D_, ec="none", zorder=4))
+# цепь: А → провод → (+) батарея (−) → диагональ → вверх → ползунок реостата; Б → левый конец реостата
+yd = lambda x: 187 - (x - 868) * 105 / 179  # noqa: E731
+ax.plot([644, 868, 932], [187, 187, yd(932)], color=D_, lw=2.2, zorder=3)
+ax.plot([945, 1047, 980, 980, 932, 932], [yd(945), 82, 82, 33, 33, 52], color=D_, lw=2.2, zorder=3)
+ax.annotate("", xy=(932, 70), xytext=(932, 50), arrowprops=dict(arrowstyle="-|>", color=D_, lw=2.2,
+                                                                 mutation_scale=18, shrinkA=0, shrinkB=0), zorder=3)
+ax.plot([932, 932], [110, 190], color=D_, lw=2.2, zorder=3)
+ax.plot([945, 945], [128, 157], color=D_, lw=5, zorder=3)
+ax.text(906, 187, "+", ha="center", va="center", fontsize=FONT + 6, color=D_)
+ax.text(972, 153, "−", ha="center", va="center", fontsize=FONT + 6, color=D_)
+ax.plot([821, 909], [82, 82], color=D_, lw=2.2, zorder=3)
+ax.add_patch(FancyBboxPatch((909, 70), 46, 25, boxstyle="round,pad=0,rounding_size=2", fc="#cfd4d6", ec=D_, lw=2.2,
+                            zorder=4))
+# проводник АБ
+ax.plot([644, 825], [458, 348], color=D_, lw=12 * 72 / 150, solid_capstyle="round", zorder=4)
+ax.plot([644, 825], [458, 348], color="#d0d5d8", lw=7 * 72 / 150, solid_capstyle="round", zorder=5)
+ax.text(617, 475, "А", ha="center", va="center", fontsize=FONT + 8, color=D_)
+ax.text(852, 330, "Б", ha="center", va="center", fontsize=FONT + 8, color=D_)
+# магнит
+NB, SR = "#2f8cff", "#ef5350"
+dx_, dy_ = 75, -45
+for x0_, x1_, fc in ((791, 901, NB), (901, 1012, SR)):
+    ax.add_patch(Polygon([(x0_, 417), (x1_, 417), (x1_ + dx_, 417 + dy_), (x0_ + dx_, 417 + dy_)], fc=fc, ec=D_,
+                         lw=2.2, joinstyle="round", zorder=5))
+    ax.add_patch(Rectangle((x0_, 417), x1_ - x0_, 82, fc=fc, ec=D_, lw=2.2, zorder=5))
+ax.add_patch(Polygon([(1012, 417), (1012 + dx_, 417 + dy_), (1012 + dx_, 499 + dy_), (1012, 499)], fc=SR, ec=D_,
+                     lw=2.2, joinstyle="round", zorder=5))
+ax.text(846, 460, "$N$", ha="center", va="center", fontsize=FONT + 9, color="white", zorder=6)
+ax.text(950, 460, "$S$", ha="center", va="center", fontsize=FONT + 9, color="white", zorder=6)
+save(fig, out("t14_conductor_magnet"))
 
 # Рис. а: рельсы LM и KN, проводник слева (v вправо), B — от нас, лампа MN. Рис. б: S(t)
-p = Plot((0, 14), (0, 800), size=(11.4, 4.6), grid_x=rng(0, 14, 2), grid_y=rng(0, 800, 100))
-p.ax.set_position([0.5, 0.1, 0.48, 0.85])
-p.axes("t, с", "S, см²")
-p.xticks([2, 4, 6, 8, 10, 12, 14])
-p.yticks([200, 400, 600, 800])
-p.line([(0, 800), (4, 800), (8, 400), (14, 100)])
-p.text(7, -150, "Рис. б", ha="center", va="top", fontweight="bold")
-ax1 = p.fig.add_axes([0.0, 0.12, 0.45, 0.8])
-ax1.set_aspect("equal")
-ax1.axis("off")
-for y in (0, 2.0):
-    ax1.plot([0, 6.2], [y, y], color=INK, lw=5, solid_capstyle="butt")
-wire(ax1, (0.8, -0.35), (0.8, 2.35), lw=LW)
-ax1.text(0.65, 2.15, "L", ha="right", va="bottom", fontsize=FONT + 1, style="italic")
-ax1.text(0.65, -0.15, "K", ha="right", va="top", fontsize=FONT + 1, style="italic")
-vec(ax1, 0.8, 1.35, 1.9, 1.35)
-ax1.text(1.35, 1.5, "$\\vec{v}$", ha="center", va="bottom", fontsize=FONT + 2)
-ax1.add_patch(Circle((3.0, 0.9), 0.25, fc="white", ec=INK, lw=1.6))
-ax1.plot([2.83, 3.17], [0.73, 1.07], color=INK, lw=1.6)
-ax1.plot([2.83, 3.17], [1.07, 0.73], color=INK, lw=1.6)
-ax1.text(3.35, 0.9, "$\\vec{B}$", ha="left", va="center", fontsize=FONT + 2)
-wire(ax1, (5.3, 0), (5.3, 0.62))
-wire(ax1, (5.3, 1.38), (5.3, 2.0))
-ax1.add_patch(Circle((5.3, 1.0), 0.38, fc="#fef9c3", ec=INK, lw=LW, zorder=3))
-for s in (1, -1):
-    ax1.plot([5.3 - 0.27, 5.3 + 0.27], [1.0 - s * 0.27, 1.0 + s * 0.27], color=INK, lw=1.6, zorder=4)
-ax1.text(5.45, 2.15, "M", ha="left", va="bottom", fontsize=FONT + 1, style="italic")
-ax1.text(5.45, -0.15, "N", ha="left", va="top", fontsize=FONT + 1, style="italic")
-ax1.text(3.1, -0.75, "Рис. а", ha="center", va="top", fontsize=FONT, fontweight="bold")
-ax1.set_xlim(-0.2, 6.4)
-ax1.set_ylim(-1.4, 2.9)
-p.finish(out("t14_rails_lamp"))
+# (как в оригинале, 2298×1076: клетки графика квадратные, 2 с × 100 см²)
+fig, ax = dv.canvas_px(2298, 1076)
+D_ = dv.DARK
+FS = FONT + 10
+X_ = lambda t: 1323 + 46 * t  # noqa: E731
+Y_ = lambda s: 895 - 0.921 * s  # noqa: E731
+for t in range(2, 15, 2):
+    ax.plot([X_(t)] * 2, [Y_(0), Y_(800)], color="#a7b0b5", lw=1.6, zorder=1)
+for s in range(100, 801, 100):
+    ax.plot([X_(0), X_(14)], [Y_(s)] * 2, color="#a7b0b5", lw=1.6, zorder=1)
+for p0, p1 in (((X_(0), Y_(0)), (2112, Y_(0))), ((X_(0), Y_(0)), (X_(0), 28))):
+    ax.annotate("", xy=p1, xytext=p0, arrowprops=dict(arrowstyle="-|>", color=D_, lw=2.4, mutation_scale=26,
+                                                      shrinkA=0, shrinkB=0), zorder=3)
+for t in range(2, 15, 2):
+    ax.plot([X_(t)] * 2, [Y_(0) - 18, Y_(0) + 18], color=D_, lw=2.4, zorder=3)
+    ax.text(X_(t), 950, str(t), ha="center", va="center", fontsize=FS, color=D_)
+for s in range(100, 801, 100):
+    ax.plot([X_(0) - 18, X_(0) + 18], [Y_(s)] * 2, color=D_, lw=2.4, zorder=3)
+    if s % 200 == 0:
+        ax.text(X_(0) - 24, Y_(s), str(s), ha="right", va="center", fontsize=FS, color=D_)
+ax.text(1272, 950, "0", ha="center", va="center", fontsize=FS, color=D_)
+ax.text(2080, 950, "$t$, с", ha="center", va="center", fontsize=FS, color=D_)
+ax.text(1300, 48, "$S$, см²", ha="right", va="center", fontsize=FS, color=D_)
+ax.plot([X_(0), X_(4), X_(8), X_(14)], [Y_(800), Y_(800), Y_(400), Y_(100)], color="#1f9a46", lw=3.4, zorder=2,
+        solid_joinstyle="round")
+ax.text(1640, 1030, "Рис. б", ha="center", va="center", fontsize=FS - 1, color=D_, fontweight="bold")
+# Рис. а
+for y_ in (542, 853):
+    ax.plot([146, 1080], [y_, y_], color=D_, lw=18 * 72 / 150, solid_capstyle="butt", zorder=2)
+ax.plot([241, 241], [487, 913], color=D_, lw=2.6, zorder=3)
+ax.plot([894, 894], [542, 853], color=D_, lw=2.6, zorder=1)
+for t_, x_, y_ in (("L", 190, 492), ("K", 198, 915), ("M", 903, 492), ("N", 886, 915)):
+    ax.text(x_, y_, f"${t_}$", ha="center", va="center", fontsize=FS, color=D_)
+ax.annotate("", xy=(407, 700), xytext=(241, 700), arrowprops=dict(arrowstyle="-|>", color=D_, lw=2.6,
+                                                                   mutation_scale=34, shrinkA=0, shrinkB=0), zorder=3)
+ax.text(365, 648, r"$\vec{v}$", ha="center", va="center", fontsize=FS + 2, color=D_)
+ax.add_patch(Circle((514, 737), 50, fc="white", ec=D_, lw=2.6, zorder=3))
+for s_ in (1, -1):
+    ax.plot([514 - 35, 514 + 35], [737 - 35 * s_, 737 + 35 * s_], color=D_, lw=2.6, zorder=3)
+ax.text(612, 768, r"$\vec{B}$", ha="center", va="center", fontsize=FS + 2, color=D_)
+# светящаяся лампа: звёздочка лучей вокруг колбы
+star = []
+for k in range(40):
+    a = math.radians(k * 9 + 90)
+    rr = 86 if k % 2 == 0 else 46
+    star.append((894 + rr * math.cos(a), 697 + rr * math.sin(a)))
+ax.add_patch(Polygon(star, fc="#fde68a", ec=D_, lw=2, joinstyle="miter", zorder=4))
+ax.add_patch(Circle((894, 697), 36, fc="#fef9c3", ec=D_, lw=2.6, zorder=5))
+for s_ in (1, -1):
+    ax.plot([894 - 25, 894 + 25], [697 - 25 * s_, 697 + 25 * s_], color=D_, lw=2.6, zorder=5)
+ax.text(612, 1030, "Рис. а", ha="center", va="center", fontsize=FS - 1, color=D_, fontweight="bold")
+save(fig, out("t14_rails_lamp"))
 
 # ℰ слева; R₁ сверху; R₃ ∥ R₂ (вертикальные, R₃ ближе); R₄ снизу
 c = Circuit(size=(5.4, 3.8))
@@ -595,28 +670,39 @@ lc_graph(fig.add_axes([0.54, 0.04, 0.44, 0.4]), lambda x: -math.cos(TWO * x), "�
 save(fig, out("t15_lc_switch_graphs"))
 
 # α-частица между пластинами (+ сверху, − снизу), отклоняется к «−» на угол α
-fig, ax = canvas((7.0, 3.8))
-for y, s in ((1.3, "+"), (-1.3, "−")):
-    ax.plot([0, 5.0], [y, y], color=INK, lw=4, solid_capstyle="butt")
-    for i in range(7):
-        ax.text(0.25 + i * 0.75, y + (0.12 if y > 0 else -0.12), s, ha="center",
-                va="bottom" if y > 0 else "top", fontsize=FONT + 2)
-ax.add_patch(Circle((-1.4, 0), 0.15, fc=ACCENT, ec=INK, lw=1.4, zorder=5))
-vec(ax, -1.25, 0, -0.45, 0)
-ax.text(-0.85, 0.15, "$\\vec{v}$", ha="center", va="bottom", fontsize=FONT + 2)
-wire(ax, (-0.4, 0), (6.4, 0), color=MUTED, lw=1.2, ls=(0, (5, 4)))
-k = 0.032
-xs = [i / 100 * 5 for i in range(101)]
-ax.plot(xs, [-k * x * x for x in xs], color=ACCENT, lw=LW + 0.4, zorder=4)
-ye, sl = -k * 25, -2 * k * 5
-ax.plot([5, 6.5], [ye, ye + sl * 1.5], color=ACCENT, lw=LW + 0.4, zorder=4)
-arrow(ax, (6.3, ye + sl * 1.3), (6.5, ye + sl * 1.5), color=ACCENT, lw=0, ms=20)
-wire(ax, (5, ye), (6.5, ye), color=MUTED, lw=1.2, ls=(0, (5, 4)))
-ax.add_patch(Arc((5, ye), 2.4, 2.4, theta1=math.degrees(math.atan(sl)), theta2=0, color=INK, lw=1.4))
-ax.text(6.3, ye - 0.15, "α", ha="left", va="center", fontsize=FONT + 2)
-arrow(ax, (1.0, -1.25), (1.0, 1.25), color=MUTED, lw=1.2, ms=12, style="<|-|>")
-ax.text(1.12, 0.5, "d", ha="left", va="center", fontsize=FONT + 1, style="italic", color=INK)
-finish(fig, ax, "t15_alpha_capacitor", (-1.8, 7.0), (-1.9, 1.9))
+# (как в оригинале, в координатах 2576×770: частица на траектории, её скорость и угол α к горизонтали)
+fig, ax = dv.canvas_px(2576, 770)
+D_, GR_, G_ = dv.DARK, "#6b7880", "#1f9a46"
+FS = FONT + 22
+for y_, s_ in ((99, "+"), (675, "−")):
+    ax.plot([764, 1853], [y_, y_], color=D_, lw=10 * 72 / 150, solid_capstyle="round", zorder=2)
+    for x_ in (803, 968, 1113, 1273, 1444, 1610, 1776):
+        ax.text(x_, 43 if y_ < 300 else 722, s_, ha="center", va="center", fontsize=FS, color=D_)
+DS = dict(color=GR_, lw=2.6, ls=(0, (7, 5)), zorder=1)
+ax.plot([810, 1835], [383, 383], **DS)
+k_ = 2.04e-4
+xs_ = [810 + i * 11 for i in range(101)]
+ax.plot(xs_, [383 + k_ * (x - 810) ** 2 for x in xs_], **DS)
+sl_ = 2 * k_ * (1577 - 810)
+yp = 383 + k_ * (1577 - 810) ** 2
+x_t = 1577 - (yp - 383) / sl_
+ax.plot([x_t, 2005], [383, yp + sl_ * (2005 - 1577)], **DS)
+AR = dict(arrowstyle="-|>", color=D_, lw=2.6, mutation_scale=44, shrinkA=0, shrinkB=0)
+ax.annotate("", xy=(812, 383), xytext=(635, 383), arrowprops=AR, zorder=4)
+ax.text(708, 330, r"$\vec{v}$", ha="center", va="center", fontsize=FS, color=D_)
+L_ = 215
+ux_, uy_ = 1 / math.hypot(1, sl_), sl_ / math.hypot(1, sl_)
+ax.annotate("", xy=(1577 + L_ * ux_, yp + L_ * uy_), xytext=(1577, yp), arrowprops=AR, zorder=4)
+for c_ in ((610, 383), (1577, yp)):
+    ax.add_patch(Circle(c_, 25, fc=G_, ec=D_, lw=2.6, zorder=5))
+R_ = 1650 - x_t
+ax.add_patch(Arc((x_t, 383), 2 * R_, 2 * R_, theta1=0, theta2=math.degrees(math.atan(sl_)), color=D_, lw=2.6,
+                 zorder=3))
+ax.text(1713, 455, r"$\alpha$", ha="center", va="center", fontsize=FS, color=D_)
+AD = dict(arrowstyle="<|-|>", color=GR_, lw=2.6, mutation_scale=44, shrinkA=0, shrinkB=0)
+ax.annotate("", xy=(1005, 670), xytext=(1005, 104), arrowprops=AD, zorder=3)
+ax.text(965, 330, "$d$", ha="center", va="center", fontsize=FS, color=GR_)
+save(fig, out("t15_alpha_capacitor"))
 
 # U слева; сверху — к ползунку реостата R₂ (вертикальный); нижний вывод R₂ → R₁ → U
 c = Circuit(size=(4.8, 3.8))
@@ -799,78 +885,293 @@ photo_graphs("t17_graphs_photo", labels=False)
 
 # ═════════════ ЕГЭ №19: приборы ═════════════
 
+# Как в оригиналах: светящаяся лампа на подставке, прибор-коробка с полочкой клемм, лупа со шкалой.
+
 # Вольтметр 0–5 В, цена деления 0,2 В, стрелка — 4,6 В
-fig, ax = dial_meter([(0, 5, 1, 5)], 4.6, 0, "V", ["−", "+"], ["−", "+"])
+fig, ax = dv.canvas_px(1687, 991)
+lt = dv.glow_lamp(ax, 5, 55)
+sc = [(0, 5, 1, 0.2, {v: str(v) for v in range(6)}, True)]
+tops, arc = dv.school_meter(ax, 3, 55, "V", sc, 4.6, [715, 995], italic_letter=True)
+dv.thick_wire(ax, [lt[0], (215, 700), (420 + 50, 615), (640, 455), (720, 470), tops[0]], alpha=0.92)
+dv.thick_wire(ax, [lt[1], (452, 745), (505, 700), (905, 450), (990, 465), tops[1]], alpha=0.92)
+dv.zoom_lens(ax, 1445, 228, 132, arc, sc, 4.6, 1.7, 4.4, (1248, 262))
 save(fig, out("t19_voltmeter_half"))
 
-# Амперметр: шкалы 0–0,6 А и 0–3 А, подключён к клеммам «−» и «0,6 А», стрелка — 0,2 А (= 1 А по нижней)
-fig, ax = dial_meter([(0, 0.6, 0.2, 10), (0, 3, 1, 10)], 0.2, 0, "A", ["−", "0,6 А", "3 А"], ["−", "0,6 А"])
+# Амперметр: шкалы 0–0,6 А и 0–3 А, подключён к клеммам «0» и «0,6 А», стрелка — 0,2 А (= 1 А по нижней)
+fig, ax = dv.canvas_px(1687, 879)
+lt = dv.glow_lamp(ax, 0, 0)
+up = {-0.2: "−0,2", 0: "0", 0.2: "0,2", 0.4: "0,4", 0.6: "0,6"}
+sc = [(-0.2, 0.6, 0.2, 0.04, up, True), (-1, 3, 1, 0.2, {v: str(v) for v in range(-1, 4)}, False)]
+tops, arc = dv.school_meter(ax, 0, 0, "A", sc, 0.2, [712, 848, 990], shelf_labels=["0", "0,6A", "3A"])
+dv.thick_wire(ax, [lt[1], (460, 650), (635, 430), (700, 420), tops[0]])
+dv.thick_wire(ax, [tops[1], (870, 350), (960, 328), (1330, 287)])
+dv.zoom_lens(ax, 1440, 172, 145, arc, sc, 0.2, 1.9, 0.31, (1232, 215), oy=0.22)
 save(fig, out("t19_ammeter_two_scales"))
 
-# Динамометр 0–5 Н, цена деления 0,1 Н, показание 4,1 Н; на крючке груз
-fig, ax = canvas((6.4, 8.2))
-dynamometer(ax, 0, 8.0, 5, 1, 10, 6.0, "Н", value=4.1)
-yv = 6.7 - 4.1 / 5 * 6.0                      # высота указателя
-cx, cy, rr = 3.4, yv, 1.6
-clip = Circle((cx, cy), rr, fc="white", ec=INK, lw=LW, zorder=6)
-ax.add_patch(clip)
-zoom = 4.0
-for k in range(30, 52):
-    v = k / 10
-    y = cy - (v - 4.1) * 1.2 * zoom
-    L = 0.75 if k % 10 == 0 else (0.5 if k % 5 == 0 else 0.3)
-    ln, = ax.plot([cx + 0.05, cx + 0.05 + L], [y, y], color=INK, lw=2.0 if k % 10 == 0 else 1.2, zorder=7)
-    ln.set_clip_path(clip)
-    if k % 10 == 0 and abs(y - cy) < rr - 0.3:
-        tx = ax.text(cx + 0.9, y, str(k // 10), ha="left", va="center", fontsize=FONT + 3, fontweight="bold",
-                     zorder=7)
-        tx.set_clip_path(clip)
-ln, = ax.plot([cx - 0.6, cx - 0.6], [cy - 2, cy + 2], color=INK, lw=1.6, zorder=7)
-ln.set_clip_path(clip)
-pt = Polygon([(cx - 1.3, cy + 0.12), (cx + 0.3, cy + 0.12), (cx + 0.3, cy - 0.12), (cx - 1.3, cy - 0.12)],
-             fc=ACCENT, ec=INK, lw=1.0, zorder=8)
-ax.add_patch(pt)
-pt.set_clip_path(clip)
-ax.add_patch(Circle((-0.1, yv), 0.42, fc="none", ec=INK, lw=1.4, zorder=6))
-wire(ax, (0.32, yv), (cx - rr, cy), lw=1.2)
-ax.add_patch(Rectangle((-0.75, -1.75), 0.8, 0.9, fc=FILL, ec=INK, lw=LW))
-wire(ax, (-0.35, -0.85), (-0.35, -0.65), lw=1.6)
-ax.add_patch(Arc((-0.35, -0.5), 0.3, 0.3, theta1=-90, theta2=180, color=INK, lw=1.6))
-finish(fig, ax, "t19_dynamometer", (-1.4, 5.2), (-1.9, 8.5))
+# Динамометр 0–5 Н, цена деления 0,1 Н, показание 4,1 Н; на крючке груз (как в оригинале, пиксели 1687×1218)
+def dyn_scale(ax, X, Y, x_edge, y0, clip=None, fs=FONT - 2, lw=2.0, inside=None):
+    """Шкала 0–5 Н (13,28 px на 0,1 Н в координатах оригинала) от края x_edge вправо; X, Y — преобразование
+    в координаты рисунка (для лупы). inside(x, y) — рисовать подпись только если True."""
+    arts = []
+    for i in range(51):
+        y = y0 + i * 13.28
+        L = 87 if i % 10 == 0 else (63 if i % 5 == 0 else 37)
+        arts += ax.plot([X(x_edge), X(x_edge + L)], [Y(y), Y(y)], color=dv.DARK, lw=lw, zorder=3)
+        if i % 10 == 0:
+            q = (X(x_edge + 76), Y(y - 16))
+            if inside is None or inside(*q):
+                arts.append(ax.text(q[0], q[1], str(i // 10), ha="center", va="center", fontsize=fs,
+                                    fontweight="bold", color=dv.DARK, zorder=3))
+    if clip is not None:
+        for art in arts:
+            art.set_clip_path(clip.get_path(), clip.get_transform())
+    return arts
 
 
-def manometer(name, value):
-    """Манометр 0–300 мм рт. ст.: подписи через 20, цена деления 2 мм рт. ст."""
-    fig, ax = canvas((6.2, 6.2))
-    ax.add_patch(Circle((0, 0), 3.65, fc="#f8fafc", ec=INK, lw=LW * 1.3))
-    _arc_scale(ax, 0, 0, 2.8, 225, -45, 0, 300, 20, 10, inside=True, label_r=3.22)
-    ax.text(0, -1.5, "мм рт. ст.", ha="center", va="center", fontsize=FONT - 1, color=MUTED)
-    t = math.radians(225 - 270 * value / 300)
-    ax.plot([-0.5 * math.cos(t), 2.75 * math.cos(t)], [-0.5 * math.sin(t), 2.75 * math.sin(t)],
-            color=ACCENT, lw=3, solid_capstyle="round", zorder=5)
-    ax.add_patch(Circle((0, 0), 0.18, fc=INK, zorder=6))
-    finish(fig, ax, name, (-3.9, 3.9), (-3.9, 3.9))
+def dyn_pointer(ax, xc, y, k=1.0, clip=None):
+    pts = [(xc - 102 * k, y), (xc + 108 * k, y), (xc + 30 * k, y + 13 * k), (xc - 25 * k, y + 13 * k)]
+    arts = [Polygon(pts, fc="#16a34a", ec=dv.DARK, lw=1.4, zorder=5),
+            Rectangle((xc - 31 * k, y + 5 * k), 57 * k, 23 * k, fc="#16a34a", ec=dv.DARK, lw=1.6, zorder=5)]
+    for art in arts:
+        ax.add_patch(art)
+        if clip is not None:
+            art.set_clip_path(clip.get_path(), clip.get_transform())
 
 
-manometer("t19_manometer_given", 136)
-manometer("t19_manometer_half", 40)
+fig, ax = dv.canvas_px(1687, 1218)
+ident = lambda v: v  # noqa: E731
+ax.add_patch(Rectangle((540, 38), 285, 882, fc="white", ec=dv.DARK, lw=2, zorder=1))
+ax.plot([540, 682, 825], [52, 75, 52], color=dv.DARK, lw=1.6, zorder=2)
+ax.add_patch(FancyBboxPatch((668, 8), 28, 30, boxstyle="round,pad=0,rounding_size=12", fc="white", ec=dv.DARK,
+                            lw=1.6, zorder=2))
+ax.add_patch(Circle((682, 22), 6, fc="white", ec=dv.DARK, lw=1.2, zorder=3))
+ax.add_patch(Circle((682, 56), 4, fc="white", ec=dv.DARK, lw=1.2, zorder=3))
+ax.plot([682, 682, 715], [60, 95, 98], color=dv.DARK, lw=1.6, zorder=3)
+zz_x, zz_y = [], []
+for i in range(67):
+    zz_x.append(715 if i % 2 == 0 else 652)
+    zz_y.append(98 + i * 6.6)
+ax.plot(zz_x + [682], zz_y + [545], color=dv.DARK, lw=2, zorder=3)
+ax.text(592, 135, "Н", ha="center", va="center", fontsize=FONT + 6, fontweight="bold", color=dv.DARK)
+dyn_scale(ax, ident, ident, 540, 208)
+ax.add_patch(FancyBboxPatch((676, 540), 12, 378, boxstyle="round,pad=0,rounding_size=5", fc="#cbd5e1", ec=dv.DARK,
+                            lw=1.4, zorder=4))
+dyn_pointer(ax, 682, 208 + 4.1 * 132.8)
+ax.add_patch(Arc((682, 918), 75, 56, theta1=180, theta2=360, color=dv.DARK, lw=1.6, zorder=2))
+ax.plot([645, 645], [905, 918], color=dv.DARK, lw=1.6)
+ax.plot([719, 719], [905, 918], color=dv.DARK, lw=1.6)
+ax.plot([682, 682, 676, 682, 690, 682, 682], [918, 975, 985, 995, 1005, 1015, 1068], color=dv.DARK, lw=1.6)
+ax.add_patch(FancyBboxPatch((647, 1068), 76, 140, boxstyle="round,pad=0,rounding_size=8", fc="#16a34a",
+                            ec=dv.DARK, lw=1.8, zorder=2))
+for j in range(6):
+    ax.add_patch(Circle((685, 1083 + j * 22), 7, fc="white", ec=dv.DARK, lw=1.2, zorder=3))
+# лупа
+zc = Circle((1253, 470), 243, fc="white", ec=dv.DARK, lw=2.4, zorder=2)
+ax.add_patch(zc)
+kz = 258.0
+X = lambda v: 1060 + (v - 540) * kz / 132.8          # noqa: E731
+Y = lambda v: 322 + (v - (208 + 4 * 132.8)) * kz / 132.8   # noqa: E731
+ln, = ax.plot([1060, 1060], [150, 800], color=dv.DARK, lw=2.4, zorder=3)
+ln.set_clip_path(zc.get_path(), zc.get_transform())
+dyn_scale(ax, X, Y, 540, 208, clip=zc, fs=FONT + 14, lw=4,
+          inside=lambda x, y: math.dist((x, y), (1253, 470)) < 205)
+rod = Rectangle((1272, 150), 26, 700, fc="#cbd5e1", ec=dv.DARK, lw=1.8, zorder=4)
+ax.add_patch(rod)
+rod.set_clip_path(zc.get_path(), zc.get_transform())
+dyn_pointer(ax, 1285, Y(208 + 4.1 * 132.8), k=kz / 132.8, clip=zc)
+ax.plot(1013, 495, "o", color=dv.DARK, ms=9, zorder=6)
+ax.annotate("", xy=(850, 525), xytext=(1013, 495),
+            arrowprops=dict(arrowstyle="-|>", color=dv.DARK, lw=2.4, mutation_scale=22, shrinkA=0, shrinkB=0))
+save(fig, out("t19_dynamometer"))
 
-# Комнатный термометр 0–50 °C, цена деления 1 °C, показание 22 °C
-fig, ax = canvas((2.8, 7.6))
-sy = 7.0 / 50
-Y = lambda v: v * sy  # noqa: E731
-ax.add_patch(FancyBboxPatch((-1.25, -1.45), 2.6, 9.55, boxstyle="round,pad=0,rounding_size=0.3",
-                            fc="#f8fafc", ec=INK, lw=LW))
-ax.add_patch(Circle((0, -0.85), 0.32, fc=ACCENT, ec=INK, lw=1.4, zorder=3))
-ax.add_patch(Rectangle((-0.08, -0.6), 0.16, Y(22) + 0.6, fc=ACCENT, ec="none", zorder=3))
-ax.add_patch(Rectangle((-0.08, -0.6), 0.16, Y(50) + 0.9, fc="none", ec=INK, lw=1.0, zorder=3))
-for v in range(51):
-    L = 0.42 if v % 10 == 0 else (0.3 if v % 5 == 0 else 0.18)
-    ax.plot([0.18, 0.18 + L], [Y(v), Y(v)], color=INK, lw=1.4 if v % 10 == 0 else 0.8)
+
+# ЕГЭ №19: шприц, шланг и манометр со вставкой-увеличением (как в оригинале, пиксели 1687×959)
+fig, ax = dv.canvas_px(1687, 959)
+ax.plot([552, 552, 600, 840, 1080, 1130, 1130], [152, 130, 60, 20, 60, 130, 152], color="white", lw=0)
+hx = [552 + (1130 - 552) * t / 60 for t in range(61)]
+hy = [150 - 128 * math.sin(math.pi * t / 60) ** 0.45 for t in range(61)]
+ax.plot(hx, hy, color=dv.DARK, lw=17, solid_capstyle="butt", zorder=1)
+ax.plot(hx, hy, color="#64748b", lw=13, solid_capstyle="butt", zorder=1.1)
+for x_ in (552, 1130):
+    ax.add_patch(Rectangle((x_ - 18, 146), 36, 11, fc="#64748b", ec=dv.DARK, lw=1.4, zorder=2))
+ax.add_patch(Rectangle((467, 447), 171, 261, fc="#bfdbfe", ec="none", zorder=1))
+ax.add_patch(Rectangle((467, 400), 171, 47, fc="#64748b", ec=dv.DARK, lw=1.4, zorder=2))
+ax.add_patch(Rectangle((467, 157), 171, 551, fc="none", ec=dv.DARK, lw=2, zorder=3))
+for i in range(26):                       # 0…50 мл, деление 2 мл, 10 мл = 78,5 px
+    y = 163 + i * 7.85 * 2
+    big = i % 5 == 0
+    ax.plot([467, 545 if big else 513], [y, y], color=dv.DARK, lw=2 if big else 1.4, zorder=3)
+    if big and i:
+        ax.text(551, y, f"{i * 2}" + ("ml" if i == 25 else ""), ha="left", va="center", fontsize=FONT + 3,
+                family="DejaVu Serif", color=dv.DARK, zorder=3)
+ax.add_patch(FancyBboxPatch((398, 696), 309, 33, boxstyle="round,pad=0,rounding_size=6", fc="#e2e8f0", ec=dv.DARK,
+                            lw=1.6, zorder=2))
+for x_ in (418, 650):
+    ax.add_patch(FancyBboxPatch((x_, 703), 38, 7, boxstyle="round,pad=0,rounding_size=3", fc="white", ec=dv.DARK,
+                                lw=1.2, zorder=3))
+ax.add_patch(Rectangle((521, 729), 64, 18, fc=dv.DARK, zorder=2))
+ax.add_patch(Rectangle((541, 747), 22, 205, fc=dv.DARK, zorder=2))
+dv.manometer_body(ax, 1129, 157, bulge=0.5)
+dv.gauge(ax, 1129, 399, 134, 136, FONT - 8)
+# вставка-увеличение
+ia = dv.inset_px(fig, ax, 793, 628, 1118, 950)
+ia.add_patch(Rectangle((793, 628), 325, 322, fc="#16a34a", ec="none"))
+dv.gauge(ia, 1062, 950, 134 * 2.28, 136, FONT + 4, lw_k=2.2, lab_r=0.645, lab_dy=12)
+ax.add_patch(FancyBboxPatch((793, 628), 325, 322, boxstyle="round,pad=0,rounding_size=8", fc="none", ec=dv.DARK,
+                            lw=2, zorder=8))
+save(fig, out("t19_manometer_given"))
+
+# ЕГЭ №19: стакан с водой (1) и термометром, шланг, манометр (2), две лупы (как в оригинале, 1688×1037)
+fig, ax = dv.canvas_px(1688, 1037)
+D_ = dv.DARK
+SANS = "DejaVu Sans"
+# стакан: задняя половина верхнего края
+ax.add_patch(Arc((648, 724), 324, 76, theta1=180, theta2=360, color=D_, lw=2, zorder=1))
+# термометр: края трубки и капилляр как функции y
+xL = lambda y: 483 + (y - 172) * 29 / 558
+xR = lambda y: 548 + (y - 172) * 30 / 558
+xC = lambda y: 515 + (y - 172) * 28 / 558
+ax.add_patch(Polygon([(xL(172), 172), (xR(172), 172), (xR(735), 735), (xL(735), 735)], fc="white", ec=D_, lw=2,
+                     zorder=5))
+ax.add_patch(Polygon([(xC(176) - 5, 178), (xC(176) + 5, 178), (xC(735) + 5, 735), (xC(735) - 5, 735)], fc="white",
+                     ec=D_, lw=1.2, zorder=6))
+ax.add_patch(Arc((xC(176), 178), 10, 10, theta1=180, theta2=360, color=D_, lw=1.2, zorder=6))
+ax.add_patch(Polygon([(xC(263) - 3, 263), (xC(263) + 3, 263), (xC(735) + 3, 735), (xC(735) - 3, 735)],
+                     fc="#ef4444", ec="none", zorder=6.1))
+labs = [203, 250, 305, 355, 402, 449, 493, 540, 584, 626, 668]          # подписи 50…0…50
+lines = [y + 13 for y in labs]
+for i, t in enumerate(range(50, -51, -10)):
+    y, yl = labs[i], lines[i]
+    if t >= 0:
+        ax.text(xR(y) - 14, y, str(t), ha="center", va="center", fontsize=FONT - 5, color=D_, family=SANS, zorder=6)
+        ax.plot([xC(yl) + 5, xR(yl)], [yl, yl], color=D_, lw=1.4, zorder=6)
+        ax.plot([xL(yl), xL(yl) + 22], [yl, yl], color=D_, lw=1.4, zorder=6)
+    else:
+        ax.text(xL(y) + 13, y, str(-t), ha="center", va="center", fontsize=FONT - 5, color=D_, family=SANS, zorder=6)
+        ax.plot([xL(yl), xC(yl) - 5], [yl, yl], color=D_, lw=1.4, zorder=6)
+        ax.plot([xR(yl) - 22, xR(yl)], [yl, yl], color=D_, lw=1.4, zorder=6)
+    if i < len(labs) - 1:
+        ym = (yl + lines[i + 1]) / 2
+        if t > 0:
+            ax.plot([xL(ym), xL(ym) + 13], [ym, ym], color=D_, lw=1.4, zorder=6)
+        else:
+            ax.plot([xR(ym) - 13, xR(ym)], [ym, ym], color=D_, lw=1.4, zorder=6)
+ax.text(497, 187, "°C", ha="center", va="center", fontsize=FONT - 6, color=D_, family=SANS, zorder=6)
+# зелёный колпачок
+cap = [(510 + 48 * math.cos(math.radians(a)), 55 - 13 * math.sin(math.radians(a))) for a in range(0, 181, 10)]
+cap += [(470, 168)] + [(512 + 42 * math.cos(math.radians(a)), 160 + 8 * math.sin(math.radians(a)))
+                       for a in range(180, -1, -10)][1:] + [(553, 168)]
+ax.add_patch(Polygon(cap, fc="#16a34a", ec=D_, lw=2, zorder=5.5, joinstyle="round"))
+bx = list(range(467, 557, 4))
+ax.plot(bx, [113 + 10 * ((x - 511) / 45) ** 2 for x in bx], color=D_, lw=2, zorder=5.6)
+ax.add_patch(Circle((512, 215), 53, fc="none", ec=D_, lw=2, zorder=7))
+# зелёная манжета термометра в стакане
+ax.add_patch(Polygon([(494, 733), (586, 733)] + [(540 + 46 * math.cos(math.radians(a)), 780 + 12 * math.sin(math.radians(a)))
+                                                for a in range(0, 181, 10)], fc="#16a34a", ec=D_, lw=2, zorder=7))
+ax.add_patch(Ellipse((540, 733), 92, 26, fc="#15803d", ec=D_, lw=2, zorder=7.1))
+# вода: поверхность (эллипс) и толща
+WC = "#7fb5f5"
+wpts = [(648 + 158 * math.cos(math.radians(a)), 757 - 38 * math.sin(math.radians(a))) for a in range(180, -1, -5)]
+ax.add_patch(Polygon(wpts + [(795, 988), (497, 988)], fc=WC, ec="none", alpha=0.75, zorder=8))
+ax.add_patch(Ellipse((648, 757), 316, 76, fc="none", ec="#3b82f6", lw=2, zorder=8.1))
+# внутренняя пробирка (видна сквозь воду)
+ax.add_patch(Ellipse((638, 731), 146, 38, fc="none", ec=D_, lw=2, zorder=8.5))
+ax.plot([565, 530], [731, 988], color=D_, lw=2, zorder=8.5)
+ax.plot([711, 680], [731, 988], color=D_, lw=2, zorder=8.5)
+# стеклянная трубка от пробирки к шлангу
+ax.add_patch(Polygon([(657, 632), (690, 632), (680, 725), (640, 725)], fc="white", ec=D_, lw=2, zorder=9))
+# передний край стакана и стенки
+ax.add_patch(Arc((648, 724), 324, 76, theta1=0, theta2=180, color=D_, lw=2, zorder=9))
+ax.add_patch(Arc((648, 730), 318, 80, theta1=0, theta2=180, color=D_, lw=2, zorder=9))
+ax.plot([486, 497], [720, 988], color=D_, lw=2, zorder=9)
+ax.plot([810, 795], [720, 988], color=D_, lw=2, zorder=9)
+for i, t in enumerate(range(10, 81, 10)):
+    y = 780 + i * 29.7
+    x = 635 - i * 3.2
+    ax.plot([x - 46, x - 18], [y - 4, y - 2], color=D_, lw=1.8, zorder=9)
+    ax.text(x, y, str(t), ha="center", va="center", fontsize=FONT - 5, color=D_, family=SANS, zorder=9)
+# манометр 2
+body = [(895, 662), (1028, 662), (1043, 675), (1052, 700), (1058, 760), (1063, 820), (1062, 870), (1055, 915),
+        (1035, 945), (1000, 966), (950, 972), (900, 966), (860, 945), (843, 915), (838, 870), (839, 820), (846, 760),
+        (860, 710), (872, 680), (884, 666)]
+ax.add_patch(Polygon(body, fc="#16a34a", ec=D_, lw=2, zorder=3, joinstyle="round"))
+ax.plot([871, 884, 898], [690, 703, 713], color=D_, lw=1.8, zorder=3.1)
+ax.plot([898, 940, 988], [713, 711, 717], color=D_, lw=1.8, zorder=3.1)
+ax.plot([988, 1010, 1035], [717, 698, 687], color=D_, lw=1.8, zorder=3.1)
+ax.plot([898, 885, 872, 868], [713, 760, 820, 870], color=D_, lw=1.8, zorder=3.1)
+ax.add_patch(Circle((945, 875), 93, fc="white", ec=D_, lw=2, zorder=2.9))
+dv.gauge(ax, 945, 873, 86, 40, FONT - 7, family=SANS, labels=range(20, 301, 20), lab_r=0.74, minor=False, needle=False)
+th = math.radians(180 + 1.125 * 40)
+ux, uy = math.sin(th), -math.cos(th)
+ax.plot([945 - 30 * ux, 945 + 84 * ux], [873 - 30 * uy, 873 + 84 * uy], color=D_, lw=2, zorder=5)
+ax.add_patch(Circle((945, 873), 9, fc=D_, zorder=6))
+ax.add_patch(Circle((901, 905), 50, fc="none", ec=D_, lw=1.8, zorder=7))
+dv.num_badge(ax, 735, 985, 1)
+dv.num_badge(ax, 1092, 716, 2)
+# лупа манометра: шкала 10…100, крупно
+ia = dv.inset_px(fig, ax, 1052 - 182, 357 - 182, 1052 + 182, 357 + 182)
+dv.gauge(ia, 1128, 307, 262, 40, FONT + 5, lw_k=1.8, vrange=(8, 106), labels=(20, 40, 60, 80, 100), family=SANS,
+         needle=False, lab_dy=8)
+ia.plot([1128, 1128 + 205 * ux], [307, 307 + 205 * uy], color=D_, lw=2.4, zorder=5)
+ia.plot([1128, 1128 - 92 * ux], [307, 307 - 92 * uy], color=D_, lw=6, solid_capstyle="butt", zorder=5)
+ia.add_patch(Circle((1128, 307), 23, fc="#6b7280", ec=D_, lw=3, zorder=6))
+dv.mask_outside_circle(ia, 1052, 357, 178)
+# лупа термометра (как в оригинале: 50 вверху, столбик до 40)
+ib = dv.inset_px(fig, ax, 728 - 112, 128 - 112, 728 + 112, 128 + 112)
+for x_ in (660, 718, 737, 803):
+    ib.plot([x_, x_], [0, 260], color=D_, lw=2.2)
+ib.add_patch(Rectangle((719, 178), 17, 80, fc="#ef4444", ec="none"))
+for y in range(98, 250, 10):
+    x0 = 682 if y == 128 else (690 if y == 178 else 703)
+    ib.plot([x0, 718], [y, y], color=D_, lw=2)
+ib.plot([737, 776], [128, 128], color=D_, lw=2)
+ib.text(765, 100, "50", ha="center", va="center", fontsize=FONT + 6, color=D_, family=SANS, clip_on=True)
+ib.text(765, 198, "40", ha="center", va="center", fontsize=FONT + 6, color=D_, family=SANS, clip_on=True)
+ib.text(690, 72, "°C", ha="center", va="center", fontsize=FONT + 6, color=D_, family=SANS, clip_on=True)
+dv.mask_outside_circle(ib, 728, 128, 108)
+# шланг и линия к лупе — поверх (прозрачный слой, чтобы маска лупы их не закрыла)
+ov = dv.inset_px(fig, ax, 0, 0, 1688, 1037)
+P0, P1, P2, P3 = (673, 632), (668, 440), (935, 435), (958, 662)
+ts = [k / 60 for k in range(61)]
+hx = [(1 - t) ** 3 * P0[0] + 3 * (1 - t) ** 2 * t * P1[0] + 3 * (1 - t) * t * t * P2[0] + t ** 3 * P3[0] for t in ts]
+hy = [(1 - t) ** 3 * P0[1] + 3 * (1 - t) ** 2 * t * P1[1] + 3 * (1 - t) * t * t * P2[1] + t ** 3 * P3[1] for t in ts]
+ov.plot(hx, hy, color=D_, lw=30 * 72 / 150, solid_capstyle="butt", zorder=2)
+ov.plot(hx, hy, color="white", lw=24 * 72 / 150, solid_capstyle="butt", zorder=2.1)
+ov.annotate("", xy=(632, 195), xytext=(565, 228),
+            arrowprops=dict(arrowstyle="-|>", color=D_, lw=2, mutation_scale=18, shrinkA=0, shrinkB=0), zorder=3)
+ov.plot([918, 975], [858, 655], color=D_, lw=2, zorder=3)
+ov.annotate("", xy=(1010, 535), xytext=(975, 655),
+            arrowprops=dict(arrowstyle="-|>", color=D_, lw=2, mutation_scale=18, shrinkA=0, shrinkB=0), zorder=3)
+save(fig, out("t19_manometer_half"))
+
+# Комнатный термометр 0–50 °C, цена деления 1 °C, показание 22 °C (как в оригинале, 1687×928)
+fig, ax = dv.canvas_px(1687, 928)
+D_ = dv.DARK
+ax.add_patch(FancyBboxPatch((722, 19), 243, 891, boxstyle="round,pad=0,rounding_size=12", fc="#16a34a", ec=D_,
+                            lw=2.2))
+ax.add_patch(FancyBboxPatch((746, 46), 194, 714, boxstyle="round,pad=0,rounding_size=10", fc="white", ec="none"))
+TY = lambda v: 714 - v * 11.5  # noqa: E731
+for v in range(-1, 52):
+    y = TY(v)
     if v % 10 == 0:
-        ax.text(-0.25, Y(v), str(v), ha="right", va="center", fontsize=FONT - 1)
-ax.text(-0.25, Y(50) + 0.6, "°C", ha="right", va="center", fontsize=FONT - 1)
-finish(fig, ax, "t19_thermometer", (-1.4, 1.5), (-1.6, 8.3))
+        ax.plot([811, 911], [y, y], color=D_, lw=1.8)
+        ax.text(805, y, str(v), ha="right", va="center", fontsize=FONT + 4, color=D_, family="DejaVu Sans",
+                weight="bold")
+    else:
+        ax.plot([828, 894], [y, y], color=D_, lw=1.4)
+ax.text(778, 85, "°C", ha="center", va="center", fontsize=FONT + 4, color=D_, family="DejaVu Sans",
+        weight="bold")
+# капилляр и резервуар
+cap_ = [(853, 770), (853, 24)] + [(861 + 8 * math.cos(math.radians(a)), 24 - 8 * math.sin(math.radians(a)))
+                                  for a in range(180, -1, -15)] + [(869, 770)]
+ax.add_patch(Polygon(cap_, fc="white", ec=D_, lw=2, zorder=3))
+ax.add_patch(Rectangle((854, TY(22)), 14, 790 - TY(22), fc="#ef5350", ec="none", zorder=3.1))
+ax.plot([853, 853], [TY(22), 772], color=D_, lw=2, zorder=3.2)
+ax.plot([869, 869], [TY(22), 772], color=D_, lw=2, zorder=3.2)
+bulb = [(853, 770), (843, 788), (843, 865)] + [(861 + 18 * math.cos(math.radians(a)), 865 + 17 * math.sin(math.radians(a)))
+                                              for a in range(180, -1, -15)] + [(879, 865), (879, 788), (869, 770)]
+ax.add_patch(Polygon(bulb, fc="#ef5350", ec=D_, lw=2, zorder=3.3, joinstyle="round"))
+save(fig, out("t19_thermometer"))
 
 
 # ═════════════ ЕГЭ №20: выбор установок ═════════════
@@ -879,52 +1180,95 @@ def numbered(ax, x, y, n):
     badge(ax, x, y, str(n))
 
 
-# Динамометр с шариком в стакане с жидкостью
-fig, ax = canvas((10.8, 6.2))
-setups = [(1, "медь", "вода", 0.28), (2, "сталь", "керосин", 0.5), (3, "сталь", "вода", 0.28),
-          (4, "алюминий", "керосин", 0.28), (5, "медь", "керосин", 0.28)]
-pos = [(1.8, 3.4), (5.7, 3.4), (9.6, 3.4), (3.75, 0), (7.65, 0)]
-for (n, mat, liq, r), (x, y) in zip(setups, pos):
-    ax.add_patch(Rectangle((x - 0.18, y + 1.85), 0.36, 0.95, fc="white", ec=INK, lw=1.6))
-    zz = [(x, y + 2.75)] + [(x + (0.1 if i % 2 else -0.1), y + 2.7 - i * 0.08) for i in range(1, 9)] + \
-         [(x, y + 1.95)]
-    ax.plot(*zip(*zz), color=INK, lw=1.2)
-    wire(ax, (x, y + 1.85), (x, y + 0.75 + r), lw=1.2)
-    ax.add_patch(Rectangle((x - 0.7, y + 0.15), 1.4, 1.15, fc=FILL if liq == "вода" else OIL, ec="none"))
-    wire(ax, (x - 0.7, y + 1.6), (x - 0.7, y), (x + 0.7, y), (x + 0.7, y + 1.6), lw=LW + 0.6)
-    ax.add_patch(Circle((x, y + 0.75), r, fc="white", ec=INK, lw=1.6, zorder=4))
-    ax.text(x - 0.95, y + 0.75, mat, ha="right", va="center", fontsize=FONT - 1)
-    wire(ax, (x - 0.9, y + 0.75), (x - r, y + 0.75), lw=1.0)
-    ax.text(x + 0.85, y + 1.05, liq, ha="left", va="center", fontsize=FONT - 1)
-    numbered(ax, x - 1.2, y + 2.6, n)
-finish(fig, ax, "t20_archimedes", (-0.4, 11.2), (-0.3, 6.4))
+# Динамометр с шариком в стакане с жидкостью (как в оригинале, 1687×732)
+fig, ax = dv.canvas_px(1687, 732)
+D_ = dv.DARK
+BALL = {"медь": "#f0892e", "сталь": "#67737a", "алюминий": "#d1d5d8"}
+LIQ = {"вода": "#a3cdfc", "керосин": "#f7dc90"}
+# (номер, материал, жидкость, радиус шара, центр x, сдвиг ряда, отступ подписи материала)
+setups = [(1, "медь", "вода", 22, 287, 0, 115), (2, "сталь", "керосин", 35, 846, 0, 111),
+          (3, "сталь", "вода", 22, 1455, 0, 112), (4, "алюминий", "керосин", 22, 565, 390, 123),
+          (5, "медь", "керосин", 22, 1173, 390, 113)]
+badges = {1: (78, 57), 2: (635, 57), 3: (1250, 57), 4: (362, 432), 5: (978, 432)}
+for n, mat, liq, r, c, dy, off in setups:
+    yb = 268 + dy
+    # стакан: жидкость и серые стенки
+    ax.add_patch(FancyBboxPatch((c - 64, 218 + dy), 128, 100, boxstyle="round,pad=0,rounding_size=22",
+                                fc=LIQ[liq], ec="none", zorder=1))
+    ax.add_patch(Rectangle((c - 64, 218 + dy), 128, 40, fc=LIQ[liq], ec="none", zorder=1))
+    wall = [(c - 67, 168 + dy), (c - 67, 297 + dy)] + \
+           [(c - 42 + 25 * math.cos(math.radians(a)), 297 + dy + 25 * math.sin(math.radians(a))) for a in range(180, 89, -10)] + \
+           [(c + 42 + 25 * math.cos(math.radians(a)), 297 + dy + 25 * math.sin(math.radians(a))) for a in range(90, -1, -10)] + \
+           [(c + 67, 168 + dy)]
+    ax.plot(*zip(*wall), color="#8a959c", lw=7 * 72 / 150, solid_joinstyle="round", zorder=2)
+    # динамометр
+    ax.add_patch(FancyBboxPatch((c - 28, 22 + dy), 56, 135, boxstyle="round,pad=0,rounding_size=5", fc="white",
+                                ec=D_, lw=2, zorder=3))
+    zz = [(c, 30 + dy)] + [(c + (9 if i % 2 else -9), 33 + dy + i * 7.5) for i in range(1, 9)] + [(c, 98 + dy)]
+    ax.plot(*zip(*zz), color=D_, lw=1.8, zorder=4)
+    ax.plot([c, c], [22 + dy, 30 + dy], color=D_, lw=1.8, zorder=4)
+    ax.plot([c - 21, c + 2], [98 + dy, 98 + dy], color=D_, lw=2.2, zorder=4)
+    ax.plot([c, c], [98 + dy, yb - r], color=D_, lw=1.8, zorder=4)
+    ax.add_patch(Circle((c, yb), r, fc=BALL[mat], ec=D_, lw=2.4, zorder=5))
+    # подписи и стрелка к шару
+    ax.text(c - off, 228 + dy, mat, ha="right", va="center", fontsize=FONT + 5, color=D_, family="DejaVu Sans",
+            weight="bold")
+    x0, y0 = c - off + 13, 226 + dy
+    L = math.hypot(c - x0, yb - y0)
+    ax.annotate("", xy=(c - (c - x0) * r / L, yb - (yb - y0) * r / L), xytext=(x0, y0),
+                arrowprops=dict(arrowstyle="-|>", color=D_, lw=2, mutation_scale=20, shrinkA=0, shrinkB=0), zorder=6)
+    ax.text(c + 82, 285 + dy, liq, ha="left", va="center", fontsize=FONT + 5, color=D_, family="DejaVu Sans",
+            weight="bold")
+    dv.num_badge(ax, *badges[n], n, r=35, fc=D_, fs=FONT + 5)
+save(fig, out("t20_archimedes"))
 
 
-def incline_panel(ax, x0, y0, n, m, ang, mu):
-    ax.add_patch(Rectangle((x0, y0), 3.4, 2.0, fc="none", ec=GRID, lw=1.4))
-    numbered(ax, x0 + 0.3, y0 + 1.7, n)
-    a = math.radians(ang)
-    L = 2.4 if ang < 30 else 1.9
-    bx, by = x0 + 0.45, y0 + 0.3
-    tx, ty = bx + L, by
-    h = L * math.tan(a)
-    ax.add_patch(Polygon([(bx, by), (tx, ty), (bx, by + h)], fc="#f8fafc", ec=INK, lw=LW))
-    s = 0.42                                       # положение бруска вдоль склона (доля)
-    px, py = bx + L * s, by + h * (1 - s)
-    block(ax, px - 0.2 * math.cos(a), py + 0.2 * math.sin(a) - 0.02, 0.5, 0.26, angle=-ang, fc=ACCENT)
-    ax.text(px + 0.15, py + 0.5, m, ha="left", va="bottom", fontsize=FONT, style="italic")
-    ax.add_patch(Arc((tx, ty), 0.9, 0.9, theta1=180 - ang, theta2=180, color=INK, lw=1.3))
-    ax.text(tx - 0.62, ty + 0.12, "α" if ang < 30 else "2α", ha="right", va="bottom", fontsize=FONT)
-    ax.text(bx + 0.15, by - 0.08, mu, ha="left", va="top", fontsize=FONT)
-    arrow(ax, (bx + 0.55, by - 0.15), (bx + L * 0.3, by + h * 0.7 - 0.06), color=MUTED, lw=1.0, ms=10)
+def incline_panel(ax, n, badge_xy, tri, block_x, blk, mass, m_xy, alab, a_xy, arc_r, mu, mu_xy, arr, fs):
+    """Панель с наклонной плоскостью в пикселях оригинала: tri = (x прямого угла, y верха, y низа, x острия)."""
+    D_ = dv.DARK
+    xr, yt, yb, xt = tri
+    ax.add_patch(Polygon([(xr, yb), (xr, yt), (xt, yb)], fc="white", ec=D_, lw=2.2, joinstyle="round", zorder=2))
+    L_ = math.hypot(xt - xr, yb - yt)
+    d = ((xt - xr) / L_, (yb - yt) / L_)
+    nrm = (d[1], -d[0])
+    px, py = block_x, yt + (block_x - xr) * (yb - yt) / (xt - xr)
+    bl, bh = blk
+    ax.add_patch(Polygon([(px, py), (px + bl * d[0], py + bl * d[1]),
+                          (px + bl * d[0] + bh * nrm[0], py + bl * d[1] + bh * nrm[1]),
+                          (px + bh * nrm[0], py + bh * nrm[1])], fc="#16a34a", ec=D_, lw=2.2, joinstyle="round",
+                         zorder=3))
+    ang = math.degrees(math.atan2(yb - yt, xt - xr))
+    ax.add_patch(Arc((xt, yb), 2 * arc_r, 2 * arc_r, theta1=180, theta2=180 + ang, color=D_, lw=1.8, zorder=2))
+    ax.text(*m_xy, mass, ha="center", va="center", fontsize=fs, color=D_, zorder=4)
+    ax.text(*a_xy, alab, ha="center", va="center", fontsize=fs + 2, color=D_, zorder=4)
+    ax.text(*mu_xy, mu, ha="center", va="center", fontsize=fs + 1, color="#16a34a", zorder=4)
+    ax.annotate("", xy=arr[1], xytext=arr[0],
+                arrowprops=dict(arrowstyle="-|>", color="#16a34a", lw=2, mutation_scale=20, shrinkA=0, shrinkB=0),
+                zorder=4)
+    dv.num_badge(ax, *badge_xy, n, r=33, fc=D_, fs=FONT + 5)
 
 
-fig, ax = canvas((10.2, 4.8))
-for n, m, ang, mu, (x, y) in ((1, "2m", 18, "μ", (0, 2.2)), (2, "m", 18, "2μ", (3.4, 2.2)),
-                               (3, "m", 18, "μ", (6.8, 2.2)), (4, "3m", 36, "μ", (1.7, 0)),
-                               (5, "m", 36, "2μ", (5.1, 0))):
-    incline_panel(ax, x, y, n, m, ang, mu)
-finish(fig, ax, "t20_incline", (-0.1, 10.3), (-0.1, 4.3))
+# ЕГЭ №20: брусок на наклонной плоскости, 5 установок (как в оригинале, 1687×1036)
+fig, ax = dv.canvas_px(1687, 1036)
+for x0, y0, x1, y1, divs in ((95, 139, 1592, 473, (594, 1094)), (345, 563, 1342, 897, (844,))):
+    ax.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, boxstyle="round,pad=0,rounding_size=12", fc="none",
+                                ec="#9aa3a8", lw=2.2, zorder=1))
+    for xd in divs:
+        ax.plot([xd, xd], [y0, y1], color="#9aa3a8", lw=2.2, zorder=1)
+A1, A2 = r"$\alpha$", r"$2\alpha$"
+M1, M2 = r"$\mu$", r"$2\mu$"
+FS1, FS2 = FONT + 9, FONT + 13
+incline_panel(ax, 1, (141, 190), (152, 256, 360, 540), 268, (78, 42), r"$2m$", (333, 227), A1, (374, 340), 127,
+              M1, (193, 418), ((213, 387), (278, 302)), FS1)
+incline_panel(ax, 2, (641, 190), (649, 256, 360, 1038), 766, (78, 42), r"$m$", (842, 227), A1, (872, 340), 127,
+              M2, (702, 422), ((711, 387), (776, 302)), FS1)
+incline_panel(ax, 3, (1141, 190), (1143, 256, 360, 1532), 1260, (78, 42), r"$m$", (1337, 227), A1, (1366, 340), 127,
+              M1, (1185, 418), ((1206, 387), (1270, 302)), FS1)
+incline_panel(ax, 4, (387, 607), (469, 630, 817, 783), 574, (80, 44), r"$3m$", (668, 645), A2, (655, 780), 80,
+              M1, (488, 865), ((505, 840), (597, 716)), FS2)
+incline_panel(ax, 5, (899, 607), (980, 630, 817, 1294), 1085, (80, 44), r"$m$", (1193, 648), A2, (1165, 780), 80,
+              M2, (995, 862), ((1015, 838), (1108, 716)), FS2)
+save(fig, out("t20_incline"))
 
 
 def small_circuit(ax, x0, y0, n, emf, r, R):

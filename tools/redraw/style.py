@@ -31,6 +31,9 @@ plt.rcParams.update({
 
 def save(fig, path, dpi=200):
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    if os.environ.get("REDRAW_EXACT") and getattr(fig, "_px", False):
+        # для наложения на оригинал: весь холст 1:1, без обрезки
+        fig.savefig(path.replace(".png", "_exact.png"), dpi=150, facecolor="white")
     fig.savefig(path, dpi=dpi, facecolor="white", bbox_inches="tight", pad_inches=0.15)
     plt.close(fig)
 
