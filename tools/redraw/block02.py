@@ -70,8 +70,8 @@ vt_graph("t1_v_trapezoid_avg", [(0, 0), (1, 10), (3, 10), (5, 0)], rng(0, 5, 0.5
          [1, 2, 3, 4, 5], [5, 10], ylabel="v, м/с")
 vt_graph("t1_s_bicycle", [(0, 0), (10, 50), (30, 50), (50, 100), (70, 250)], rng(0, 70, 10), rng(0, 250, 50),
          rng(10, 70, 10), rng(50, 250, 50), ylabel="S, м")
-vt_graph("t1_s_stop", [(0, 0), (1, 1), (3, 1), (5, 2)], rng(0, 5, 1), rng(0, 4, 1), [1, 2, 3, 4, 5], [1, 2, 3, 4],
-         ylabel="S, м", size=(6.2, 4.6))
+vt_graph("t1_s_stop", [(0, 0), (1, 1), (3, 1), (5, 2)], rng(0, 5, 1), rng(0, 3, 1), [1, 2, 3, 4, 5], [1, 2, 3],
+         ylabel="S, м", size=(6.2, 4.0))
 p = Plot((0, 9), (0, 12), size=(7, 4.8), grid_x=rng(0, 9, 1), grid_y=rng(0, 12, 2))
 p.axes("t, с", "x, м")
 p.xticks(rng(1, 9, 1))
@@ -97,8 +97,11 @@ vt_graph("t1_v_demo2026", [(0, 5), (10, 20), (20, 10), (30, 25), (40, 0)], rng(0
 
 # ───────────── ЕГЭ №2: силы ─────────────
 def forces1(name, solution):
-    fig, ax = canvas(size=(5.4, 5.4))
-    cells(ax, 0, 0, 6, 6)
+    fig, ax = canvas(size=(8.4, 5.4) if solution else (4.8, 5.4))
+    if solution:
+        cells(ax, -3, 0, 11, 6)
+    else:
+        cells(ax, 0, 0, 5, 6)
     o = (1, 3)
     ax.plot([1, 2], [5.6, 5.6], color=INK, lw=2)
     for xx in (1, 2):
@@ -111,7 +114,7 @@ def forces1(name, solution):
             ax.plot([a[0], b[0]], [a[1], b[1]], color=MUTED, lw=1.6, ls=(0, (5, 4)), zorder=2)
         vec(ax, *o, 4, 3, r"$\vec R$", lx=0.15, ly=-0.3, color=INK)
     ax.add_patch(Circle(o, 0.12, fc=ACCENT, zorder=6))
-    ax.set_xlim(-0.6, 6.8)
+    ax.set_xlim(-3.4 if solution else -0.6, 8.4 if solution else 5.6)
     ax.set_ylim(-0.3, 6.6)
     save(fig, out(name))
 
@@ -149,70 +152,107 @@ save(fig, out("forces2"))
 
 
 # ───────────── ЕГЭ №3: законы сохранения ─────────────
-def cart(ax, x, y, w=4.0, h=1.4, stone=None):
-    hatch(ax, x - 1.2, x + w + 1.2, y - 0.62)
-    ax.add_patch(Rectangle((x - 0.4, y - 0.62), w + 0.8, 0.12, fc=GRID, ec=INK, lw=1.2, zorder=2))  # рельсы
-    ax.add_patch(Rectangle((x, y), w, h, fc="#fde68a", ec=INK, lw=LW, zorder=3))
-    ax.plot([x, x], [y + h, y + h + 0.5], color=INK, lw=LW, zorder=3)
-    ax.plot([x + w, x + w], [y + h, y + h + 0.5], color=INK, lw=LW, zorder=3)
-    for wx in (x + 0.9, x + w - 0.9):
-        ax.add_patch(Circle((wx, y - 0.2), 0.3, fc="#94a3b8", ec=INK, lw=1.6, zorder=4))
-    ax.text(x + 0.5, y + h * 0.55, "M", fontsize=FONT + 2, style="italic", va="center", zorder=4)
-    if stone:
-        ball(ax, stone[0], stone[1], 0.32, "m", fc="#bbf7d0")
+def spoked_wheel(ax, x, y, r):
+    ax.add_patch(Circle((x, y), r, fc="#64748b", ec=INK, lw=1.4, zorder=5))
+    for k in range(4):
+        a_ = math.pi * k / 4
+        ax.plot([x - r * math.cos(a_), x + r * math.cos(a_)], [y - r * math.sin(a_), y + r * math.sin(a_)],
+                color=INK, lw=1.0, zorder=6)
 
 
-fig, ax = canvas(size=(7, 4.6))
-cart(ax, 1, 0.6)
-sx, sy = 2.0, 4.4
-ball(ax, sx, sy, 0.32, "m", fc="#bbf7d0")
+def cart(ax, sunk=None):
+    """Тележка с песком как в оригинале: открытый ящик (борта выше песка), волнистый песок, колёса со спицами,
+    подставка-рельс на земле со штриховкой. sunk=(x, y) — камень, утонувший в песке."""
+    hatch(ax, -2.6, 7.0, 0, step=0.22, lw=1.1)
+    ax.add_patch(Rectangle((-0.55, 0), 5.4, 0.16, fc="#e2e8f0", ec=INK, lw=1.2, zorder=2))   # рельсы
+    x0, x1, y0, top = 0, 4.3, 0.5, 2.3
+    xs = [x0 + (x1 - x0) * i / 120 for i in range(121)]
+    sand = [1.55 + 0.32 * math.sin(2 * math.pi * (u - x0) / 2.2 + 0.4) * math.exp(-0.25 * (u - x0))
+            + 0.06 * math.sin(2 * math.pi * u / 0.9) for u in xs]
+    ax.add_patch(Polygon([(x0, y0)] + list(zip(xs, [y0 + v for v in sand])) + [(x1, y0)], closed=True,
+                         fc="#fcd34d", ec="none", zorder=2))
+    ax.plot(xs, [y0 + v for v in sand], color=INK, lw=1.3, zorder=3)
+    ax.plot([x0, x0, x1, x1], [y0 + top, y0, y0, y0 + top], color=INK, lw=LW, zorder=4)
+    ax.text(x0 + 0.3, y0 + 0.95, "M", fontsize=FONT + 1, style="italic", va="center", zorder=4)
+    for wx in (0.85, 3.45):
+        spoked_wheel(ax, wx, 0.5, 0.33)
+    if sunk:
+        ball(ax, sunk[0], sunk[1], 0.28, "m", fc="#86efac")
+
+
+fig, ax = canvas(size=(6.4, 3.6))
+cart(ax)
+sx, sy = 0.9, 4.0
+ball(ax, sx, sy, 0.28, "m", fc="#86efac")
 a = math.radians(60)
-vec(ax, sx + 0.32 * math.cos(-a), sy + 0.32 * math.sin(-a), sx + 1.5 * math.cos(-a), sy + 1.5 * math.sin(-a),
-    r"$\vec v$", lx=0.15, ly=0.1)
-ax.plot([sx, sx + 1.6], [sy, sy], color=MUTED, lw=1.2, ls=(0, (5, 4)))
-ax.add_patch(Arc((sx, sy), 1.4, 1.4, theta1=-60, theta2=0, color=INK, lw=1.4))
-ax.text(sx + 0.95, sy - 0.42, "α", fontsize=FONT + 1)
-ax.set_xlim(-0.6, 6.6)
-ax.set_ylim(-0.4, 5.0)
+vec(ax, sx + 0.28 * math.cos(-a), sy + 0.28 * math.sin(-a), sx + 1.5 * math.cos(-a), sy + 1.5 * math.sin(-a),
+    None, color=INK, lw=1.8)
+ax.plot([sx + 0.3, sx + 1.7], [sy, sy], color=MUTED, lw=1.1, ls=(0, (5, 4)))
+ax.add_patch(Arc((sx, sy), 0.9, 0.9, theta1=-60, theta2=0, color=INK, lw=1.3))
+ax.text(sx + 0.55, sy - 0.32, "α", fontsize=FONT + 1, style="italic", va="center")
+ax.set_xlim(-2.8, 7.2)
+ax.set_ylim(-0.3, 4.5)
 save(fig, out("scheme1"))
 
-fig, ax = canvas(size=(7, 3.2))
-cart(ax, 1, 0.6, stone=(2.9, 2.0))
-vec(ax, 3.0, 1.2, 5.6, 1.2, r"$\vec v\,'$", lx=0.1, ly=0.3)
-ax.set_xlim(-0.6, 6.6)
-ax.set_ylim(-0.4, 2.8)
+fig, ax = canvas(size=(6.4, 2.8))
+cart(ax, sunk=(2.0, 2.2))
+ax.plot(2.15, 1.55, "o", color=ACCENT, ms=5, zorder=6)
+vec(ax, 2.15, 1.55, 5.6, 1.55, None, lw=1.8)
+ax.text(5.45, 1.72, r"$\vec v\,'$", ha="center", va="bottom", fontsize=FONT + 2, color=ACCENT)
+ax.set_xlim(-2.8, 7.2)
+ax.set_ylim(-0.3, 3.0)
 save(fig, out("scheme1_solution"))
 
-fig, ax = canvas(size=(7, 4.4))
-ax.plot([0, 5.2], [0, 0], color=MUTED, lw=1.2, ls=(0, (5, 4)))
-ball(ax, 0.6, 0, 0.32, fc=FILL)
-vec(ax, 0.95, 0, 2.3, 0, r"$\vec v_1$", lx=-1.3, ly=0.38)
+# как в оригинале: шар 1 слева идёт вправо по горизонтальному пунктиру, шар 2 справа сверху — вниз-влево
+# по пунктиру под 45°; пунктиры сходятся в точке M, дуга 135° над горизонталью (между лучом влево и лучом к шару 2)
+from matplotlib.patches import Wedge  # noqa: E402
+fig, ax = canvas(size=(7, 3.8))
+mx, my = 3.2, 0.0
 d = 1 / math.sqrt(2)
-cx, cy = 4.6, 3.0
-ax.plot([cx + 0.9, cx - 3.0 + 0.0], [cy + 0.9, cy - 3.0], color=MUTED, lw=1.2, ls=(0, (5, 4)))
-ball(ax, cx, cy, 0.32, fc=FILL)
-vec(ax, cx - 0.32 * d, cy - 0.32 * d, cx - 1.8 * d, cy - 1.8 * d, r"$\vec v_2$", lx=-0.25, ly=0.35, ha="right")
-# угол между направлениями v1 (0°) и v2 (225°): дуга под осью, 135°
-ax.plot([1.6, 0.9], [0, -0.7], color=MUTED, lw=1.2, ls=(0, (5, 4)))
-ax.add_patch(Arc((1.6, 0), 1.1, 1.1, theta1=225, theta2=360, color=INK, lw=1.4))
-ax.text(2.25, -0.5, "135°", fontsize=FONT, ha="left", va="top")
-ax.set_xlim(-0.4, 6.0)
-ax.set_ylim(-1.3, 4.2)
+ax.plot([-0.9, 5.6], [0, 0], color=MUTED, lw=1.2, ls=(0, (5, 4)), zorder=1)
+ax.plot([mx, mx + 3.7], [my, my + 3.7], color=MUTED, lw=1.2, ls=(0, (5, 4)), zorder=1)
+ax.add_patch(Wedge((mx, my), 0.45, 45, 180, fc="#bbf7d0", ec=INK, lw=1.2, zorder=2))
+ax.text(mx - 0.25, my + 0.55, "135°", ha="right", va="bottom", fontsize=FONT)
+ball(ax, 0.0, 0.0, 0.3, fc=FILL)
+vec(ax, 0.3, 0, 1.9, 0, None)
+ax.text(1.1, 0.22, r"$\vec v_1$", ha="center", va="bottom", fontsize=FONT + 2)
+bx2, by2 = mx + 2.9, my + 2.9
+ball(ax, bx2, by2, 0.3, fc=FILL)
+vec(ax, bx2 - 0.3 * d, by2 - 0.3 * d, mx + 0.75, my + 0.75, None)
+ax.text(mx + 1.6, my + 1.7,r"$\vec v_2$", ha="right", va="bottom", fontsize=FONT + 2)
+ax.set_xlim(-1.1, 7.2)
+ax.set_ylim(-0.6, 3.9)
 save(fig, out("graph40"))
 
 # ───────────── ЕГЭ №4: статика ─────────────
-fig, ax = canvas(size=(7, 3.4))
-ax.plot([0, 5.5], [2, 2], color="#92400e", lw=6, solid_capstyle="round", zorder=3)   # палка AB, OA:OB = 3:8
-o = 1.5
-ax.add_patch(Polygon([(o - 0.3, 1.45), (o + 0.3, 1.45), (o, 1.95)], fc="#e2e8f0", ec=INK, lw=1.6, zorder=4))
-for x, nm in ((0, "A"), (o, "O"), (5.5, "B")):
-    ax.text(x, 2.35, nm, ha="center", va="bottom", fontsize=FONT + 1, style="italic")
-ax.plot([0, 0], [2, 1.2], color=INK, lw=1.6)
-ax.add_patch(Rectangle((-0.45, 0.25), 0.9, 0.95, fc="#bbf7d0", ec=INK, lw=LW, zorder=3))
-ax.text(0, 0.72, "80 Н", ha="center", va="center", fontsize=FONT - 2)
-vec(ax, 5.5, 2, 5.5, 0.9, r"$\vec F$", lx=0.15, ly=0.2)
-ax.set_xlim(-1.0, 6.3)
-ax.set_ylim(0, 3.0)
+# как в оригинале: человек идёт и несёт палку AB на плече (O — плечо), груз висит на конце A,
+# рука держит конец B; OA : OB = 3 : 8
+fig, ax = canvas(size=(5.6, 4.6))
+from matplotlib.patches import Ellipse, Wedge  # noqa: E402
+A_, B_ = -1.2, 3.2
+body = "#16a34a"
+hatch(ax, -3.6, 5.0, -4.25, step=0.3, lw=1.1)
+hip, knee1, foot1, knee2, foot2 = (-0.24, -2.1), (-1.06, -3.17), (-2.16, -3.98), (1.06, -2.78), (1.54, -3.98)
+ax.plot(*zip(hip, knee1, foot1), color=INK, lw=1.6, zorder=2)
+ax.plot(*zip(hip, knee2, foot2), color=INK, lw=1.6, zorder=2)
+for (fx, fy), ang_ in ((foot1, -15), (foot2, 0)):
+    ax.add_patch(Ellipse((fx + 0.12, fy - 0.08), 0.75, 0.32, angle=ang_, fc=body, ec=INK, lw=1.1, zorder=3))
+ax.plot([0.5, hip[0]], [0.15, hip[1]], color=body, lw=7, solid_capstyle="round", zorder=3)    # туловище
+ax.plot([0.5, hip[0]], [0.15, hip[1]], color=INK, lw=0.8, zorder=3)
+ax.plot([0.55, 1.6, B_], [0.05, -0.55, 0.0], color=INK, lw=1.6, zorder=4)                      # рука к B
+ax.add_patch(Ellipse((B_, 0.0), 0.32, 0.2, fc=body, ec=INK, lw=1.0, zorder=6))                  # кисть
+ax.add_patch(Circle((0.62, 0.98), 0.45, fc="white", ec=INK, lw=1.4, zorder=4))                  # голова
+ax.add_patch(Wedge((0.62, 0.98), 0.45, 0, 180, fc=body, ec=INK, lw=1.2, zorder=5))             # кепка
+ax.plot([0.62, 1.35], [0.98, 0.95], color=INK, lw=1.4, zorder=5)                                # козырёк
+ax.plot([A_, B_], [0, 0], color="#92400e", lw=4, solid_capstyle="round", zorder=5)              # палка
+# груз на конце A — чашка на трёх нитях
+ax.plot([A_, A_ - 0.35, A_ + 0.35, A_], [0, -0.7, -0.7, 0], color=INK, lw=1.1, zorder=4)
+ax.add_patch(Wedge((A_, -0.7), 0.38, 180, 360, fc="#bbf7d0", ec=INK, lw=1.2, zorder=4))
+for x_, nm in ((A_, "A"), (0.0, "O"), (B_, "B")):
+    ax.text(x_ - (0.12 if nm == "O" else 0), 0.18, nm, ha="right" if nm == "O" else "center", va="bottom",
+            fontsize=FONT, style="italic", zorder=6)
+ax.set_xlim(-3.8, 5.2)
+ax.set_ylim(-4.6, 1.7)
 save(fig, out("scheme2"))
 
 fig, ax = canvas(size=(7.4, 3.6))
@@ -230,22 +270,46 @@ ax.set_ylim(0.2, 3.6)
 save(fig, out("scheme3"))
 
 
-def vessel_two_blocks(name, size=(4.6, 4.2)):
-    fig, ax = canvas(size=size)
-    hatch(ax, -0.6, 4.6, 0)
-    ax.add_patch(Rectangle((0, 0), 4, 2.6, fc=FILL, ec="none", zorder=1))
-    ax.plot([0, 0, 4, 4], [3.8, 0, 0, 3.8], color=INK, lw=LW, zorder=4)
-    block(ax, 1.3, 2.0, 1.4, 0.6, fc="#86efac")   # нижний — в воде
-    block(ax, 1.3, 2.6, 1.4, 0.6, fc="#86efac")   # верхний — над водой
-    ax.plot([0, 1.3], [2.6, 2.6], color=ACCENT, lw=1.6, zorder=2)
-    ax.plot([2.7, 4], [2.6, 2.6], color=ACCENT, lw=1.6, zorder=2)
-    ax.set_xlim(-0.8, 4.8)
-    ax.set_ylim(-0.4, 4.0)
+def vessel_two_blocks(name, closed):
+    """Два плоских бруска на границе вода/воздух. closed=False — открытый сосуд (scheme4, ш:в ≈ 0,9:1),
+    closed=True — узкий высокий стакан со скруглёнными углами (graph71, ш:в ≈ 1:2)."""
+    from matplotlib.patches import FancyBboxPatch
+    w, h, water = (2.0, 2.3, 1.5) if not closed else (2.0, 3.9, 2.15)
+    fig, ax = canvas(size=(4.6, 3.4) if not closed else (3.4, 4.6))
+    if closed:
+        hatch(ax, -0.4, w + 0.4, 0, step=0.2)
+    else:
+        hatch(ax, -1.9, w + 1.9, 0, step=0.22)
+    r = 0.18
+    ax.add_patch(FancyBboxPatch((0, 0), w, water, boxstyle=f"round,pad=0,rounding_size={r}", fc=FILL, ec="none",
+                                zorder=1))
+    ax.add_patch(Rectangle((0, water - r), w, r, fc=FILL, ec="none", zorder=1))
+    if closed:
+        ax.add_patch(FancyBboxPatch((0, 0), w, h, boxstyle=f"round,pad=0,rounding_size={r}", fc="none", ec=INK,
+                                    lw=LW, zorder=4))
+    else:
+        xs = [0, 0] + [r - r * math.cos(math.radians(a)) for a in range(0, 91, 10)]
+        ys = [h, r] + [r - r * math.sin(math.radians(a)) for a in range(0, 91, 10)]
+        xs += [w - x for x in reversed(xs)]
+        ys += list(reversed(ys))
+        ax.plot(xs, ys, color=INK, lw=LW, zorder=4)
+    bw, bh = (1.2, 0.35) if closed else (1.25, 0.27)
+    bx = (w - bw) / 2
+    block(ax, bx, water - bh, bw, bh, fc="#86efac")   # нижний — в воде
+    block(ax, bx, water, bw, bh, fc="#86efac")        # верхний — над водой
+    ax.plot([0, bx], [water, water], color=ACCENT, lw=1.6, zorder=2)
+    ax.plot([bx + bw, w], [water, water], color=ACCENT, lw=1.6, zorder=2)
+    if closed:
+        ax.set_xlim(-0.6, w + 0.6)
+        ax.set_ylim(-0.4, h + 0.2)
+    else:
+        ax.set_xlim(-2.1, w + 2.1)
+        ax.set_ylim(-0.4, h + 0.1)
     save(fig, out(name))
 
 
-vessel_two_blocks("scheme4")
-vessel_two_blocks("graph71_brick_cup")
+vessel_two_blocks("scheme4", closed=False)
+vessel_two_blocks("graph71_brick_cup", closed=True)
 
 fig, ax = canvas(size=(6, 1.6))
 heads = ["F₁, Н", "l₁, м", "F₂, Н", "l₂, м"]
@@ -310,16 +374,19 @@ p.text(3.75, 1.1, "2", color=ACCENT, fontsize=FONT)
 p.finish(out("graph76_two_springs"))
 
 # ───────────── ЕГЭ №6 ─────────────
-fig, ax = canvas(size=(6.4, 3.4))
-ax.add_patch(Polygon([(0, 0), (6, 0), (0, 3)], closed=True, fc="white", ec=INK, lw=LW, zorder=1))
-ang = math.degrees(math.atan2(-3, 6))
-t = 0.42
-bx, by = 6 * t, 3 * (1 - t)
-block(ax, bx - 0.55, by + 0.02 - 0.0, 1.1, 0.55, "m", fc="#bbf7d0", angle=ang)
-ax.add_patch(Arc((6, 0), 1.6, 1.6, theta1=180 + ang, theta2=180, color=INK, lw=1.4))
-ax.text(4.95, 0.12, "α", fontsize=FONT + 1)
-ax.set_xlim(-0.4, 6.4)
-ax.set_ylim(-0.3, 3.4)
+# как в оригинале: клин низкий и длинный (≈23°), брусок маленький, на ~0,4 длины от вершины
+fig, ax = canvas(size=(6.6, 3.0))
+L_, H_ = 6.6, 2.8
+ax.add_patch(Polygon([(0, 0), (L_, 0), (0, H_)], closed=True, fc="white", ec=INK, lw=LW, zorder=1))
+ang = math.degrees(math.atan2(-H_, L_))
+hyp = math.hypot(L_, H_)
+ux, uy = L_ / hyp, -H_ / hyp
+s0 = 0.36 * hyp
+block(ax, ux * s0, H_ + uy * s0, 1.0, 0.45, "m", fc="#bbf7d0", angle=ang, fontsize=FONT)
+ax.add_patch(Arc((L_, 0), 1.6, 1.6, theta1=180 + ang, theta2=180, color=INK, lw=1.4))
+ax.text(L_ - 1.12, 0.1, "α", fontsize=FONT + 1, style="italic")
+ax.set_xlim(-0.4, 7.0)
+ax.set_ylim(-0.3, 3.2)
 save(fig, out("graph50_incline_block"))
 
 fig, ax = canvas(size=(5.4, 5))
@@ -366,7 +433,8 @@ def ab_graphs(name, fa, fb, a_rng, b_rng, marks, t_end, size=(5.2, 5.6)):
 T = 1.0
 w = 2 * math.pi
 # q10: А — постоянная (модуль ускорения), Б — кинетическая энергия (минимум не ноль)
-ab_graphs("graph52_q10", lambda t: 0.6, lambda t: 0.35 + 1.2 * (t - 0.35) ** 2, (0, 1), (0, 1),
+# Б как в оригинале: начало ≈0,45, минимум ≈0,2 на трети, конец высоко (в 2+ раза выше начала)
+ab_graphs("graph52_q10", lambda t: 0.6, lambda t: 0.2 + 2.25 * (t - 1 / 3) ** 2, (0, 1), (0, 1.25),
           [], 1.0)
 # q11 (бросок, y от точки броска): А — y (0 → max → 0 к t₀), Б — проекция импульса (прямая через 0)
 ab_graphs("graph53_q11", lambda t: 4 * t * (1 - t), lambda t: 0.6 - 1.2 * t, (0, 1), (-0.6, 0.6),
@@ -452,12 +520,10 @@ for x, y in ((5, 4), (10, 4), (15, 4), (20, 5.5), (25, 7)):
     p.guide(x, y, to_y=False)
 p.finish(out("graph13"))
 
-p = Plot((0, 10.5), (0, 6), size=(6.6, 4.2))
+p = Plot((0, 12), (0, 6), size=(6.6, 4.2))
 p.axes("Q, кДж", "T")
 p.xticks([2, 4, 6, 8, 10], labels=["2", "4", "6", "8", ""])
 p.line([(0, 5.6), (2, 1.2), (8, 1.2), (10, 0.5)])
-for x in (2, 4, 6, 8):
-    p.guide(x, 1.2, to_y=False)
 p.finish(out("graph14"))
 
 # T(Q) с разрывами осей: Q 100 → x = 3, 136 → x = 6,6; T 273 → y = 3, 293 → y = 5
@@ -538,28 +604,52 @@ p.text(1.75, 2.6, "4")
 p.finish(out("graph21"))
 # ЕГЭ №5 №13, №19: y(t) с точками A (минимум), B (на подъёме, ПОСЛЕ перегиба — график уже выпуклый вверх),
 # C (максимум), D (сразу после максимума, выше B)
-p = Plot((0, 6.0), (0, 3.2), size=(6.2, 4.4))
+# форма как в оригинале: начало слева высоко, минимум A на ~1/3, крутой подъём, B на подъёме (после перегиба),
+# пик C, D сразу после пика на спуске (выше B), конец на уровне начала; кривая узкая, оси шире
+ts_, ys_ = 0.9, 1.65
+tA, yA = 2.1, 0.5
+tC, yC = 3.7, 2.85
+te, ye = 4.7, 1.65
+
+
+def f70(t):
+    if t <= tA:
+        return yA + (ys_ - yA) * (1 - math.cos(math.pi / 2 * (tA - t) / (tA - ts_)))
+    if t <= tC:
+        return yA + (yC - yA) * (1 - math.cos(math.pi * (t - tA) / (tC - tA))) / 2
+    return yC - (yC - ye) * (1 - math.cos(math.pi / 2 * (t - tC) / (te - tC)))
+
+
+def t_rise(y):   # на подъёме A→C
+    return tA + (tC - tA) / math.pi * math.acos(1 - 2 * (y - yA) / (yC - yA))
+
+
+def t_fall(y):   # на спуске после C
+    return tC + (te - tC) * 2 / math.pi * math.acos(1 - (yC - y) / (yC - ye))
+
+
+p = Plot((0, 6.0), (0, 3.2), size=(5.4, 4.6))
 p.axes("t", "y", origin="0")
-f = lambda t: 1.6 - 1.2 * math.cos(1.25 * (t - 1.2))     # noqa: E731  min при t=1,2; max при t≈3,71; перегиб ≈2,46
-p.curve(f, 0.45, 4.9)
-for nm, t, dx, dy, ha in (("A", 1.2, 0.0, -0.32, "center"), ("B", 3.05, -0.18, 0.05, "right"),
-                          ("C", 3.713, 0.0, 0.14, "center"), ("D", 4.2, 0.16, 0.0, "left")):
-    p.point(t, f(t), nm, dx=dx, dy=dy, ha=ha, va="center" if nm in "BD" else "bottom")
+p.curve(f70, ts_, te)
+tB, tD = t_rise(1.95), t_fall(2.45)
+for nm, t, dx, dy, ha, va in (("A", tA, 0.0, -0.12, "center", "top"), ("B", tB, -0.14, 0.0, "right", "center"),
+                              ("C", tC, 0.0, 0.12, "center", "bottom"), ("D", tD, 0.14, 0.0, "left", "center")):
+    p.point(t, f70(t), nm, dx=dx, dy=dy, ha=ha, va=va)
 p.finish(out("graph70_abcd_wave"))
 
 # ЕГЭ №5 №14, №15: шар M на нити, слева летит пуля m
-fig, ax = canvas(size=(5.2, 4.4))
-hatch(ax, 1.4, 3.2, 4.0, down=False)
-ax.plot([2.3, 2.3], [4.0, 1.25], color=INK, lw=1.6)
-ball(ax, 2.3, 1.0, 0.26, fc="#bbf7d0")
-ax.add_patch(Polygon([(0.1, 0.92), (0.55, 0.92), (0.72, 1.0), (0.55, 1.08), (0.1, 1.08)], closed=True,
-                     fc="#94a3b8", ec=INK, lw=1.4, zorder=3))
-ax.plot([0.8, 1.95], [1.0, 1.0], color=MUTED, lw=1.2, ls=(0, (5, 4)))
-ax.plot([2.65, 3.4], [1.0, 1.0], color=MUTED, lw=1.2, ls=(0, (5, 4)))
-ax.text(0.35, 1.25, "m", ha="center", fontsize=FONT + 2, style="italic")
-ax.text(2.75, 1.3, "M", ha="left", fontsize=FONT + 2, style="italic")
-ax.set_xlim(-0.2, 3.8)
-ax.set_ylim(0.4, 4.5)
+fig, ax = canvas(size=(4.2, 3.4))
+hatch(ax, 1.75, 2.85, 3.05, down=False, step=0.18)
+ax.plot([2.3, 2.3], [3.05, 1.2], color=INK, lw=1.4)
+ball(ax, 2.3, 1.0, 0.2, fc="#bbf7d0")
+ax.add_patch(Polygon([(0.85, 0.94), (1.2, 0.94), (1.32, 1.0), (1.2, 1.06), (0.85, 1.06)], closed=True,
+                     fc="#94a3b8", ec=INK, lw=1.2, zorder=3))
+ax.plot([1.38, 2.08], [1.0, 1.0], color=MUTED, lw=1.1, ls=(0, (4, 3)))
+ax.plot([2.52, 3.3], [1.0, 1.0], color=MUTED, lw=1.1, ls=(0, (4, 3)))
+ax.text(1.0, 1.22, "m", ha="center", va="bottom", fontsize=FONT + 1, style="italic")
+ax.text(2.6, 1.22, "M", ha="left", va="bottom", fontsize=FONT + 1, style="italic")
+ax.set_xlim(0.5, 3.6)
+ax.set_ylim(0.5, 3.3)
 save(fig, out("graph74_pendulum_bullet"))
 
 # ЕГЭ №5 №12: таблица u(t)

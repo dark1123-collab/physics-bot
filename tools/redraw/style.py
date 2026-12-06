@@ -85,6 +85,40 @@ def _num(v):
     return s.replace("-", "−").replace(".", ",")
 
 
+_SUB = dict(zip("₀₁₂₃₄₅₆₇₈₉ₖₓₘₐₑₒₙₚₜᵢⱼₗₛₕ", "0123456789kxmaeonptijlsh"))
+
+
+def italic(s):
+    """Буквы величин курсивом (mathtext): латиница/греческие с индексами → $V_0$; кириллица, цифры — как есть.
+    Строки, уже содержащие $, не трогаем."""
+    if not s or "$" in s:
+        return s
+    out, i = [], 0
+    while i < len(s):
+        ch = s[i]
+        if ("A" <= ch <= "Z" or "a" <= ch <= "z" or "α" <= ch <= "ω" or ch in "ΔΦλνπ"):
+            j = i + 1
+            sub = ""
+            while j < len(s) and s[j] in _SUB:
+                sub += _SUB[s[j]]
+                j += 1
+            body = {"Δ": r"\Delta ", "Φ": r"\Phi "}.get(ch, ch)
+            out.append(f"${body}_{{{sub}}}$" if sub else f"${body}$")
+            i = j
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out).replace("$$", "")
+
+
+def qty(label):
+    """Подпись оси «v, м/с»: курсив только до первой запятой (единицы — прямо)."""
+    if not label or "$" in label:
+        return label
+    head, sep, tail = label.partition(",")
+    return italic(head) + sep + tail
+
+
 # ───────────── электрические схемы ─────────────
 
 class Circuit:
@@ -375,8 +409,8 @@ class Plot:
         self.ax.annotate("", xy=(self.x0, self.ylim[1] + self.dy), xytext=(self.x0, y_from),
                          arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=16), zorder=2)
         # подпись оси x — над концом стрелки, чтобы не слипалась с последним делением
-        self.ax.text(self.xlim[1] + self.dx, self.y0 + self.dy * 0.3, xlabel, ha="center", va="bottom")
-        self.ax.text(self.x0 + self.dx * 0.25, self.ylim[1] + self.dy * 1.05, ylabel, ha="left", va="center")
+        self.ax.text(self.xlim[1] + self.dx, self.y0 + self.dy * 0.3, qty(xlabel), ha="center", va="bottom")
+        self.ax.text(self.x0 + self.dx * 0.25, self.ylim[1] + self.dy * 1.05, qty(ylabel), ha="left", va="center")
         if origin:
             if yneg is not None and yneg < self.y0:
                 # ниже нуля есть подписи — ставим «0» слева на уровне оси
@@ -391,14 +425,14 @@ class Plot:
             lab = labels[i] if labels else _num(x)
             if mark:
                 self.ax.plot([x, x], [self.y0 - self.dy * 0.12, self.y0 + self.dy * 0.12], color=INK, lw=1.4)
-            self.ax.text(x, self.y0 - self.dy * 0.3, lab, ha="center", va="top", fontsize=FONT - 1)
+            self.ax.text(x, self.y0 - self.dy * 0.3, italic(lab), ha="center", va="top", fontsize=FONT - 1)
 
     def yticks(self, ticks, labels=None, mark=True):
         for i, y in enumerate(ticks):
             lab = labels[i] if labels else _num(y)
             if mark:
                 self.ax.plot([self.x0 - self.dx * 0.12, self.x0 + self.dx * 0.12], [y, y], color=INK, lw=1.4)
-            self.ax.text(self.x0 - self.dx * 0.25, y, lab, ha="right", va="center", fontsize=FONT - 1)
+            self.ax.text(self.x0 - self.dx * 0.25, y, italic(lab), ha="right", va="center", fontsize=FONT - 1)
 
     def line(self, pts, color=ACCENT, lw=None, dashed=False, zorder=3):
         xs, ys = zip(*pts)
@@ -418,7 +452,7 @@ class Plot:
     def point(self, x, y, label=None, dx=0.0, dy=0.0, ha="left", va="bottom", color=ACCENT):
         self.ax.plot(x, y, "o", color=color, ms=7, zorder=5)
         if label:
-            self.ax.text(x + dx, y + dy, label, ha=ha, va=va, fontsize=FONT, color=INK, zorder=6)
+            self.ax.text(x + dx, y + dy, italic(label), ha=ha, va=va, fontsize=FONT, color=INK, zorder=6)
 
     def arrow_mid(self, p1, p2, frac=0.55, color=ACCENT):
         """Стрелка направления процесса на отрезке p1→p2."""
