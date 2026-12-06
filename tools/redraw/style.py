@@ -140,10 +140,10 @@ class Circuit:
         self.ax.add_patch(Rectangle((x - w / 2, y - h / 2), w, h, fc="white", ec=INK, lw=LW, zorder=3))
         if label:
             if vertical:
-                self.ax.text(x + label_side * (w / 2 + 0.15), y, label, ha="left" if label_side > 0 else "right",
+                self.ax.text(x + label_side * (w / 2 + 0.15), y, italic(label), ha="left" if label_side > 0 else "right",
                              va="center", fontsize=FONT + 1)
             else:
-                self.ax.text(x, y + label_side * (h / 2 + 0.12), label, ha="center",
+                self.ax.text(x, y + label_side * (h / 2 + 0.12), italic(label), ha="center",
                              va="bottom" if label_side > 0 else "top", fontsize=FONT + 1)
 
     def resistor_on(self, x1, x2, y, label=None, w=1.3, label_side=1):
