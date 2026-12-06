@@ -7,3 +7,5 @@ backup_before_formula_images/
 local_config.py
 tools/redraw/preview/
 tools/redraw/compare/
+tools/redraw/orig/
+tools/redraw/pairs/

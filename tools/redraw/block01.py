@@ -4,8 +4,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.patches import Ellipse, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
-from style import (ACCENT, FILL, FONT, INK, LW, barometer, dial_meter, dynamometer, save,  # noqa: E402
+from matplotlib.patches import Arc, Ellipse, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
+from style import (ACCENT, FILL, FONT, INK, LW, _num, barometer, dial_meter, dynamometer, save,  # noqa: E402
                    thermometer_h)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview")
@@ -37,18 +37,63 @@ save(fig, out("o15_barometer"))
 fig, _ = barometer(745, "кПа")
 save(fig, out("t19_barometer"))
 
-# ОГЭ №18 №9: три школьных динамометра с ограничителем внизу шкалы
-fig, ax = plt.subplots(figsize=(7, 6.4))
+# ОГЭ №18 №9: три школьных динамометра 0,5 Н / 1 Н / 5 Н (как на фото оригинала):
+# одинаковые планшеты, скоба с кольцом сверху, пружина, красный указатель у 0, шкала с двух сторон,
+# ограничитель — планка в конце шкалы, крючок внизу
+def school_dynamometer(ax, xc, hi, major, minor, label):
+    w, top, bot = 1.7, 7.6, 0.0
+    ax.add_patch(FancyBboxPatch((xc - w / 2, bot), w, top - bot, boxstyle="round,pad=0,rounding_size=0.08",
+                                fc="#f8fafc", ec=INK, lw=1.8, zorder=1))
+    # скоба с кольцом
+    ax.add_patch(Polygon([(xc - 0.85, top + 0.05), (xc + 0.85, top + 0.05), (xc + 0.75, top + 0.4),
+                          (xc - 0.75, top + 0.4)], closed=True, fc="#cbd5e1", ec=INK, lw=1.4, zorder=3))
+    ax.add_patch(Rectangle((xc - 0.12, top + 0.4), 0.24, 0.32, fc="#cbd5e1", ec=INK, lw=1.2, zorder=3))
+    ax.add_patch(Ellipse((xc, top + 0.85), 0.26, 0.36, fc="white", ec=INK, lw=1.4, zorder=3))
+    # пружина — тёмная катушка
+    ax.plot([xc, xc], [top, top - 0.3], color=INK, lw=1.2, zorder=2)
+    ax.add_patch(FancyBboxPatch((xc - 0.2, top - 1.45), 0.4, 1.15, boxstyle="round,pad=0,rounding_size=0.1",
+                                fc="#334155", ec=INK, lw=1.2, zorder=3))
+    for i in range(1, 9):
+        yy = top - 0.3 - i * 0.128
+        ax.plot([xc - 0.2, xc + 0.2], [yy + 0.03, yy - 0.03], color="#94a3b8", lw=0.8, zorder=4)
+    ax.text(xc - 0.26, top - 0.6, label, ha="right", va="center", fontsize=FONT - 6, zorder=4)
+    z, length = top - 2.25, 5.0                     # ноль и длина шкалы — одинаковые у всех трёх
+    ax.text(xc - 0.62, z + 0.42, "Н", ha="center", va="center", fontsize=FONT - 4)
+    ax.text(xc + 0.62, z + 0.42, "Н", ha="center", va="center", fontsize=FONT - 4)
+    ax.plot([xc, xc], [top - 1.45, bot - 0.35], color="#64748b", lw=1.3, zorder=2)   # стержень
+    n = round(hi / minor)
+    for k in range(n + 1):
+        v = k * minor
+        y = z - v / hi * length
+        is_major = abs(v / major - round(v / major)) < 1e-6
+        L = 0.17 if is_major else 0.09
+        for side in (-1, 1):
+            x_out = xc + side * 0.8
+            ax.plot([x_out, x_out - side * L], [y, y], color=INK, lw=1.0 if is_major else 0.6, zorder=2)
+            if is_major and k:
+                ax.text(xc + side * 0.55, y, f"{v:.1f}".replace(".", ","), ha="left" if side < 0 else "right",
+                        va="center", fontsize=FONT - 7, zorder=2)
+    # красный указатель-«крылышки» у нуля
+    ax.add_patch(Polygon([(xc - 0.62, z), (xc - 0.15, z + 0.09), (xc + 0.15, z + 0.09), (xc + 0.62, z),
+                          (xc + 0.15, z - 0.09), (xc - 0.15, z - 0.09)], closed=True, fc="#dc2626",
+                         ec="#7f1d1d", lw=0.8, zorder=5))
+    # ограничитель — планка в конце шкалы
+    ys = z - length - 0.2
+    ax.add_patch(Rectangle((xc - 0.32, ys - 0.07), 0.64, 0.14, fc=INK, ec=INK, zorder=5))
+    # крючок
+    hy = bot - 0.35
+    ax.add_patch(Arc((xc + 0.17, hy), 0.34, 0.4, theta1=180, theta2=360, color=INK, lw=1.6, zorder=3))
+    ax.plot([xc + 0.34, xc + 0.34], [hy, hy + 0.12], color=INK, lw=1.6, zorder=3)
+
+
+fig, ax = plt.subplots(figsize=(6, 7.6))
 ax.set_aspect("equal")
 ax.axis("off")
-# пружины разной жёсткости — допустимое растяжение (длина шкалы) разное, ограничители на разной высоте
-stops = [dynamometer(ax, 0.0, 6.0, 1, 0.5, 5, 4.0, "1 Н"),
-         dynamometer(ax, 2.8, 6.0, 4, 1, 4, 3.0, "4 Н"),
-         dynamometer(ax, 5.6, 6.0, 5, 1, 5, 2.2, "5 Н")]
-ax.annotate("ограничитель", xy=(5.65, stops[2]), xytext=(6.9, stops[2] - 1.3), fontsize=FONT - 1,
-            ha="left", va="center", arrowprops=dict(arrowstyle="-|>", color=ACCENT, lw=1.6))
-ax.set_xlim(-1.2, 9.8)
-ax.set_ylim(-1.8, 6.6)
+school_dynamometer(ax, 0.0, 0.5, 0.1, 0.01, "0,5Н")
+school_dynamometer(ax, 2.2, 1.0, 0.1, 0.02, "1Н")
+school_dynamometer(ax, 4.4, 5.0, 0.5, 0.1, "5Н")
+ax.set_xlim(-1.1, 5.5)
+ax.set_ylim(-0.9, 8.9)
 save(fig, out("o18_dynamometer_stop"))
 
 
