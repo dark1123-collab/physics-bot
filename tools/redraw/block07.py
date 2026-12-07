@@ -770,7 +770,7 @@ def protractor_px(ax, A, R, r, fc, fs, base_x0=None, h=48):
         c, s = math.cos(math.radians(t)), -math.sin(math.radians(t))
         Lo = 0.13 * R if t % 10 == 0 else 0.07 * R
         Li = 0.07 * R if t % 10 == 0 else 0.0
-        if 0 < t < 180:
+        if 0 < t < 180 and t not in (5, 175):   # у 0 и 180 — место под подписи
             line(ax, [(A[0] + R * c, A[1] + R * s), (A[0] + (R - Lo) * c, A[1] + (R - Lo) * s)], lw=1.6, z=3,
                  cap="butt")
             if Li:
@@ -778,7 +778,10 @@ def protractor_px(ax, A, R, r, fc, fs, base_x0=None, h=48):
                      cap="butt")
         if t % 30 == 0:
             rr = (R + r) / 2 - 0.02 * R
-            tx(ax, (A[0] + rr * c, A[1] + rr * s), str(t), fs=fs, rotation=t - 90, weight="bold")
+            if t in (0, 180):                         # 0 и 180 — горизонтально в «ножке» шкалы, над основанием
+                tx(ax, (A[0] + (r + R) / 2 * c, A[1] - 0.06 * R), str(t), fs=fs - 2, weight="bold")
+            else:
+                tx(ax, (A[0] + rr * c, A[1] + rr * s), str(t), fs=fs, rotation=t - 90, weight="bold")
 
 
 def dynamo_px(ax, A, ang, s_ring, s0, s1, w, off, Z, RZ, reading, fs, zsh=0.3):
@@ -1189,10 +1192,28 @@ def hinge_top(ax, A, r=13):
     ax.add_patch(px.Arc(A, 2 * r, 2 * r, theta1=180, theta2=360, color=D, lw=2.0, zorder=6))
 
 
-def rod_px(ax, A, B, w, fc=None):
-    ang = math.degrees(math.atan2(A[1] - B[1], B[0] - A[0]))
+def rod_px(ax, A, B, w, fc=None, round_a=False):
+    """Стержень A–B ширины w; round_a — конец A скруглён (полукруг с центром A, как ось шарнира)."""
+    if not round_a:
+        ang = math.degrees(math.atan2(A[1] - B[1], B[0] - A[0]))
+        L = math.dist(A, B)
+        px.rrect(ax, ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2), L, w, ang, z=4, fc=fc or px.FILLC)
+        return
     L = math.dist(A, B)
-    px.rrect(ax, ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2), L, w, ang, z=4, fc=fc or px.FILLC)
+    u = ((B[0] - A[0]) / L, (B[1] - A[1]) / L)
+    n = (-u[1], u[0])
+    h = w / 2
+    pts = [(B[0] + n[0] * h, B[1] + n[1] * h), (B[0] - n[0] * h, B[1] - n[1] * h)]
+    for i in range(0, 37):
+        t = math.radians(5 * i)                  # от -n через -u к +n
+        d = (-n[0] * math.cos(t) - u[0] * math.sin(t), -n[1] * math.cos(t) - u[1] * math.sin(t))
+        pts.append((A[0] + d[0] * h, A[1] + d[1] * h))
+    px.poly(ax, pts, fc=fc or px.FILLC, z=4)
+
+
+def edge_deg(r, w):
+    """Угол (в градусах), на который половина ширины стержня w видна с радиуса r — чтобы дуга угла кончалась у кромки."""
+    return math.degrees(math.asin(w / 2 / r))
 
 
 fig, ax = px.new((556, 17, 1129, 571))
@@ -1201,12 +1222,12 @@ A, B = (712, 58), (990, 533)
 ceil_persp(ax, 557, 832, 33, slant=24)
 hatch(ax, 557 + 28, 832, 33, below=False, step=22, L=18, color=SUP, lw=0.01)
 line(ax, [A, (A[0], 539)], lw=1.6, z=2)
-rod_px(ax, A, B, 20)
+rod_px(ax, A, B, 20, round_a=True)
 hinge_top(ax, A, r=22)
 px.dot(ax, A, 7, z=7)
 px.dot(ax, B, 7, z=7)
 aR = math.degrees(math.atan2(A[1] - B[1], B[0] - A[0]))
-px.angle(ax, A, 95, -90, aR)
+px.angle(ax, A, 95, -90, aR - edge_deg(95, 20))
 tx(ax, (743, 192), r"$\alpha$", fs=FS)
 tx(ax, (902, 278), "$m$", fs=FS)
 tx(ax, (676, 90), "$A$", fs=FS)
@@ -1226,16 +1247,16 @@ dash(ax, [A, (1150, A[1])], color=GREY, lw=1.6)
 dash(ax, [(A[0], B[1]), B], color=GREY, lw=1.6)
 dash(ax, [(Mc[0], 127), (Mc[0], 830)], color=GREY, lw=1.6)
 dash(ax, [(A[0], 127), (A[0], A[1] - 26)], color=GREY, lw=1.6)
-rod_px(ax, A, B, 24)
+rod_px(ax, A, B, 24, round_a=True)
 hinge_top(ax, A, r=20)
 px.dot(ax, A, 7, z=8)
 px.dot(ax, B, 7, z=8)
 # угол α у A и у B
 aR = math.degrees(math.atan2(A[1] - B[1], B[0] - A[0]))
-px.angle(ax, A, 115, -90, aR, color=D)
+px.angle(ax, A, 115, -90, aR - edge_deg(115, 24), color=D)
 tx(ax, (770, 400), r"$\alpha$", fs=FS)
 dash(ax, [B, (B[0], B[1] - 150)], color=GREY, lw=1.6)
-px.angle(ax, B, 120, 90, aR + 180, color=D)
+px.angle(ax, B, 120, 90, aR + 180 - edge_deg(120, 24), color=D)
 tx(ax, (990, 590), r"$\alpha$", fs=FS)
 # размер l вдоль стержня
 u = ((B[0] - A[0]) / math.dist(A, B), (B[1] - A[1]) / math.dist(A, B))
@@ -1305,7 +1326,7 @@ A, B = (730, 462), (995, 38)
 wl = A[1] - 0.36 * (A[1] - B[1])
 hatch(ax, 465, 1220, 495, step=26, L=22)
 pot(ax, 605, 1105, 15, 488, wl)
-rod_px(ax, A, B, 18, fc=ROD_W)
+rod_px(ax, A, B, 18, fc=ROD_W, round_a=True)
 px.dot(ax, A, 7, z=8)
 tx(ax, (690, 437), "$A$", fs=FS)
 tx(ax, (1040, 85), "$B$", fs=FS)
@@ -1319,13 +1340,13 @@ wl = A[1] - 0.36 * (A[1] - B[1])
 hatch(ax, 450, 1217, 496, step=26, L=22)
 pot(ax, 600, 1100, 14, 489, wl)
 dash(ax, [(A[0], 14), A], color=D, lw=1.6, z=3)
-rod_px(ax, A, B, 20, fc=ROD_W)
+rod_px(ax, A, B, 20, fc=ROD_W, round_a=True)
 Lr = math.dist(A, B)
 u = ((B[0] - A[0]) / Lr, (B[1] - A[1]) / Lr)
 pA = (A[0] + u[0] * Lr * 0.18, A[1] + u[1] * Lr * 0.18)
 pm = (A[0] + u[0] * Lr * 0.5, A[1] + u[1] * Lr * 0.5)
 aR = math.degrees(math.atan2(-u[1], u[0]))
-px.angle(ax, A, 185, aR, 90)
+px.angle(ax, A, 185, aR + edge_deg(185, 20), 90)
 tx(ax, (800, 250), r"$\alpha$", fs=FS)
 arrow(ax, A, (A[0], 287), lw=2.4, ms=20, z=7)
 arrow(ax, A, (A[0], 620), lw=2.4, ms=20, z=7)
@@ -1587,6 +1608,7 @@ done(fig, "t26_spring_fragment_s0")
 
 def incl2(ax, A, T, floor, Pc, pr, t1, t2, w, h, hang, post_bottom):
     """Клин A (низ) — T (верх, x = T[0]), бруски на расстояниях t1, t2 вдоль склона, груз hang = (y0, y1, w)."""
+    Pc = (T[0], Pc[1])                         # блок на верхнем углу клина, как в оригинале (без отдельной стойки)
     hatch(ax, floor[0], floor[1], A[1], step=24, L=20, color=GREY)
     px.poly(ax, [A, T, (T[0], A[1])], fc=px.FILLC, ec=D, lw=2.2, z=1)
     L = math.dist(A, T)
@@ -1606,7 +1628,6 @@ def incl2(ax, A, T, floor, Pc, pr, t1, t2, w, h, hang, post_bottom):
     line(ax, [S, Tp], lw=1.8, z=3)
     a_t = math.degrees(math.atan2(Tp[1] - Pc[1], Tp[0] - Pc[0]))
     ax.add_patch(px.Arc(Pc, 2 * pr, 2 * pr, theta1=a_t, theta2=360, color=D, lw=1.8, zorder=5))
-    line(ax, [Pc, (Pc[0], post_bottom)], lw=2.2, z=2, cap="butt")
     ball(ax, Pc, pr, fc="white", z=4)
     px.dot(ax, Pc, 6, z=6)
     X = Pc[0] + pr
