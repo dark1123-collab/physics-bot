@@ -987,3 +987,664 @@ line(ax, [(1267, 382), (1267, 434)], z=5, cap="butt")
 tx(ax, (1062, 282), r"$\mathcal{E}, r = 0$", fs=FS)
 tx(ax, (1686, 360), "$R$", fs=FS)
 done(fig, "t21_voltmeter_rheostat_s0")
+
+
+# ═════════════ ЕГЭ №22 ═════════════
+
+def blk(ax, x0, y0, x1, y1, fc=GREEN, lw=px.LW, z=4, ls="-", r=7):
+    """Брусок со скруглёнными углами."""
+    from matplotlib.patches import FancyBboxPatch
+    ax.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, boxstyle=f"round,pad=0,rounding_size={r}",
+                                fc=fc, ec=D, lw=lw, ls=ls, zorder=z))
+
+
+# два бруска на нити, сила F
+fig, ax = px.new((447, 17, 1245, 160))
+FS = 34
+px.hatch(ax, 464, 1243, 140, step=18, L=17)
+line(ax, [(669, 90), (803, 90)], color=GREY, lw=2.4, z=3)
+blk(ax, 538, 40, 669, 140)
+blk(ax, 803, 40, 1004, 140)
+arrow(ax, (1004, 90), (1192, 90), lw=2.4, ms=24)
+tx(ax, (603, 92), "$M_2$", fs=FS + 12, color="white")
+tx(ax, (903, 92), "$M_1$", fs=FS + 12, color="white")
+tx(ax, (1110, 42), r"$\vec{F}$", fs=FS)
+done(fig, "t22_thread_breaks")
+
+fig, ax = px.new((305, 5, 1429, 530), k=0.85)
+FS = 37
+px.hatch(ax, 330, 1300, 358, step=20, L=18)
+arrow(ax, (1300, 358), (1400, 358), color=GREY, lw=2.4, ms=24)
+blk(ax, 527, 278, 673, 358)
+blk(ax, 866, 278, 1065, 358)
+for c, up, dn in (((600, 318), 178, 454), ((965, 318), 120, 498)):
+    arrow(ax, c, (c[0], up), lw=2.4, ms=24, z=7)
+    arrow(ax, c, (c[0], dn), lw=2.4, ms=24, z=7)
+    px.dot(ax, c, 6, z=8)
+arrow(ax, (673, 318), (762, 318), lw=2.4, ms=24, z=7)
+arrow(ax, (866, 318), (777, 318), lw=2.4, ms=24, z=7)
+arrow(ax, (1065, 318), (1265, 318), lw=2.4, ms=24, z=7)
+for p in ((673, 318), (866, 318), (1065, 318)):
+    px.dot(ax, p, 6, z=8)
+arrow(ax, (554, 62), (676, 62), color=GREEN, lw=2.6, ms=24)
+arrow(ax, (940, 62), (1062, 62), color=GREEN, lw=2.6, ms=24)
+tx(ax, (606, 28), r"$\vec{a}_1$", fs=FS, color=GREEN)
+tx(ax, (992, 28), r"$\vec{a}_2$", fs=FS, color=GREEN)
+tx(ax, (650, 190), r"$\vec{N}_2$", fs=FS)
+tx(ax, (1015, 140), r"$\vec{N}_1$", fs=FS)
+tx(ax, (714, 262), r"$\vec{T}_2$", fs=FS)
+tx(ax, (826, 262), r"$\vec{T}_1$", fs=FS)
+tx(ax, (478, 270), "$M_2$", fs=FS)
+tx(ax, (1112, 280), "$M_1$", fs=FS)
+tx(ax, (1240, 255), r"$\vec{F}$", fs=FS)
+tx(ax, (676, 440), r"$M_2\vec{g}$", fs=FS)
+tx(ax, (1042, 498), r"$M_1\vec{g}$", fs=FS)
+tx(ax, (1408, 390), "$x$", fs=FS, color=GREY)
+done(fig, "t22_thread_breaks_s0")
+
+
+def table_corner(ax, x0, xc, y, yb, step=50, L=34):
+    """Стол: верх y от x0 до угла xc, стенка xc вниз до yb; редкие серые штрихи (как в оригинале)."""
+    line(ax, [(x0, y), (xc, y), (xc, yb)], color=GREY, lw=3, z=2)
+    x = x0 + L + 4
+    while x <= xc - 4:
+        line(ax, [(x, y), (x - L, y + L)], color=GREY, lw=2.2, z=2, cap="butt")
+        x += step
+    yy = y + step
+    while yy <= yb:
+        line(ax, [(xc, yy - L), (xc - L, yy)], color=GREY, lw=2.2, z=2, cap="butt")
+        yy += step
+
+
+def pulley(ax, c, r):
+    ball(ax, c, r, fc="white", lw=2.6, z=5)
+    px.dot(ax, c, 7, z=6)
+
+
+fig, ax = px.new((522, 7, 1166, 423))
+FS = 36
+table_corner(ax, 522, 990, 142, 428, step=48)
+line(ax, [(839, 87), (1022, 87)], lw=2.4, z=3)
+line(ax, [(1051, 115), (1051, 301)], lw=2.4, z=3)
+pulley(ax, (1022.5, 115), 28.5)
+line(ax, [(1022.5, 115), (985, 142)], lw=2.4, z=4)
+blk(ax, 729, 30, 839, 142)
+blk(ax, 1029, 301, 1073, 397)
+arrow(ax, (729, 87), (598, 87), lw=2.6, ms=24)
+arrow(ax, (1117, 238), (1117, 352), lw=2.4, ms=24)
+tx(ax, (668, 40), r"$\vec{F}$", fs=FS)
+tx(ax, (1148, 290), r"$\vec{a}$", fs=FS)
+done(fig, "t22_table_pulley_mass")
+
+fig, ax = px.new((521, 9, 1185, 546))
+FS = 31
+table_corner(ax, 557, 988, 214, 494)
+line(ax, [(840, 159), (1020, 159)], lw=2.4, z=3)
+line(ax, [(1048, 189), (1048, 375)], lw=2.4, z=3)
+pulley(ax, (1020, 189), 28)
+line(ax, [(1020, 189), (985, 214)], lw=2.4, z=4)
+blk(ax, 729, 104, 840, 214)
+blk(ax, 1028, 375, 1072, 470)
+arrow(ax, (784, 159), (784, 22), lw=2.4, ms=24, z=7)
+arrow(ax, (784, 214), (784, 312), lw=2.4, ms=24, z=7)
+arrow(ax, (729, 159), (597, 159), lw=2.4, ms=24, z=7)
+arrow(ax, (784, 214), (635, 214), lw=2.4, ms=24, z=7)
+arrow(ax, (840, 159), (970, 159), lw=2.4, ms=24, z=7)
+arrow(ax, (1048, 378), (1048, 270), lw=2.4, ms=24, z=7)
+arrow(ax, (1048, 421), (1048, 540), lw=2.4, ms=24, z=7)
+for p in ((784, 159), (784, 214), (840, 159), (1048, 378), (1048, 421)):
+    px.dot(ax, p, 6, z=8)
+arrow(ax, (965, 76), (1082, 76), lw=2.4, ms=24)
+arrow(ax, (1115, 312), (1115, 428), lw=2.4, ms=24)
+tx(ax, (828, 40), r"$\vec{N}$", fs=FS)
+tx(ax, (1018, 42), r"$\vec{a}_1$", fs=FS)
+tx(ax, (662, 117), r"$\vec{F}$", fs=FS)
+tx(ax, (900, 117), r"$\vec{T}_1$", fs=FS)
+tx(ax, (688, 266), r"$\vec{F}_{\mathrm{тр}}$", fs=FS)
+tx(ax, (852, 297), r"$M\vec{g}$", fs=FS)
+tx(ax, (1098, 260), r"$\vec{T}_2$", fs=FS)
+tx(ax, (1160, 368), r"$\vec{a}_2$", fs=FS)
+tx(ax, (1124, 520), r"$m\vec{g}$", fs=FS)
+done(fig, "t22_table_pulley_mass_s0")
+
+
+def wall_floor(ax, xw, ytop, yg, xr, L=36, step=48):
+    """Стенка xw (штрихи слева) и пол yg до xr (штрихи снизу), серые, как в оригинале."""
+    line(ax, [(xw, ytop), (xw, yg), (xr, yg)], color=GREY, lw=3, z=2)
+    y = ytop + 4
+    while y <= yg - 10:
+        line(ax, [(xw, y), (xw - 27, y + 27)], color=GREY, lw=2.2, z=2, cap="butt")
+        y += step
+    x = xw - 20
+    while x <= xr:
+        line(ax, [(x, yg), (x - L, yg + L)], color=GREY, lw=2.2, z=2, cap="butt")
+        x += step
+
+
+def cart(ax, x0, x1, y0, y1, wheels, rw=23):
+    blk(ax, x0, y0, x1, y1, r=10)
+    for xw in wheels:
+        ball(ax, (xw, y1 + rw - 1), rw, fc="white", lw=2.6, z=5)
+        px.dot(ax, (xw, y1 + rw - 1), 7, z=6)
+
+
+fig, ax = px.new((464, 11, 1223, 291))
+FS = 34
+wall_floor(ax, 502, 30, 253, 1223)
+line(ax, [(502, 150), (553, 150), (562, 104), (581, 192), (604, 104), (623, 192), (645, 104), (667, 192), (689, 104),
+          (707, 192), (721, 150), (761, 150)], lw=2.4, z=3)
+cart(ax, 761, 934, 96, 206, (801.5, 897.5))
+done(fig, "t22_spring_max_force")
+
+fig, ax = px.new((465, 9, 1332, 365))
+FS = 34
+wall_floor(ax, 503, 30, 251, 1290)
+arrow(ax, (1290, 251), (1332, 251), color=GREY, lw=3, ms=24)
+line(ax, [(503, 148), (584, 148), (599, 106), (629, 188), (666, 106), (695, 188), (731, 106), (764, 188), (800, 106),
+          (829, 188), (845, 148), (897, 148)], lw=2.4, z=3)
+cart(ax, 897, 1065, 94, 206, (931.5, 1027.5))
+for x in (765, 893):
+    line(ax, [(x, 150), (x, 322)], lw=2.2, ls=(0, (4, 3)), z=3, cap="butt")
+arrow(ax, (897, 148), (772, 148), lw=2.6, ms=26, z=7)
+px.dot(ax, (897, 148), 6, z=8)
+tx(ax, (765, 345), "$0$", fs=FS)
+tx(ax, (893, 345), "$x$", fs=FS)
+tx(ax, (842, 68), r"$\vec{F}$", fs=FS)
+tx(ax, (1306, 300), "$X$", fs=FS + 4, color=GREY)
+done(fig, "t22_spring_max_force_s0")
+
+
+def gdim(ax, x0, x1, y, label, at, fs, gap=26):
+    """Серый размер со стрелками в обе стороны, подпись в разрыве линии."""
+    arrow(ax, (at[0] - gap, y), (x0, y), color=GREY, lw=2, ms=18, z=3)
+    arrow(ax, (at[0] + gap, y), (x1, y), color=GREY, lw=2, ms=18, z=3)
+    tx(ax, at, label, fs=fs, color=GREY)
+
+
+def lever(sol):
+    FS = 34 - 3 * sol
+    table_corner(ax, 477, 719, 239, 520, step=28, L=26)
+    hinge = (618, 168.5)
+    px.poly(ax, [hinge, (566, 239), (670, 239)], fc="white", lw=2.2, z=3)
+    line(ax, [(780, 180), (780, 298)], lw=2, z=3)
+    from matplotlib.patches import FancyBboxPatch
+    ax.add_patch(FancyBboxPatch((634, 157), 540, 23, boxstyle="round,pad=0,rounding_size=3", fc=GREEN, ec=D,
+                                lw=2.2, zorder=4))
+    ball(ax, hinge, 14, fc="white", lw=2.4, z=5)
+    blk(ax, 737, 298, 823, 385, r=4)
+    dash(ax, [(618, 45), (618, 152)], lw=2, on=3, off=3)
+    dash(ax, [(780, 90), (780, 155)], lw=2, on=3, off=3)
+    gdim(ax, 618, 1172, 60 - 4 * sol, "$L$", (890, 60 - 4 * sol), FS)
+    arrow(ax, (1173, 157), (1173, 18), lw=2.6, ms=26, z=6)
+    tx(ax, (1200, 84), r"$\vec{F}$", fs=FS)
+    if not sol:
+        gdim(ax, 618, 780, 105, "$b$", (697, 105), FS, gap=16)
+        tx(ax, (780, 341), "$M$", fs=FS, color="white")
+        return
+    gdim(ax, 618, 780, 105, "$b$", (690, 105), FS, gap=16)
+    dash(ax, [(893, 100), (893, 160)], lw=2, on=3, off=3)
+    gdim(ax, 893, 1172, 105, "$L/2$", (1040, 105), FS, gap=50)
+    px.dot(ax, hinge, 5, z=6)
+    arrow(ax, hinge, (617, 16), lw=2.6, ms=26, z=6)
+    arrow(ax, (893, 168.5), (893, 290), lw=2.6, ms=26, z=6)
+    arrow(ax, (780, 180), (780, 232), lw=2.2, ms=20, z=6)
+    arrow(ax, (780, 298), (780, 252), lw=2.2, ms=20, z=6)
+    arrow(ax, (780, 341), (780, 484), lw=2.6, ms=26, z=6)
+    for p in ((893, 168.5), (780, 180), (780, 298), (780, 341), (1173, 168.5)):
+        px.dot(ax, p, 5.5, z=7)
+    tx(ax, (580, 100), r"$\vec{N}$", fs=FS)
+    tx(ax, (950, 218), r"$m\vec{g}$", fs=FS)
+    tx(ax, (822, 214), r"$\vec{T}_2$", fs=FS - 4)
+    tx(ax, (822, 276), r"$\vec{T}_1$", fs=FS - 4)
+    tx(ax, (832, 430), r"$M\vec{g}$", fs=FS)
+
+
+fig, ax = px.new((476, 8, 1223, 524))
+lever(False)
+done(fig, "t22_lever_lift")
+
+fig, ax = px.new((474, 11, 1222, 527))
+lever(True)
+done(fig, "t22_lever_lift_s0")
+
+
+PALE = "#d4f2dc"
+BLUE2 = "#3b8ff0"
+
+
+def pulley_two(sol):
+    FS = 24
+    line(ax, [(784, 62), (784, 175)], color=GREY, lw=2.6, z=3)
+    ball(ax, (784, 174.5), 50.5, fc="none", lw=2.6, z=4)
+    px.dot(ax, (784, 174.5), 6, color=GREEN, z=6)
+    line(ax, [(733.5, 175), (733.5, 380)], color=GREY, lw=2, z=3)
+    line(ax, [(834.5, 175), (834.5, 396)], color=GREY, lw=2, z=3)
+    blk(ax, 715, 380, 752, 462, fc=PALE, lw=2, r=5)
+    blk(ax, 809, 396, 860, 437, fc=PALE, lw=2, r=5)
+    if not sol:
+        tx(ax, (682, 460), "$M$", fs=FS)
+        tx(ax, (877, 446), "$m$", fs=FS)
+        return
+    for c, top, up, dn in (((733.5, 421), 380, 270, 520), ((834.5, 416.5), 396, 292, 500)):
+        arrow(ax, (c[0], top), (c[0], up), color=GREEN, lw=2.4, ms=20, z=7)
+        arrow(ax, c, (c[0], dn), color=GREEN, lw=2.4, ms=20, z=7)
+        px.dot(ax, c, 6, color=GREEN, z=8)
+    arrow(ax, (631, 372), (631, 490), color=BLUE2, lw=2.8, ms=24, z=6)
+    arrow(ax, (920, 480), (920, 345), color=BLUE2, lw=2.8, ms=24, z=6)
+    arrow(ax, (990, 30), (990, 520), color=GREY, lw=2.4, ms=20, z=2)
+    tx(ax, (697, 345), r"$\vec{T}_1$", fs=FS)
+    tx(ax, (870, 362), r"$\vec{T}_2$", fs=FS)
+    tx(ax, (588, 420), r"$\vec{a}_1$", fs=FS, color=BLUE2)
+    tx(ax, (964, 399), r"$\vec{a}_2$", fs=FS, color=BLUE2)
+    tx(ax, (672, 494), r"$M\vec{g}$", fs=FS)
+    tx(ax, (876, 482), r"$m\vec{g}$", fs=FS)
+    tx(ax, (1018, 545), "$x$", fs=FS, color=GREY)
+
+
+fig, ax = px.new((658, 62, 896, 473))
+pulley_two(False)
+done(fig, "t22_pulley_tension")
+
+fig, ax = px.new((570, 30, 1037, 557))
+pulley_two(True)
+done(fig, "t22_pulley_tension_s0")
+
+
+def bdim(ax, x0, x1, y, lw=2, ms=20):
+    """Чёрный размер со стрелками на концах."""
+    arrow(ax, ((x0 + x1) / 2, y), (x0, y), lw=lw, ms=ms, z=3)
+    arrow(ax, ((x0 + x1) / 2, y), (x1, y), lw=lw, ms=ms, z=3)
+
+
+def weight_sq(ax, x0, y0, x1, y1):
+    px.rect(ax, x0, y0, x1 - x0, y1 - y0, fc="#8a8a8a", ec=D, lw=4.4, z=5)
+
+
+# линейка на краю стола с грузом
+fig, ax = px.new((780, 74, 1664, 612), k=0.75)
+FS = 48
+line(ax, [(780, 291.5), (940, 291.5)], lw=4.5, z=3, cap="butt")
+px.rect(ax, 940, 282, 721, 19, fc=D, ec=D, lw=0.5, z=4)
+line(ax, [(1419.5, 301), (1419.5, 612)], lw=4.5, z=3, cap="butt")
+weight_sq(ax, 1579.5, 211.5, 1659.5, 282)
+line(ax, [(939.5, 131.5), (939.5, 282)], lw=2, z=3)
+line(ax, [(1659.5, 131.5), (1659.5, 211)], lw=2, z=3)
+line(ax, [(1659.5, 301), (1659.5, 451.5)], lw=2, z=3)
+bdim(ax, 939.5, 1659.5, 131.5)
+bdim(ax, 1419.5, 1659.5, 451.5)
+tx(ax, (1281, 96), "$l$", fs=FS)
+tx(ax, (1562, 524), "$l\,/\,4$", fs=FS - 6)
+done(fig, "t22_ruler_table")
+
+fig, ax = px.new((198, 50, 2406, 704), k=0.75)
+FS = 46
+for dx, (n_, m_, d_) in ((0, (r"$\vec{N}$", r"$m_1\vec{g}$", "$l\,/\,4$")), (1200, (r"$\vec{N}_1$", r"$m_2\vec{g}$", "$l_2$"))):
+    X = lambda x: x + dx  # noqa: E731
+    line(ax, [(X(198), 384), (X(358), 384)], lw=4.5, z=3, cap="butt")
+    px.rect(ax, X(357.5), 374.5, 721, 19, fc=D, ec=D, lw=0.5, z=4)
+    line(ax, [(X(837.5), 384), (X(837.5), 703)], lw=4.5, z=3, cap="butt")
+    weight_sq(ax, X(1000), 303.5, X(1075), 374.5)
+    for x, y0, y1 in ((357.5, 223.5, 374), (717.5, 223.5, 374), (1077.5, 223.5, 303), (1077.5, 394, 543.5)):
+        line(ax, [(X(x), y0), (X(x), y1)], lw=2, z=3)
+    bdim(ax, X(357.5), X(717.5), 223.5)
+    bdim(ax, X(717.5), X(1077.5), 223.5)
+    bdim(ax, X(837.5), X(1077.5), 543.5)
+    arrow(ax, (X(837.5), 384), (X(837.5), 147), lw=4.5, ms=34, z=6)
+    arrow(ax, (X(717.5), 384), (X(717.5), 542), lw=4.5, ms=34, z=6)
+    arrow(ax, (X(1037.5), 340), (X(1037.5), 498), lw=4.5, ms=34, z=7)
+    px.dot(ax, (X(837.5), 384), 17, z=8)
+    tx(ax, (X(515), 165), "$l\,/\,2$", fs=FS)
+    tx(ax, (X(957), 165), "$l\,/\,2$", fs=FS)
+    tx(ax, (X(957), 622), d_, fs=FS)
+    tx(ax, (X(782), 140), n_, fs=FS)
+    tx(ax, (X(893), 437), "$O$", fs=FS)
+    tx(ax, (X(665), 607), r"$M\vec{g}$", fs=FS)
+    tx(ax, (X(1140), 490), m_, fs=FS)
+done(fig, "t22_ruler_table_s0")
+
+
+# пластилин и свинец: до и после соударения
+fig, ax = px.new((41, 37, 1645, 446))
+FS = 28
+blk(ax, 164, 195, 321, 351, r=5)
+ball(ax, (645, 273), 48, fc=GREEN, lw=2.4, z=4)
+blk(ax, 1010, 195, 1166, 351, r=5)
+ball(ax, (1214, 273), 48, fc=GREEN, lw=2.4, z=4)
+for a, b in (((321, 273), (400, 273)), ((597, 273), (521, 273)), ((1262, 273), (1342, 273))):
+    arrow(ax, a, b, lw=2.4, ms=22, z=6)
+    px.dot(ax, a, 6, z=7)
+for x0, x1 in ((52, 795), (899, 1642)):
+    arrow(ax, (x0, 401), (x1, 401), color=GREY, lw=2, ms=20)
+tx(ax, (50, 432), "$0$", fs=FS, color=GREY)
+tx(ax, (897, 432), "$0$", fs=FS, color=GREY)
+tx(ax, (783, 432), "$x$", fs=FS, color=GREY)
+tx(ax, (1632, 432), "$x$", fs=FS, color=GREY)
+tx(ax, (419, 52), "до соударения", fs=23, fontweight="bold")
+tx(ax, (1240, 52), "после соударения", fs=23, fontweight="bold")
+tx(ax, (122, 160), "$M$", fs=FS)
+tx(ax, (727, 212), "$m$", fs=FS)
+tx(ax, (1082, 157), "$M + m$", fs=FS)
+tx(ax, (388, 240), r"$\vec{v}_1$", fs=FS)
+tx(ax, (530, 240), r"$\vec{v}_2$", fs=FS)
+tx(ax, (1330, 238), r"$\vec{v}$", fs=FS)
+done(fig, "t22_plasticine_lead_s0")
+
+
+# льдина: надводная часть h, сила Архимеда и mg
+fig, ax = px.new((527, 8, 1161, 413))
+FS = 29
+from matplotlib.patches import FancyBboxPatch
+ax.add_patch(FancyBboxPatch((527, 182), 630, 233, boxstyle="round,pad=0,rounding_size=22", fc="#add2ff", ec="none", zorder=1))
+line(ax, [(527, 182), (1157, 182)], color="#3190ff", lw=2, z=2)
+px.rect(ax, 634, 81, 419, 101, fc=GREEN, ec="none", lw=0, z=3)
+px.rect(ax, 634, 182, 419, 103, fc="#23958e", ec="none", lw=0, z=3)
+blk(ax, 634, 81, 1053, 285, fc="none", lw=2.4, r=4, z=4)
+dash(ax, [(527, 81), (634, 81)], color=GREY, lw=2.2, on=4, off=3)
+arrow(ax, (567, 131), (567, 83), lw=2.4, ms=22, z=6)
+arrow(ax, (567, 131), (567, 180), lw=2.4, ms=22, z=6)
+arrow(ax, (845, 182), (845, 6), lw=2.6, ms=24, z=6)
+arrow(ax, (845, 182), (845, 396), lw=2.6, ms=24, z=6)
+px.dot(ax, (845, 182), 8, z=7)
+tx(ax, (720, 42), "$S$", fs=FS)
+tx(ax, (900, 42), r"$\vec{F}_A$", fs=FS)
+tx(ax, (543, 130), "$h$", fs=FS)
+tx(ax, (910, 370), r"$m\vec{g}$", fs=FS)
+done(fig, "t22_ice_floe_s0")
+
+
+# брусок, сила под углом α вниз, скорость v
+fig, ax = px.new((600, 5, 1087, 233))
+FS = 26
+px.hatch(ax, 601, 1085, 96, step=20, L=16)
+blk(ax, 632, 9, 885, 96, r=4)
+from matplotlib.patches import Arc
+c0 = (760, 52)
+aF = math.degrees(math.atan2(179 - 52, 982 - 760))
+ax.add_patch(Arc(c0, 120, 120, theta1=0, theta2=aF, lw=1.8, color=D, zorder=6))
+arrow(ax, c0, (1023, 52), lw=2.2, ms=20, z=6)
+arrow(ax, c0, (994, 186), lw=2.2, ms=20, z=6)
+px.dot(ax, c0, 6, z=7)
+tx(ax, (842, 60), r"$\alpha$", fs=FS)
+tx(ax, (1013, 24), r"$\vec{v}$", fs=FS)
+tx(ax, (948, 212), r"$\vec{F}$", fs=FS)
+done(fig, "t22_force_angle_friction")
+
+fig, ax = px.new((804, 15, 1611, 703), k=0.75)
+FS = 46
+px.rect(ax, 805, 427, 804, 18, fc="#e5e7eb", ec="none", lw=0, z=1)
+px.rect(ax, 991.5, 311.5, 341, 115.5, fc="none", ec=D, lw=2.2, z=3)
+arrow(ax, (1609, 427), (805, 427), lw=2, ms=22, z=4, style="->")
+arrow(ax, (1162.5, 703), (1162.5, 15), lw=2, ms=22, z=4, style="->")
+A, B = (1162.5, 369.5), (1162.5, 427)
+aF = math.degrees(math.atan2(558 - 369.5, 1440 - 1162.5))
+ax.add_patch(Arc(A, 180, 180, theta1=0, theta2=aF, lw=2, color=D, zorder=6))
+arrow(ax, A, (1162.5, 95), lw=4.5, ms=34, z=6)
+arrow(ax, A, (1512, 369.5), lw=4.5, ms=34, z=6)
+arrow(ax, A, (1440, 558), lw=4.5, ms=34, z=6)
+arrow(ax, B, (1162.5, 680), lw=4.5, ms=34, z=6)
+arrow(ax, B, (900, 427), lw=4.5, ms=34, z=6)
+px.dot(ax, A, 11, z=7)
+px.dot(ax, B, 11, z=7)
+tx(ax, (1112, 40), "$y$", fs=FS)
+tx(ax, (835, 482), "$x$", fs=FS)
+tx(ax, (1223, 150), r"$\vec{N}$", fs=FS)
+tx(ax, (1510, 290), r"$\vec{v}$", fs=FS)
+tx(ax, (1290, 400), r"$\alpha$", fs=FS)
+tx(ax, (1483, 560), r"$\vec{F}$", fs=FS)
+tx(ax, (890, 342), r"$\vec{F}_{\mathrm{тр}}$", fs=FS)
+tx(ax, (1077, 673), r"$m\vec{g}$", fs=FS)
+done(fig, "t22_force_angle_friction_s0")
+
+
+def u_vessel(ax, xl, xr, ytop, ybot, w, rc, color="#8998a0", z=5):
+    """Сосуд-«U» толстой стенкой w (по центру стенки), скруглённые нижние углы радиуса rc."""
+    pts = [(xl, ytop), (xl, ybot - rc)]
+    pts += [(xl + rc - rc * math.cos(math.radians(t)), ybot - rc + rc * math.sin(math.radians(t))) for t in range(0, 91, 6)]
+    pts += [(xr - rc + rc * math.sin(math.radians(t)), ybot - rc + rc * math.cos(math.radians(t))) for t in range(0, 91, 6)]
+    pts += [(xr, ytop)]
+    line(ax, pts, color=color, lw=w * 72 / 150, z=z, cap="butt")
+
+
+# шар между керосином и водой
+fig, ax = px.new((608, 13, 1081, 620))
+px.rect(ax, 630, 92, 428, 180, fc="#ffe49d", ec="none", lw=0, z=1)
+px.rect(ax, 630, 271, 428, 200, fc="#9ccaff", ec="none", lw=0, z=1)
+ax.add_patch(FancyBboxPatch((630, 400), 428, 205, boxstyle="round,pad=0,rounding_size=30", fc="#9ccaff", ec="none", zorder=1))
+ball(ax, (845, 230.5), 111, fc="#ccd1d4", lw=2.4, z=3)
+u_vessel(ax, 620, 1068, 13, 606, 24, 44)
+done(fig, "t22_ball_water_kerosene")
+
+
+# наклонная плоскость, удар о брусок m2 (s0 и s1 в оригинале одинаковые)
+for nm in ("t22_incline_collision_s0", "t22_incline_collision_s1"):
+    fig, ax = px.new((26, 15, 1660, 450))
+    FS = 21
+    px.hatch(ax, 43, 1657, 431, step=20, L=12, color=D)
+    line(ax, [(43, 105), (936, 431)], lw=2.4, z=3)
+    px.poly(ax, [(104, 47), (207, 80), (180, 151), (77, 117)], fc=GREEN, lw=2.4, z=4)
+    arrow(ax, (193, 120), (247, 135), lw=2.4, ms=20, z=5)
+    arrow(ax, (77, 274), (77, 119), color=GREY, lw=2, ms=18)
+    arrow(ax, (77, 274), (77, 429), color=GREY, lw=2, ms=18)
+    ax.add_patch(Arc((936, 431), 230, 230, theta1=180, theta2=200.06, lw=2, color=D, zorder=4))
+    blk(ax, 936, 351, 1043, 431, fc="#a3d9b1", ls=(0, (4, 2)), r=2)
+    blk(ax, 1127, 351, 1234, 431, r=2)
+    blk(ax, 1350, 351, 1536, 431, fc="#a3d9b1", ls=(0, (4, 2)), r=2)
+    arrow(ax, (1043, 391), (1105, 391), lw=2.4, ms=20, z=5)
+    arrow(ax, (1536, 391), (1595, 391), lw=2.4, ms=20, z=5)
+    tx(ax, (88, 22), "$m_1$", fs=FS)
+    tx(ax, (250, 110), r"$\vec{v}_0$", fs=FS)
+    tx(ax, (54, 323), "$h$", fs=FS, color=GREY)
+    tx(ax, (802, 408), r"$\alpha$", fs=FS)
+    tx(ax, (921, 333), "$m_1$", fs=FS)
+    tx(ax, (1090, 367), r"$\vec{v}_1$", fs=FS)
+    tx(ax, (1243, 330), "$m_2$", fs=FS)
+    tx(ax, (1440, 323), "$m_1 + m_2$", fs=FS)
+    tx(ax, (1575, 365), r"$\vec{v}$", fs=FS)
+    done(fig, nm)
+
+
+# камень: траектория, вершина, высота h
+fig, ax = px.new((383, 14, 1300, 500))
+FS = 18
+O = (446, 458)
+dash(ax, [(394, 458), (446, 458)], color=GREY, lw=2.2, on=4, off=3)
+arrow(ax, O, (1290, 458), color=GREY, lw=2.2, ms=20, z=2)
+arrow(ax, O, (446, 20), color=GREY, lw=2.2, ms=20, z=2)
+xs = [446 + (1143 - 446) * i / 60 for i in range(61)]
+pts = [(x, 458 - (458 - 197) * (1 - ((x - 794.5) / 348.5) ** 2)) for x in xs]
+dash(ax, pts, color=GREY, lw=2.2, on=6, off=4, z=3)
+arrow(ax, (794, 456), (794, 199), color=GREY, lw=2, ms=18, z=3)
+arrow(ax, (794, 199), (794, 456), color=GREY, lw=2, ms=18, z=3)
+arrow(ax, O, (503, 338), color=GREEN, lw=2.4, ms=20, z=5)
+arrow(ax, O, (446, 327), color=GREEN, lw=2.4, ms=20, z=5)
+arrow(ax, O, (493, 458), color=GREEN, lw=2.4, ms=20, z=5)
+arrow(ax, (794, 197), (937, 197), color=GREEN, lw=2.4, ms=20, z=5)
+for p in (O, (794, 197), (1143, 458)):
+    px.dot(ax, p, 7, color=GREEN, z=6)
+tx(ax, (421, 24), "$y$", fs=FS, color=GREY)
+tx(ax, (1290, 478), "$x$", fs=FS, color=GREY)
+tx(ax, (408, 317), "$v_{0y}$", fs=FS)
+tx(ax, (480, 318), r"$\vec{v}_0$", fs=FS)
+tx(ax, (863, 166), "$v_y = 0$", fs=FS)
+tx(ax, (776, 330), "$h$", fs=FS, color=GREY)
+tx(ax, (503, 488), "$v_{0x}$", fs=FS)
+done(fig, "t22_stone_top_time_s0")
+
+# снаряд: импульсы осколков
+fig, ax = px.new((175, 3, 306, 225), k=0.4)
+FS = 12
+O = (200, 120)
+arrow(ax, (200, 227), (200, 3), color=GREY, lw=1.6, ms=12, z=2)
+arrow(ax, (172, 120), (302, 120), color=GREY, lw=1.6, ms=12, z=2)
+dash(ax, [(200, 51), (261, 120)], lw=1.4, on=3, off=3, color=D)
+dash(ax, [(261, 120), (261, 220)], lw=1.4, on=3, off=3, color=D)
+ax.add_patch(Arc(O, 30, 30, theta1=0, theta2=math.degrees(math.atan2(100, 61)), lw=1.4, color=D, zorder=4))
+arrow(ax, O, (200, 51), color=GREEN, lw=2, ms=13, z=5)
+arrow(ax, O, (261, 120), color=GREEN, lw=2, ms=13, z=5)
+arrow(ax, O, (261, 220), color=GREEN, lw=2, ms=13, z=5)
+px.dot(ax, O, 3, color=GREEN, z=6)
+tx(ax, (190, 10), "$y$", fs=FS, color=GREY)
+tx(ax, (300, 132), "$x$", fs=FS, color=GREY)
+tx(ax, (186, 68), r"$\vec{p}_1$", fs=FS, color=GREEN)
+tx(ax, (246, 134), r"$\vec{p}$", fs=FS, color=GREEN)
+tx(ax, (220, 133), r"$\alpha$", fs=FS)
+tx(ax, (242, 216), r"$\vec{p}_2$", fs=FS, color=GREEN)
+done(fig, "t22_shell_angle_s0")
+
+
+# грузовик на горке, точки А и Б, высота h
+fig, ax = px.new((600, 8, 1087, 303))
+FS = 26
+px.hatch(ax, 611, 1087, 282, step=20, L=14)
+line(ax, [(611, 282), (1087, 7)], lw=2.6, z=3)
+px.poly(ax, [(601, 189), (702, 131), (729, 144), (735, 149), (766, 147), (778, 170), (638, 250)], fc="white", lw=2.4, z=4)
+for c in ((662, 231), (739, 190)):
+    ball(ax, c, 16, fc=D, ec="white", lw=1.6, z=5)
+dash(ax, [(848, 146), (1087, 146)], color=GREY, lw=2, on=5, off=4)
+dash(ax, [(1003, 57), (1003, 282)], color=GREY, lw=2, on=5, off=4)
+arrow(ax, (1003, 101), (1003, 60), color=GREEN, lw=2, ms=16, z=6)
+arrow(ax, (1003, 101), (1003, 143), color=GREEN, lw=2, ms=16, z=6)
+px.dot(ax, (848, 146), 7, color=GREEN, z=7)
+px.dot(ax, (1003, 57), 7, color=GREEN, z=7)
+tx(ax, (823, 124), "А", fs=FS, color=GREEN, fontweight="bold")
+tx(ax, (982, 33), "Б", fs=FS, color=GREEN, fontweight="bold")
+tx(ax, (1031, 106), "$h$", fs=FS - 4)
+done(fig, "t22_truck_hill_s0")
+
+
+def sledder(ax, P, ang=0.0, s=1.0, z=6):
+    """Пиктограмма «человек на санках» (как в оригинале): P — середина полоза на опоре, ang — наклон (°)."""
+    a = math.radians(ang)
+    u = (math.cos(a), -math.sin(a))          # вперёд
+    n = (-math.sin(a), -math.cos(a))         # «вверх» от опоры (экран, y вниз)
+    T = lambda x, y: (P[0] + s * (u[0] * x + n[0] * y), P[1] + s * (u[1] * x + n[1] * y))  # noqa: E731
+
+    def bar(pts):
+        q = [T(*p) for p in pts]
+        line(ax, q, lw=6.4, z=z, color=D)
+        line(ax, q, lw=3.4, z=z + 0.1, color=GREEN)
+    bar([(-55, 4), (42, 4), (50, 6), (55, 13)])
+    bar([(-45, 20), (36, 20)])
+    bar([(-36, 20), (-36, 5)])
+    bar([(26, 20), (26, 5)])
+    body = [(-32, 24), (-27, 46), (-22, 55), (-14, 59), (-4, 58), (12, 44), (25, 24)]
+    px.poly(ax, [T(*p) for p in body], fc=GREEN, lw=2.2, z=z + 0.2)
+    line(ax, [T(-4, 42), T(8, 45)], lw=2.2, z=z + 0.3)
+    ball(ax, T(-3.5, 77), 13 * s, fc=GREEN, lw=2.2, z=z + 0.2)
+
+
+def sled_scene(dy, sol2):
+    FS = 32
+    yg = 541 + dy
+    px.hatch(ax, 419, 1371, yg, step=36.5, L=22, color=GREY, lw=2.6, hlw=1.8)
+    line(ax, [(419, 87 + dy), (419, yg)], color=GREY, lw=2.4, z=2)
+    line(ax, [(419, 87 + dy), (873, yg)], color=GREY, lw=2.2, z=2)
+    hc = GREY if sol2 else D
+    arrow(ax, (358, 315 + dy), (358, 94 + dy), color=hc, lw=2, ms=18)
+    arrow(ax, (358, 315 + dy), (358, 536 + dy), color=hc, lw=2, ms=18)
+    sledder(ax, (463, 126 + dy), -45)
+    P = (1071.5, yg)
+    sledder(ax, (P[0], yg - 1))
+    if not sol2:
+        arrow(ax, (873, yg), (1252, yg), lw=3, ms=24, z=8)
+    arrow(ax, P, (965, yg), lw=2.4, ms=20, z=8)
+    for p in ((419, 87 + dy), (873, yg), P) + (() if sol2 else ((1254, yg),)):
+        px.dot(ax, p, 7, z=9)
+    tx(ax, (417, 40 + dy), "1", fs=FS)
+    tx(ax, (873, 590 + dy), "2", fs=FS)
+    tx(ax, (1254, 590 + dy), "3", fs=FS)
+    tx(ax, (330, 322 + dy), "$h$", fs=FS, color=hc)
+    tx(ax, (948, 486 + dy), r"$\vec{F}_{\mathrm{тр}}$", fs=FS)
+    return P
+
+
+fig, ax = px.new((321, 23, 1373, 609))
+sled_scene(0, False)
+tx(ax, (1241, 483), r"$\vec{S}$", fs=32)
+done(fig, "t22_sled_distance_s0")
+
+fig, ax = px.new((321, 30, 1373, 643))
+P = sled_scene(8, True)
+FS = 32
+arrow(ax, (763, 227), (763, 58), color=GREY, lw=2, ms=18)
+arrow(ax, (763, 227), (938, 227), color=GREY, lw=2, ms=18)
+tx(ax, (737, 70), "$y$", fs=FS, color=GREY)
+tx(ax, (748, 248), "$0$", fs=FS - 6, color=GREY)
+tx(ax, (921, 253), "$x$", fs=FS, color=GREY)
+arrow(ax, (1217, 331), (1139, 331), color=GREEN, lw=2.6, ms=22)
+tx(ax, (1201, 302), r"$\vec{a}$", fs=FS, color=GREEN)
+arrow(ax, P, (1071.5, 400), lw=2.4, ms=20, z=8)
+arrow(ax, P, (1071.5, 618), lw=2.4, ms=20, z=8)
+tx(ax, (1037, 404), r"$\vec{N}$", fs=FS)
+tx(ax, (1128, 620), r"$m\vec{g}$", fs=FS)
+done(fig, "t22_sled_distance_s1")
+
+
+def ball_parts(ax, c, r, bands, z=4):
+    """Шар, разрезанный по горизонталям: bands = [(y0, y1, fc, hatch)], контур сверху."""
+    from matplotlib.patches import Circle, Rectangle
+    clip = Circle(c, r, transform=ax.transData)
+    for y0, y1, fc, h in bands:
+        p = Rectangle((c[0] - r, y0), 2 * r, y1 - y0, fc=fc, ec=LBLUE if h else "none", lw=0, hatch=h, zorder=z)
+        ax.add_patch(p)
+        p.set_clip_path(clip)
+        if h and y0 > c[1] - r + 2:                        # граница уровня внутри шара
+            d = math.sqrt(max(r * r - (y0 - c[1]) ** 2, 0))
+            line(ax, [(c[0] - d, y0), (c[0] + d, y0)], color=D, lw=2.4, z=z + 0.5)
+    ball(ax, c, r, fc="none", lw=4, z=z + 1)
+
+
+LBLUE = "#4a90e2"
+LIME = "#7ed321"
+# шар на нити у дна: два сосуда, слой h·S, объёмы V1 − V2 и V2
+fig, ax = px.new((610, 19, 3028, 912), k=0.5)
+FS = 64
+import matplotlib as mpl
+mpl.rcParams["hatch.color"] = LBLUE
+mpl.rcParams["hatch.linewidth"] = 1.6
+arrow(ax, (700, 905), (700, 19), lw=3.5, ms=36)
+tx(ax, (650, 45), "$y$", fs=FS)
+for xl, xr, yw in ((854.5, 1564.5, 262), (1912.5, 2623.5, 314)):
+    px.rect(ax, xl, yw, xr - xl, 858.5 - yw, fc="#f5f5f5", ec="none", lw=0, z=1)
+    line(ax, [(xl, 43), (xl, 858.5), (xr, 858.5), (xr, 43)], lw=4, z=3)
+line(ax, [(854.5, 262), (1564.5, 262)], color="#9ca3af", lw=1.6, z=2)
+from matplotlib.patches import Rectangle
+ax.add_patch(Rectangle((1912.5, 262), 711, 52, fc="#dbe8f8", ec=LBLUE, lw=1.4, hatch="///", zorder=2))
+for y in (262, 314):
+    dash(ax, [(1564.5, y), (1912.5, y)], color=D, lw=3.4, on=4, off=3)
+arrow(ax, (1738.5, 200), (1738.5, 260), lw=3.2, ms=30)
+arrow(ax, (1738.5, 380), (1738.5, 316), lw=3.2, ms=30)
+tx(ax, (1792, 210), "$h$", fs=FS)
+# левый сосуд: шар на нити
+ball(ax, (1205, 506.5), 100, fc="#b6b6b6", lw=4, z=4)
+line(ax, [(1205, 617), (1205, 858.5)], color=LBLUE, lw=4.5, z=5)
+arrow(ax, (1205, 506.5), (1205, 308), color=LBLUE, lw=5, ms=44, z=6)
+arrow(ax, (1205, 506.5), (1205, 595), color=LBLUE, lw=5, ms=44, z=6)
+arrow(ax, (1205, 606.5), (1205, 786), color=LBLUE, lw=5, ms=44, z=6)
+for cy in (506.5, 606.5):
+    ball(ax, (1205, cy), 11, fc=LBLUE, lw=3.5, z=7)
+tx(ax, (1029, 507), "$V_1$", fs=FS)
+tx(ax, (1340, 350), r"$\vec{F}_{\mathrm{A1}}$", fs=FS - 6, color=LBLUE)
+tx(ax, (1340, 612), r"$m\vec{g}$", fs=FS - 6, color=LBLUE)
+tx(ax, (1143, 733), r"$\vec{T}$", fs=FS - 6, color=LBLUE)
+# правый сосуд: шар всплыл, перенос объёма
+ball_parts(ax, (2263.5, 287.5), 100, [(187, 262, "#b6b6b6", None), (262, 314, "#dbe8f8", "///"), (314, 388, LIME, None)])
+ball_parts(ax, (2263.5, 503.5), 100, [(403, 530, "#dbe8f8", "///"), (530, 604, LIME, None)])
+from matplotlib.patches import FancyArrowPatch
+ax.add_patch(FancyArrowPatch((2018, 330), (2118, 525), connectionstyle="arc3,rad=-0.55", arrowstyle="simple,head_width=26,head_length=26,tail_width=11",
+                             fc="#8ec0f2", ec=LBLUE, lw=1.4, zorder=6))
+arrow(ax, (2745, 245), (2650, 282), color=LBLUE, lw=3.2, ms=30)
+arrow(ax, (2745, 383), (2390, 471), color=LBLUE, lw=3.2, ms=30)
+arrow(ax, (2738, 488), (2392, 567), color=LIME, lw=3.2, ms=30)
+tx(ax, (2826, 238), r"$h\cdot S$", fs=FS - 6, color=LBLUE)
+tx(ax, (2886, 369), "$V_1 - V_2$", fs=FS - 6, color=LBLUE)
+tx(ax, (2802, 500), "$V_2$", fs=FS - 6, color=LIME)
+mpl.rcParams["hatch.color"] = "black"
+done(fig, "t22_ball_thread_bottom_s0")
+
+
+# крокетный шар в ямке: оригинал — рисунок от руки (ямка со штриховкой, трава), а не схема;
+# перерисовывать штрихи нельзя без потери вида — берём оригинальные картинки как есть
+import shutil
+for nm in ("t22_croquet_ball", "t22_croquet_ball_s0"):
+    shutil.copyfile(os.path.join(os.path.dirname(OUT), "orig", nm + ".png"), os.path.join(OUT, nm + ".png"))
