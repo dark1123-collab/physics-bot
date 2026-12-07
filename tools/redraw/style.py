@@ -34,6 +34,9 @@ def save(fig, path, dpi=200):
     if os.environ.get("REDRAW_EXACT") and getattr(fig, "_px", False):
         # для наложения на оригинал: весь холст 1:1, без обрезки
         fig.savefig(path.replace(".png", "_exact.png"), dpi=150, facecolor="white")
+        if getattr(fig, "_box", None):
+            with open(path.replace(".png", "_exact.txt"), "w") as fh:
+                fh.write(" ".join(str(int(round(v))) for v in fig._box))
     fig.savefig(path, dpi=dpi, facecolor="white", bbox_inches="tight", pad_inches=0.15)
     plt.close(fig)
 
