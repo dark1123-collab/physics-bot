@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -150,6 +151,35 @@ async def check_api():
             r = await client.post("/api/answer", json={"id": q["id"], "typed": "abc"}, headers=h)
             if r.status != 400:
                 fail(f"ввод «abc»: {r.status}")
+
+        # лимит «как на экзамене»: FREE_EXAM_PER_DAY разных задач в день, дальше 402
+        h2 = {"X-Init-Data": init_data(77)}
+        numeric = [qid for qid, (_, _, q) in QUESTION_INDEX.items() if server.exam_answer(q)][:server.FREE_EXAM_PER_DAY + 1]
+        for k, qid in enumerate(numeric[:-1]):
+            r = await client.post("/api/answer", json={"id": qid, "typed": "0"}, headers=h2)
+            body = await r.json()
+            if r.status != 200 or body["exam_left"] != server.FREE_EXAM_PER_DAY - k - 1:
+                fail(f"лимит: ответ {k + 1} → {r.status}, осталось {body.get('exam_left')}")
+        r = await client.post("/api/answer", json={"id": numeric[-1], "typed": "0"}, headers=h2)
+        if r.status != 402 or not (await r.json()).get("limit"):
+            fail(f"ответ сверх лимита: {r.status}")
+        if (await client.post("/api/answer", json={"id": numeric[0], "typed": "1"}, headers=h2)).status != 200:
+            fail("повторный ответ на уже начатую сегодня задачу заблокирован")
+        q4 = QUESTION_INDEX[numeric[-1]][2]
+        if (await client.post("/api/answer", json={"id": numeric[-1], "choice": q4["correct"]}, headers=h2)).status != 200:
+            fail("квиз (выбор варианта) заблокирован лимитом экзамена")
+        me2 = await (await client.get("/api/me", headers=h2)).json()
+        if me2["exam_left"] != 0 or me2["exam_limit"] != server.FREE_EXAM_PER_DAY:
+            fail(f"/api/me после лимита: {me2}")
+
+        # названия без значков-эмодзи
+        for t in tracks:
+            for s in [t] + t["sections"]:
+                for key in ("title", "button"):
+                    if key in s and re.search(r"[\U0001F300-\U0001FAFF☀-➿]", s[key]):
+                        fail(f"значок в названии: {s[key]}")
+        if server.plain("🎓 ЕГЭ · №5 Механика") != "ЕГЭ · №5 Механика":
+            fail(f"plain: {server.plain('🎓 ЕГЭ · №5 Механика')}")
 
         # ошибки запроса
         for url in ("/api/session?track=ege&section=nope", "/api/session?track=nope&section=task01"):

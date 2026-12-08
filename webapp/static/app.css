@@ -100,3 +100,4 @@ main { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: 
 .ptable .r div:nth-child(2) { width: 82px; text-align: center; color: var(--muted); }
 .ptable .r div:nth-child(3) { width: 78px; text-align: center; font-weight: 800; color: #6d28d9; }
 .ptable .head { font-size: 13px; font-weight: 800; color: var(--muted); }
+.q-text code, .solution code { white-space: pre; font-size: 14px; display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: top; }

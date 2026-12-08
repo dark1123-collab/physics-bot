@@ -78,6 +78,9 @@ def init_db() -> None:
     if "question_id" not in existing_columns:
         # id вопроса (см. questions.QUESTION_INDEX); у старых ответов — NULL.
         conn.execute("ALTER TABLE answers ADD COLUMN question_id TEXT")
+    if "mode" not in existing_columns:
+        # «exam» — ответ вписан в мини-приложении в режиме «как на экзамене» (для дневного лимита).
+        conn.execute("ALTER TABLE answers ADD COLUMN mode TEXT")
     conn.execute("CREATE INDEX IF NOT EXISTS answers_user ON answers (user_id, id)")
     existing_user_columns = [row[1] for row in conn.execute("PRAGMA table_info(users)")]
     if "current_streak" not in existing_user_columns:
@@ -296,11 +299,12 @@ def get_streak_reminder_users() -> list[tuple[int, int]]:
     return rows
 
 
-def record_answer(user_id: int, section: str, correct: bool, question_id: str | None = None) -> None:
+def record_answer(user_id: int, section: str, correct: bool, question_id: str | None = None,
+                  mode: str | None = None) -> None:
     conn = connect()
     conn.execute(
-        "INSERT INTO answers (user_id, section, correct, created_at, question_id) VALUES (?, ?, ?, ?, ?)",
-        (user_id, section, int(correct), datetime.utcnow().isoformat(), question_id),
+        "INSERT INTO answers (user_id, section, correct, created_at, question_id, mode) VALUES (?, ?, ?, ?, ?, ?)",
+        (user_id, section, int(correct), datetime.utcnow().isoformat(), question_id, mode),
     )
     conn.commit()
     conn.close()
@@ -383,3 +387,13 @@ def answered_today(user_id: int) -> int:
                      (user_id, datetime.utcnow().strftime("%Y-%m-%d"))).fetchone()[0]
     conn.close()
     return n
+
+
+def exam_questions_today(user_id: int) -> set[str]:
+    """Вопросы, на которые сегодня (UTC) вписан ответ в режиме «как на экзамене»."""
+    conn = connect()
+    rows = conn.execute(
+        "SELECT DISTINCT question_id FROM answers WHERE user_id = ? AND mode = 'exam' AND created_at >= ?",
+        (user_id, datetime.utcnow().strftime("%Y-%m-%d"))).fetchall()
+    conn.close()
+    return {r[0] for r in rows}

@@ -26,6 +26,7 @@ STATIC = os.path.join(ROOT, "webapp", "static")
 DEV = os.environ.get("WEBAPP_DEV") == "1"
 INIT_DATA_MAX_AGE = 24 * 3600
 SESSION_SIZE = 10          # вопросов за один заход в номер
+FREE_EXAM_PER_DAY = 5      # бесплатно задач в день «как на экзамене» (с вписанным ответом)
 TRACK_ORDER = ["ege", "oge", "grades_7_9"]
 
 
@@ -70,6 +71,23 @@ def current_user(request: web.Request) -> dict:
     raise web.HTTPUnauthorized(text="Откройте приложение из Telegram")
 
 
+# ───────────── названия без значков: «🎓 ЕГЭ» → «ЕГЭ», «⚙️ №20–22» → «№20–22»
+
+def plain(text: str) -> str:
+    return re.sub(r"^[^\wА-Яа-яЁё№]+", "", re.sub(r"\s[^\w\s№().,·–-]+\s", " ", f" {text} ")).strip()
+
+
+def is_premium(user_id: int) -> bool:
+    return False  # подписка появится вместе с оплатой звёздами
+
+
+def exam_left(user_id: int) -> int | None:
+    """Сколько ещё задач «как на экзамене» можно сегодня; None — без лимита (Premium)."""
+    if is_premium(user_id):
+        return None
+    return max(0, FREE_EXAM_PER_DAY - len(core.exam_questions_today(user_id)))
+
+
 # ───────────── ответ «как на экзамене»: число из правильного варианта
 
 _NUM = re.compile(r"\s*([-−]?\d+(?:[.,]\d+)?)\s*(\D.*)?")
@@ -109,7 +127,7 @@ def question_payload(qid: str, mode: str) -> dict:
     exam = exam_answer(q) if mode == "exam" else None
     return {
         "id": qid,
-        "origin": f"{TRACKS[track_key]['title']} · {section['title']}",
+        "origin": plain(f"{TRACKS[track_key]['title']} · {section['title']}"),
         "text": q["text"],
         "image": image_url(q.get("image")),
         # В режиме экзамена варианты не показываем, если ответ — число.
@@ -145,9 +163,11 @@ def section_list(track_key: str, stats: dict) -> list[dict]:
         st = stats.get(core_section_key(track_key, key), {"total": 0, "correct": 0})
         out.append({
             "key": key,
-            "title": s["title"],
-            "button": s.get("button") or s["title"],
+            "title": plain(s["title"]),
+            "button": plain(s.get("button") or s["title"]),
             "group": s.get("group"),
+            # ОГЭ №20–22 — три раздела по темам: в сетке подписываем тему (раньше её давал значок).
+            "tag": {"task20m": "мех", "task20t": "тепл", "task20e": "эл"}.get(key),
             "count": len(s["questions"]),
             "answered": st["total"],
             "pct": round(100 * st["correct"] / st["total"]) if st["total"] else None,
@@ -174,7 +194,8 @@ async def api_me(request: web.Request) -> web.Response:
         track_key, _, section_key = key.partition(":")
         section = TRACKS.get(track_key, {}).get("sections", {}).get(section_key)
         if section and st["total"] >= 5 and section_key not in AGGREGATE_SECTIONS:
-            weak.append((st["correct"] / st["total"], f"{TRACKS[track_key]['title']} {section.get('button') or section['title']}"))
+            weak.append((st["correct"] / st["total"],
+                         plain(f"{TRACKS[track_key]['title']} {section.get('button') or section['title']}")))
     weak.sort()
     return web.json_response({
         "name": user.get("first_name", ""),
@@ -184,6 +205,8 @@ async def api_me(request: web.Request) -> web.Response:
         "total": stats["total"],
         "correct": stats["correct"],
         "mistakes": len(core.get_mistakes(uid)),
+        "exam_left": exam_left(uid),
+        "exam_limit": FREE_EXAM_PER_DAY,
         "weak": [{"title": t, "pct": round(100 * p)} for p, t in weak[:2] if p < 0.75],
     })
 
@@ -192,7 +215,7 @@ async def api_tracks(request: web.Request) -> web.Response:
     uid = current_user(request)["id"]
     stats = core.get_section_stats(uid)
     return web.json_response([
-        {"key": k, "title": TRACKS[k]["title"], "sections": section_list(k, stats)} for k in TRACK_ORDER
+        {"key": k, "title": plain(TRACKS[k]["title"]), "sections": section_list(k, stats)} for k in TRACK_ORDER
     ])
 
 
@@ -212,8 +235,9 @@ async def api_session(request: web.Request) -> web.Response:
         random.shuffle(qids)
         qids = qids[:SESSION_SIZE]
         label = section.get("button") or section["title"]
-        title = f"{track['title'].split(' ', 1)[-1]} {label}" if section.get("group") else section["title"]
-    return web.json_response({"title": title, "mode": mode, "questions": [question_payload(i, mode) for i in qids]})
+        title = plain(f"{track['title']} {label}" if section.get("group") else section["title"])
+    return web.json_response({"title": title, "mode": mode, "exam_left": exam_left(uid), "exam_limit": FREE_EXAM_PER_DAY,
+                              "questions": [question_payload(i, mode) for i in qids]})
 
 
 async def api_answer(request: web.Request) -> web.Response:
@@ -228,15 +252,18 @@ async def api_answer(request: web.Request) -> web.Response:
         value = parse_number(str(body["typed"]))
         if not exam or value is None:
             raise web.HTTPBadRequest(text="Введите число")
+        left = exam_left(uid)
+        if left == 0 and qid not in core.exam_questions_today(uid):
+            return web.json_response({"limit": True, "exam_left": 0, "exam_limit": FREE_EXAM_PER_DAY}, status=402)
         correct = abs(value - exam[0]) <= 1e-9 * max(1.0, abs(exam[0]))
     else:
         choice = body.get("choice")
         if not isinstance(choice, int) or not 0 <= choice < len(q["options"]):
             raise web.HTTPBadRequest(text="Нет такого варианта")
         correct = choice == q["correct"]
-    core.record_answer(uid, core_section_key(track_key, section_key), correct, qid)
+    core.record_answer(uid, core_section_key(track_key, section_key), correct, qid, "exam" if "typed" in body else None)
     streak = core.update_streak(uid)
-    return web.json_response({**answer_payload(q, correct), "streak": streak})
+    return web.json_response({**answer_payload(q, correct), "streak": streak, "exam_left": exam_left(uid)})
 
 
 # ───────────── приложение

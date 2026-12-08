@@ -22,7 +22,7 @@
     const opts = { headers: { "X-Init-Data": tg ? tg.initData : "" } };
     if (body) { opts.method = "POST"; opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
     const r = await fetch(url, opts);
-    if (!r.ok) throw new Error(await r.text());
+    if (!r.ok) { const err = new Error(await r.text()); err.status = r.status; throw err; }
     return r.json();
   }
 
@@ -73,7 +73,7 @@
       </button>
       <button class="menu-btn" data-go="exam">
         <span class="ico" style="background:var(--violet-soft)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13 7l4 4"/></svg></span>
-        <span><span class="t">Как на экзамене</span><span class="badge">Premium</span><span class="s" style="display:block">Без вариантов — вписываешь ответ сам</span></span>
+        <span><span class="t">Как на экзамене</span><span class="badge">Premium</span><span class="s" style="display:block">Без вариантов — вписываешь ответ сам${me.exam_left == null ? "" : `<br>Сегодня бесплатно: ${me.exam_left} из ${me.exam_limit}`}</span></span>
       </button>
       <button class="menu-btn" data-go="mistakes">
         <span class="ico" style="background:#ffedd5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
@@ -110,7 +110,7 @@
         const items = numbered.filter((s) => s.group === g);
         if (!items.length) return "";
         return `<div class="group-title">${name}</div><div class="grid">${items.map((s) =>
-          `<button class="num ${tone(s.pct)}" data-sec="${esc(s.key)}" aria-label="${esc(s.title)}"><b>${esc(s.button.replace("№", ""))}</b><span>${s.pct == null ? "—" : s.pct + "%"}</span></button>`
+          `<button class="num ${tone(s.pct)}" data-sec="${esc(s.key)}" aria-label="${esc(s.title)}"><b>${esc(s.button.replace("№", ""))}</b><span>${s.tag ? esc(s.tag) + " " : ""}${s.pct == null ? (s.tag ? "" : "—") : s.pct + "%"}</span></button>`
         ).join("")}</div>`;
       }).join("");
     } else {
@@ -124,9 +124,10 @@
         <button data-mode="exam" class="${exam ? "on" : ""}">Как на экзамене</button>
       </div>
       <div class="ttabs">${state.tracks.map((t) =>
-        `<button data-track="${t.key}" class="${t.key === track.key ? "on" : ""}">${esc(t.title.replace(/^\S+\s/, ""))}</button>`).join("")}</div>
+        `<button data-track="${t.key}" class="${t.key === track.key ? "on" : ""}">${esc(t.title)}</button>`).join("")}</div>
       <div class="muted">${exam
-        ? "Вариантов не будет — впишешь число сам, как в бланке. Где ответ не число, останутся варианты."
+        ? "Вариантов не будет — впишешь число сам, как в бланке. Где ответ не число, останутся варианты." +
+          (state.me && state.me.exam_left != null ? ` Бесплатно ${state.me.exam_limit} задач в день, сегодня осталось ${state.me.exam_left}.` : "")
         : "Выбираешь из 4 вариантов."} Цвет — доля верных ответов.</div>
       ${body}`);
     $screen.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { state.mode = b.dataset.mode; showSections(); }));
@@ -154,7 +155,14 @@
     const n = s.questions.length;
     setTitle(s.title, true);
     const longOpts = q.options && q.options.some((o) => o.length > 16);
-    const answerBlock = q.options
+    const limited = !q.options && s.exam_left === 0;
+    const answerBlock = limited
+      ? `<div class="card" style="gap:12px">
+           <div class="h2">Лимит на сегодня исчерпан</div>
+           <div class="muted">Бесплатно — ${s.exam_limit} задач в день «как на экзамене». Завтра лимит обновится, а с Premium — без ограничений.</div>
+           <div class="btns"><button class="btn ghost" id="toquiz">Решить квизом</button><button class="btn violet" id="toprem">Premium</button></div>
+         </div>`
+      : q.options
       ? `<div class="opts ${longOpts ? "one" : ""}">${q.options.map((o, k) => `<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}</div>`
       : `<div class="card">
            <label for="ans" class="muted" style="font-weight:700">Ответ${q.unit ? " (в " + esc(q.unit) + ")" : ""}</label>
@@ -173,7 +181,10 @@
       </div>
       ${answerBlock}
       <div id="after"></div>`);
-    if (q.options) {
+    if (limited) {
+      document.getElementById("toprem").onclick = showPremium;
+      document.getElementById("toquiz").onclick = () => { state.mode = "quiz"; startSession(s.key); };
+    } else if (q.options) {
       $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = () => answer(q, { choice: +b.dataset.k })));
     } else {
       const $in = document.getElementById("ans");
@@ -191,10 +202,12 @@
     let res;
     try { res = await api("/api/answer", { id: q.id, ...body }); } catch (e) {
       s.answered = null;
+      if (e.status === 402) { s.exam_left = 0; if (state.me) state.me.exam_left = 0; return showQuestion(); }
       $screen.querySelectorAll(".opt, #check").forEach((b) => (b.disabled = false));
       return alert(e.message || e);
     }
     if (res.correct) s.right += 1;
+    if ("typed" in body) { s.exam_left = res.exam_left; if (state.me) state.me.exam_left = res.exam_left; }
     haptic(res.correct ? "success" : "error");
     if (q.options) {
       $screen.querySelectorAll(".opt").forEach((b) => {
@@ -255,7 +268,7 @@
       ["Квиз с 4 вариантами", "да", "да"],
       ["Серия, напоминания", "да", "да"],
       ["Полные решения", "да", "да"],
-      ["Режим «как на экзамене»", "10 в день", "без лимита"],
+      ["Режим «как на экзамене»", "5 в день", "без лимита"],
       ["Работа над ошибками", "последние 10", "все + повтор"],
       ["Вариант на время с баллами", "—", "да"],
       ["Статистика и прогноз балла", "кратко", "подробно"],
