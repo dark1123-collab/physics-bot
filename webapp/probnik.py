@@ -39,10 +39,6 @@ def section_key(n: int) -> str:
     return f"task{n:02d}"
 
 
-def number_of(qid: str) -> int:
-    return int(QUESTION_INDEX[qid][1][4:])
-
-
 def resolve_variants() -> list[dict]:
     out = []
     for v in VARIANTS:
@@ -57,7 +53,10 @@ def resolve_variants() -> list[dict]:
                 break
             qids.append(found[0])
         else:
-            out.append({**v, "qids": qids})
+            # номер задания в варианте — его место (1–26) или явный "n": задача может лежать в разделе базы
+            # с другим номером (банк разложен по темам, а нумерация вариантов по годам менялась)
+            nums = [t.get("n", i + 1) for i, t in enumerate(v["tasks"])]
+            out.append({**v, "qids": qids, "nums": nums})
     return out
 
 
@@ -258,7 +257,7 @@ async def api_home(request: web.Request) -> web.Response:
                         "WHERE user_id = ? AND finished_at IS NOT NULL ORDER BY id DESC LIMIT 5", (uid,)).fetchall()
     conn.close()
     out["variants"] = [{"key": v["key"], "title": v["title"], "source": v.get("source", ""), "count": len(v["qids"]),
-                        "minutes": minutes_for([number_of(q) for q in v["qids"]]), "best": best.get(v["key"])}
+                        "minutes": minutes_for(v["nums"]), "best": best.get(v["key"])}
                        for v in RESOLVED]
     out["numbers"] = [{"n": n, "max": ans.EGE_MAX[n], "part2": n in ans.EGE_PART2} for n in numbers_available()]
     out["active"] = {"id": a["id"], "title": a["title"], "deadline": a["deadline"] + "Z"} if a else None
@@ -282,7 +281,7 @@ async def api_start(request: web.Request) -> web.Response:
         v = next((v for v in RESOLVED if v["key"] == body["variant"]), None)
         if not v:
             raise web.HTTPNotFound(text="Нет такого варианта")
-        items = [{"n": number_of(q), "qid": q} for q in v["qids"]]
+        items = [{"n": n, "qid": q} for n, q in zip(v["nums"], v["qids"])]
         title, key = v["title"], v["key"]
     else:
         nums = sorted({int(n) for n in body.get("numbers", []) if str(n).isdigit()} & set(numbers_available()))

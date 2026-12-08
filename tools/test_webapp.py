@@ -277,6 +277,22 @@ async def check_api():
         if probnik.minutes_for(list(range(1, 27))) != 235 or probnik.minutes_for([5, 22]) != 21:
             fail(f"время: {probnik.minutes_for(list(range(1, 27)))}, {probnik.minutes_for([5, 22])}")
 
+        # варианты ФИПИ: каждый собирается целиком (ссылки однозначны), номера — по порядку
+        from questions.variants import VARIANTS
+        if len(probnik.RESOLVED) != len(VARIANTS):
+            fail(f"варианты: собралось {len(probnik.RESOLVED)} из {len(VARIANTS)} (см. лог)")
+        for v in probnik.RESOLVED:
+            if v["exam"] == "ege" and v["nums"] != list(range(1, 27)):
+                fail(f"вариант {v['key']}: номера {v['nums']}")
+        if probnik.RESOLVED:
+            v = probnik.RESOLVED[0]
+            att3 = await client.post("/api/probnik/start", json={"variant": v["key"]}, headers=ht)
+            att3 = await att3.json()
+            a = await (await client.get(f"/api/probnik/{att3['id']}", headers=ht)).json()
+            if [it["n"] for it in a["items"]] != v["nums"]:
+                fail(f"вариант {v['key']}: в попытке номера {[it['n'] for it in a['items']]}")
+            await client.post(f"/api/probnik/{att3['id']}/finish", json={}, headers=ht)
+
         # ошибки запроса
         for url in ("/api/session?track=ege&section=nope", "/api/session?track=nope&section=task01"):
             if (await client.get(url, headers=h)).status != 404:
