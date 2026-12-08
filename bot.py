@@ -6,7 +6,6 @@ import os
 import random
 import re
 import secrets
-import sqlite3
 from datetime import datetime, timedelta
 
 from aiogram import Bot, Dispatcher, F
@@ -27,6 +26,13 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
+import core
+from core import (
+    _days_word, get_admin_stats, get_donation_stats, get_inactive_users, get_mistakes, get_section_stats,
+    get_stats, get_streak, get_streak_reminder_users, get_video_stats, init_db, mark_donation_refunded,
+    mark_reminder_sent, record_answer, record_donation, record_video_answer, record_video_hit, touch_user,
+    update_streak,
+)
 from formula_render import render_formula
 from questions import LEGACY_SECTION_TITLES, QUESTION_INDEX, TRACKS
 from questions.video_links import VIDEO_LINKS
@@ -46,7 +52,6 @@ if not BOT_TOKEN:
         "или создайте local_config.py с BOT_TOKEN = \"...\"."
     )
 
-DB_PATH = "stats.db"
 OPTION_LETTERS = ["А", "Б", "В", "Г", "Д", "Е"]
 CHANNEL_URL = "https://t.me/nicholas_physics"
 ADMIN_ID = 881618387
@@ -107,7 +112,7 @@ def save_session(user_id: int) -> None:
     """Сессия дублируется в БД, чтобы начатый тест переживал перезапуск бота (деплой)."""
     s = user_sessions[user_id]
     data = {**s, "answers": {str(k): v for k, v in s["answers"].items()}}
-    conn = sqlite3.connect(DB_PATH)
+    conn = core.connect()
     conn.execute(
         "INSERT OR REPLACE INTO quiz_sessions (user_id, data, updated_at) VALUES (?, ?, ?)",
         (user_id, json.dumps(data, ensure_ascii=False), datetime.utcnow().isoformat()),
@@ -121,7 +126,7 @@ def get_session(user_id: int) -> dict | None:
     исчез или из него убрали вопросы, старую сессию не восстанавливаем."""
     if user_id in user_sessions:
         return user_sessions[user_id]
-    conn = sqlite3.connect(DB_PATH)
+    conn = core.connect()
     row = conn.execute("SELECT data FROM quiz_sessions WHERE user_id = ?", (user_id,)).fetchone()
     conn.close()
     if not row:
@@ -271,36 +276,6 @@ def match_video_word(text: str) -> str | None:
     return fuzzy.pop() if len(fuzzy) == 1 else None
 
 
-def record_video_hit(user_id: int, code: str, source: str) -> None:
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute("INSERT INTO video_link_hits (user_id, code, source, ts) VALUES (?, ?, ?, ?)",
-                 (user_id, code, source, datetime.utcnow().isoformat()))
-    conn.commit()
-    conn.close()
-
-
-def record_video_answer(user_id: int, code: str, correct: bool) -> None:
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute("INSERT INTO video_link_answers (user_id, code, correct, ts) VALUES (?, ?, ?, ?)",
-                 (user_id, code, int(correct), datetime.utcnow().isoformat()))
-    conn.commit()
-    conn.close()
-
-
-def get_video_stats() -> dict[str, dict]:
-    conn = sqlite3.connect(DB_PATH)
-    stats = {code: {"word": 0, "deeplink": 0, "people": 0, "answered": 0, "correct": 0} for code in VIDEO_LINKS}
-    for code, source, n in conn.execute("SELECT code, source, COUNT(*) FROM video_link_hits GROUP BY code, source"):
-        stats.setdefault(code, {"word": 0, "deeplink": 0, "people": 0, "answered": 0, "correct": 0})[source] = n
-    for code, n in conn.execute("SELECT code, COUNT(DISTINCT user_id) FROM video_link_hits GROUP BY code"):
-        stats[code]["people"] = n
-    for code, n, ok in conn.execute("SELECT code, COUNT(*), SUM(correct) FROM video_link_answers GROUP BY code"):
-        if code in stats:
-            stats[code]["answered"], stats[code]["correct"] = n, ok or 0
-    conn.close()
-    return stats
-
-
 def all_tasks_button(session: dict) -> InlineKeyboardButton:
     """«📚 Все задачи №26» — обычный раздел номера, из которого задача из ролика."""
     title = get_section(session["track"], session["section"])["title"]
@@ -308,134 +283,9 @@ def all_tasks_button(session: dict) -> InlineKeyboardButton:
                                 callback_data=f"section:{session['track']}:{session['section']}")
 
 
-def init_db() -> None:
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS answers (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            section TEXT NOT NULL,
-            correct INTEGER NOT NULL
-        )
-        """
-    )
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS users (
-            user_id INTEGER PRIMARY KEY,
-            full_name TEXT,
-            first_seen TEXT NOT NULL,
-            last_seen TEXT NOT NULL,
-            current_streak INTEGER NOT NULL DEFAULT 0,
-            longest_streak INTEGER NOT NULL DEFAULT 0,
-            last_activity_date TEXT,
-            last_reminder_sent TEXT
-        )
-        """
-    )
-    existing_columns = [row[1] for row in conn.execute("PRAGMA table_info(answers)")]
-    if "created_at" not in existing_columns:
-        conn.execute("ALTER TABLE answers ADD COLUMN created_at TEXT")
-    if "question_id" not in existing_columns:
-        # id вопроса (см. questions.QUESTION_INDEX); у старых ответов — NULL.
-        conn.execute("ALTER TABLE answers ADD COLUMN question_id TEXT")
-    conn.execute("CREATE INDEX IF NOT EXISTS answers_user ON answers (user_id, id)")
-    existing_user_columns = [row[1] for row in conn.execute("PRAGMA table_info(users)")]
-    if "current_streak" not in existing_user_columns:
-        conn.execute("ALTER TABLE users ADD COLUMN current_streak INTEGER NOT NULL DEFAULT 0")
-    if "longest_streak" not in existing_user_columns:
-        conn.execute("ALTER TABLE users ADD COLUMN longest_streak INTEGER NOT NULL DEFAULT 0")
-    if "last_activity_date" not in existing_user_columns:
-        conn.execute("ALTER TABLE users ADD COLUMN last_activity_date TEXT")
-    if "last_reminder_sent" not in existing_user_columns:
-        conn.execute("ALTER TABLE users ADD COLUMN last_reminder_sent TEXT")
-    if "keyboard_version" not in existing_user_columns:
-        conn.execute("ALTER TABLE users ADD COLUMN keyboard_version INTEGER NOT NULL DEFAULT 0")
-    # Текущий тест пользователя (порядок вопросов и ответы) — переживает перезапуск.
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS quiz_sessions (
-            user_id INTEGER PRIMARY KEY,
-            data TEXT NOT NULL,
-            updated_at TEXT NOT NULL
-        )
-        """
-    )
-    # Донаты звёздами. charge_id нужен для возврата (refundStarPayment).
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS donations (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            full_name TEXT,
-            stars INTEGER NOT NULL,
-            charge_id TEXT NOT NULL UNIQUE,
-            created_at TEXT NOT NULL,
-            refunded INTEGER NOT NULL DEFAULT 0
-        )
-        """
-    )
-    # Входы по кодовым словам из роликов: source = "word" (слово в чате) или "deeplink" (/start <code>).
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS video_link_hits (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            code TEXT NOT NULL,
-            source TEXT NOT NULL,
-            ts TEXT NOT NULL
-        )
-        """
-    )
-    # Ответы на саму задачу из ролика (первую в такой сессии).
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS video_link_answers (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            code TEXT NOT NULL,
-            correct INTEGER NOT NULL,
-            ts TEXT NOT NULL
-        )
-        """
-    )
-    conn.commit()
-    conn.close()
-
-
-def record_donation(user_id: int, full_name: str, stars: int, charge_id: str) -> None:
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute(
-        "INSERT OR IGNORE INTO donations (user_id, full_name, stars, charge_id, created_at) VALUES (?, ?, ?, ?, ?)",
-        (user_id, full_name, stars, charge_id, datetime.utcnow().isoformat()),
-    )
-    conn.commit()
-    conn.close()
-
-
-def mark_donation_refunded(charge_id: str) -> None:
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute("UPDATE donations SET refunded = 1 WHERE charge_id = ?", (charge_id,))
-    conn.commit()
-    conn.close()
-
-
-def get_donation_stats() -> dict:
-    conn = sqlite3.connect(DB_PATH)
-    count, stars = conn.execute(
-        "SELECT COUNT(*), COALESCE(SUM(stars), 0) FROM donations WHERE refunded = 0"
-    ).fetchone()
-    last = conn.execute(
-        "SELECT full_name, stars, created_at FROM donations WHERE refunded = 0 ORDER BY id DESC LIMIT 5"
-    ).fetchall()
-    conn.close()
-    return {"count": count, "stars": stars, "last": last}
-
-
 def keyboard_outdated(user_id: int) -> bool:
     """True, если у пользователя старая нижняя клавиатура; сразу помечает её обновлённой."""
-    conn = sqlite3.connect(DB_PATH)
+    conn = core.connect()
     row = conn.execute("SELECT keyboard_version FROM users WHERE user_id = ?", (user_id,)).fetchone()
     outdated = row is not None and row[0] < KEYBOARD_VERSION
     if outdated:
@@ -446,90 +296,11 @@ def keyboard_outdated(user_id: int) -> bool:
 
 
 def mark_keyboard_sent(user_id: int) -> None:
-    conn = sqlite3.connect(DB_PATH)
+    conn = core.connect()
     conn.execute("UPDATE users SET keyboard_version = ? WHERE user_id = ?", (KEYBOARD_VERSION, user_id))
     conn.commit()
     conn.close()
 
-
-def touch_user(user_id: int, full_name: str) -> None:
-    now = datetime.utcnow().isoformat()
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute(
-        """
-        INSERT INTO users (user_id, full_name, first_seen, last_seen) VALUES (?, ?, ?, ?)
-        ON CONFLICT(user_id) DO UPDATE SET last_seen = excluded.last_seen, full_name = excluded.full_name
-        """,
-        (user_id, full_name, now, now),
-    )
-    conn.commit()
-    conn.close()
-
-
-def _days_word(n: int) -> str:
-    if 11 <= n % 100 <= 14:
-        return "дней"
-    last = n % 10
-    if last == 1:
-        return "день"
-    if 2 <= last <= 4:
-        return "дня"
-    return "дней"
-
-
-def update_streak(user_id: int) -> int:
-    """Обновляет серию пользователя при ответе на вопрос и возвращает текущую
-    длину серии. Серия растёт, если пользователь отвечал вчера, сохраняется,
-    если уже отвечал сегодня, и сбрасывается до 1 при любом другом раскладе."""
-    today = datetime.utcnow().date()
-    conn = sqlite3.connect(DB_PATH)
-    row = conn.execute(
-        "SELECT current_streak, longest_streak, last_activity_date FROM users WHERE user_id = ?",
-        (user_id,),
-    ).fetchone()
-    current_streak, longest_streak, last_date_str = row if row else (0, 0, None)
-    current_streak = current_streak or 0
-    longest_streak = longest_streak or 0
-    last_date = datetime.strptime(last_date_str, "%Y-%m-%d").date() if last_date_str else None
-
-    if last_date == today:
-        pass
-    elif last_date == today - timedelta(days=1):
-        current_streak += 1
-    else:
-        current_streak = 1
-    longest_streak = max(longest_streak, current_streak)
-
-    conn.execute(
-        "UPDATE users SET current_streak = ?, longest_streak = ?, last_activity_date = ? WHERE user_id = ?",
-        (current_streak, longest_streak, today.isoformat(), user_id),
-    )
-    conn.commit()
-    conn.close()
-    return current_streak
-
-
-def get_streak(user_id: int) -> dict:
-    conn = sqlite3.connect(DB_PATH)
-    row = conn.execute(
-        "SELECT current_streak, longest_streak, last_activity_date FROM users WHERE user_id = ?",
-        (user_id,),
-    ).fetchone()
-    conn.close()
-    if not row:
-        return {"current": 0, "longest": 0}
-    current, longest, last_date_str = row
-    current = current or 0
-    longest = longest or 0
-    if last_date_str:
-        last_date = datetime.strptime(last_date_str, "%Y-%m-%d").date()
-        if last_date < datetime.utcnow().date() - timedelta(days=1):
-            current = 0  # серия прервалась, но ещё не сброшена в БД до следующего ответа
-    return {"current": current, "longest": longest}
-
-
-INACTIVITY_THRESHOLD_DAYS = 3
-INACTIVITY_REPEAT_DAYS = 7
 
 MOTIVATIONAL_MESSAGES = [
     "Привет! 👋 Соскучились по формулам? Загляни на пару вопросов — займёт 5 минут, а прогресс не остановится.",
@@ -540,129 +311,6 @@ MOTIVATIONAL_MESSAGES = [
     "⏰ Давно не заходил — как насчёт освежить пару тем прямо сейчас?",
     "🚀 Каждый решённый вопрос — на шаг ближе к высокому баллу. Не откладывай надолго!",
 ]
-
-
-def get_inactive_users() -> list[int]:
-    """Пользователи, которые не заходили INACTIVITY_THRESHOLD_DAYS дней и которым
-    не отправляли напоминание последние INACTIVITY_REPEAT_DAYS дней (чтобы не
-    надоедать тем, кто уже давно ушёл и не отвечает)."""
-    now = datetime.utcnow()
-    inactive_before = (now - timedelta(days=INACTIVITY_THRESHOLD_DAYS)).isoformat()
-    repeat_before = (now - timedelta(days=INACTIVITY_REPEAT_DAYS)).isoformat()
-    conn = sqlite3.connect(DB_PATH)
-    rows = conn.execute(
-        """
-        SELECT user_id FROM users
-        WHERE last_seen < ?
-        AND (last_reminder_sent IS NULL OR last_reminder_sent < ?)
-        """,
-        (inactive_before, repeat_before),
-    ).fetchall()
-    conn.close()
-    return [row[0] for row in rows]
-
-
-def mark_reminder_sent(user_id: int) -> None:
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute(
-        "UPDATE users SET last_reminder_sent = ? WHERE user_id = ?",
-        (datetime.utcnow().isoformat(), user_id),
-    )
-    conn.commit()
-    conn.close()
-
-
-def get_streak_reminder_users() -> list[tuple[int, int]]:
-    """Пользователи, у которых серия жива, но сегодня они ещё не отвечали —
-    им и напоминаем не терять серию."""
-    yesterday = (datetime.utcnow().date() - timedelta(days=1)).isoformat()
-    conn = sqlite3.connect(DB_PATH)
-    rows = conn.execute(
-        "SELECT user_id, current_streak FROM users WHERE last_activity_date = ?",
-        (yesterday,),
-    ).fetchall()
-    conn.close()
-    return rows
-
-
-def record_answer(user_id: int, section: str, correct: bool, question_id: str | None = None) -> None:
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute(
-        "INSERT INTO answers (user_id, section, correct, created_at, question_id) VALUES (?, ?, ?, ?, ?)",
-        (user_id, section, int(correct), datetime.utcnow().isoformat(), question_id),
-    )
-    conn.commit()
-    conn.close()
-
-
-def get_mistakes(user_id: int) -> list[str]:
-    """id вопросов, на которые последний ответ пользователя был неверным
-    (самые свежие ошибки первыми). Вопрос уходит из списка, как только на него
-    ответили верно — в любом разделе."""
-    conn = sqlite3.connect(DB_PATH)
-    rows = conn.execute(
-        "SELECT question_id, correct FROM answers WHERE user_id = ? AND question_id IS NOT NULL ORDER BY id DESC",
-        (user_id,),
-    ).fetchall()
-    conn.close()
-    latest: dict[str, int] = {}
-    for qid, correct in rows:
-        latest.setdefault(qid, correct)
-    return [qid for qid, correct in latest.items() if not correct and qid in QUESTION_INDEX]
-
-
-def get_admin_stats() -> dict:
-    now = datetime.utcnow()
-    today_start = now.strftime("%Y-%m-%d")
-    week_ago = (now - timedelta(days=7)).isoformat()
-
-    conn = sqlite3.connect(DB_PATH)
-    total_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-    new_today = conn.execute("SELECT COUNT(*) FROM users WHERE first_seen >= ?", (today_start,)).fetchone()[0]
-    new_week = conn.execute("SELECT COUNT(*) FROM users WHERE first_seen >= ?", (week_ago,)).fetchone()[0]
-    active_today = conn.execute("SELECT COUNT(*) FROM users WHERE last_seen >= ?", (today_start,)).fetchone()[0]
-    active_week = conn.execute("SELECT COUNT(*) FROM users WHERE last_seen >= ?", (week_ago,)).fetchone()[0]
-    total_answers = conn.execute("SELECT COUNT(*) FROM answers").fetchone()[0]
-    answers_today = conn.execute(
-        "SELECT COUNT(*) FROM answers WHERE created_at >= ?", (today_start,)
-    ).fetchone()[0]
-    top_sections = conn.execute(
-        "SELECT section, COUNT(*) c FROM answers GROUP BY section ORDER BY c DESC LIMIT 5"
-    ).fetchall()
-    conn.close()
-
-    return {
-        "total_users": total_users,
-        "new_today": new_today,
-        "new_week": new_week,
-        "active_today": active_today,
-        "active_week": active_week,
-        "total_answers": total_answers,
-        "answers_today": answers_today,
-        "top_sections": top_sections,
-    }
-
-
-def get_stats(user_id: int) -> dict:
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.execute(
-        "SELECT COUNT(*), COALESCE(SUM(correct), 0) FROM answers WHERE user_id = ?",
-        (user_id,),
-    )
-    total, correct = cur.fetchone()
-    conn.close()
-    return {"total": total, "correct": correct}
-
-
-def get_section_stats(user_id: int) -> dict[str, dict]:
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.execute(
-        "SELECT section, COUNT(*), COALESCE(SUM(correct), 0) FROM answers WHERE user_id = ? GROUP BY section",
-        (user_id,),
-    )
-    rows = cur.fetchall()
-    conn.close()
-    return {section: {"total": total, "correct": correct} for section, total, correct in rows}
 
 
 def progress_bar(done: int, total: int, length: int = 10) -> str:

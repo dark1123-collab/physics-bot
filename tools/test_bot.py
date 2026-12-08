@@ -31,6 +31,7 @@ os.chdir(ROOT)
 os.environ.setdefault("BOT_TOKEN", "123456:TEST-TOKEN-NOT-REAL-aaaaaaaaaaaaaaaaaaaa")
 
 import bot  # noqa: E402
+import core  # noqa: E402
 
 failures: list[str] = []
 checked = {"messages": 0, "buttons": 0}
@@ -404,7 +405,7 @@ async def test_mistakes(sections: list[str]) -> None:
             fail(f"[{context[0]}] не показано, из какого номера вопрос")
         q = bot.get_session_section(ms)["questions"][i]
         await press(f"ans:{ms['sid']}:{i}:{q['correct']}", user)
-    conn = sqlite3.connect(bot.DB_PATH)
+    conn = sqlite3.connect(core.DB_PATH)
     sections_written = {r[0] for r in conn.execute(
         "SELECT section FROM answers WHERE user_id=?", (user.id,))}
     conn.close()
@@ -451,7 +452,7 @@ async def test_stats_and_streak() -> None:
     context[0] = "серия"
     uid = 3003
     bot.touch_user(uid, "Серия")
-    conn = sqlite3.connect(bot.DB_PATH)
+    conn = sqlite3.connect(core.DB_PATH)
 
     def set_last(days_ago, streak):
         d = (datetime.utcnow().date() - timedelta(days=days_ago)).isoformat()
@@ -514,7 +515,7 @@ async def test_misc_commands() -> None:
 
     # напоминания: не трогаем активных, не повторяем чаще раза в неделю
     context[0] = "напоминания"
-    conn = sqlite3.connect(bot.DB_PATH)
+    conn = sqlite3.connect(core.DB_PATH)
     old = (datetime.utcnow() - timedelta(days=10)).isoformat()
     conn.execute("INSERT OR REPLACE INTO users (user_id, full_name, first_seen, last_seen) VALUES (4004,'x',?,?)", (old, old))
     conn.commit()
@@ -609,7 +610,7 @@ async def test_video_links() -> None:
         await enter(code, sent, user, f"/start {code}")
         if sent and sent[0].markup is not bot.MAIN_KEYBOARD:
             fail(f"[ролики] /start {code}: новому пользователю не пришла нижняя клавиатура")
-        conn = sqlite3.connect(bot.DB_PATH)
+        conn = sqlite3.connect(core.DB_PATH)
         known = conn.execute("SELECT 1 FROM users WHERE user_id = ?", (user.id,)).fetchone()
         conn.close()
         if not known:
@@ -728,7 +729,7 @@ async def test_video_links() -> None:
 
 async def main() -> None:
     tmp = tempfile.mkdtemp(prefix="physbot-test-")
-    bot.DB_PATH = os.path.join(tmp, "stats.db")
+    core.DB_PATH = os.path.join(tmp, "stats.db")
     bot.init_db()
     bot.init_db()  # повторный запуск на существующей базе не должен падать
     rng = random.Random(42)
