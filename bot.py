@@ -38,6 +38,11 @@ from core import (
 from formula_render import render_formula
 from questions import LEGACY_SECTION_TITLES, QUESTION_INDEX, TRACKS
 from questions.video_links import VIDEO_LINKS
+from latex_plain import plain_questions
+
+# Формулы $…$ в текстах задач рисует только мини-приложение; в боте — обычным текстом.
+# (У бота свой процесс, поэтому замена на месте не мешает приложению.)
+plain_questions(TRACKS)
 
 # Токен читается из переменной окружения BOT_TOKEN (так задаётся на хостинге).
 # Для удобного локального запуска, если переменной окружения нет, берётся

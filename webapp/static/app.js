@@ -8,6 +8,17 @@
   const $title = document.getElementById("title");
   const $back = document.getElementById("back");
 
+  // Формулы $…$ и $$…$$ в текстах задач — через KaTeX, как только что-то появилось на экране.
+  function renderMath(el) {
+    if (!window.renderMathInElement) return;
+    window.renderMathInElement(el, {
+      delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+      throwOnError: false,
+      ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "input"],
+    });
+  }
+  new MutationObserver(() => renderMath($screen)).observe($screen, { childList: true, subtree: true });
+
   const state = { tab: "home", mode: "quiz", track: "ege", tracks: null, me: null, session: null, history: [] };
 
   if (tg) {

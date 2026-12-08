@@ -307,6 +307,24 @@ async def check_api():
         await client.close()
 
 
+def check_latex_plain():
+    from latex_plain import to_plain
+    cases = {
+        r"$\frac{p_1 V_1}{T_1} = \frac{m}{M}R$": "(p₁ V₁)/T₁ = m/M·R",
+        r"$v_0 = 10$ м/с": "v₀ = 10 м/с",
+        r"$E = mc^2$": "E = mc²",
+        r"$10^{-6}$ Кл": "10⁻⁶ Кл",
+        r"$\Delta U = \frac{3}{2}\nu R \Delta T$": "ΔU = 3/2·νR ΔT",
+        r"$\sqrt{2gh}$": "√(2gh)",
+        r"$F_{\text{тр}} = \mu N$": "Fтр = μN",
+        "без формул, цена 5 $": "без формул, цена 5 $",
+    }
+    for src, want in cases.items():
+        if to_plain(src) != want:
+            fail(f"LaTeX → текст: «{src}» → «{to_plain(src)}», ожидалось «{want}»")
+
+
+check_latex_plain()
 check_signature()
 check_exam_parse()
 asyncio.run(check_api())
