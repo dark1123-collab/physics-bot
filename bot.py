@@ -1490,6 +1490,9 @@ async def video_word(message: Message) -> None:
     if normalize_word(message.text) == "зайка":      # пасхалка
         await message.answer("Зайка, я тебя люблю ❤️")
         return
+    if normalize_word(message.text) in ("любишь", "любишьменя", "тылюбишь", "тылюбишьменя", "тыменялюбишь"):  # пасхалка
+        await message.answer("Дааа, зааай, люблю ❤️")
+        return
     code = match_video_word(message.text)
     if code:
         await start_video_session(message, code, "word")
