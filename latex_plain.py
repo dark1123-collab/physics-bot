@@ -44,7 +44,7 @@ def _group(s: str, i: int) -> tuple[str, int]:
 
 def _paren(x: str) -> str:
     x = x.strip()
-    return x if re.fullmatch(r"[\w.,′·]+", x) else f"({x})"
+    return x if re.fullmatch(r"[\w.,′·]+|\d{1,3}(?: \d{3})+(?:,\d+)?", x) else f"({x})"
 
 
 def _script(x: str, table: dict, mark: str) -> str:
@@ -61,14 +61,14 @@ def _convert(s: str) -> str:
             m = re.match(r"\\([A-Za-z]+|.)", s[i:])
             name = m.group(1)
             i += len(m.group(0))
-            if name.isalpha() and i < len(s) and s[i] == " ":
-                i += 1  # пробел после команды в LaTeX ничего не значит
+            if name.isalpha() and _SYMBOLS.get(name, "a").isalpha() and re.match(r" \w", s[i:i + 2]):
+                i += 1  # \nu RT → νRT; перед знаками (\rho = …) пробел оставляем
             if name in ("frac", "dfrac", "tfrac"):
                 a, i = _group(s, i)
                 b, i = _group(s, i)
                 out.append(f"{_paren(_convert(a))}/{_paren(_convert(b))}")
                 gap = re.match(r"\s*", s[i:]).group(0)
-                if re.match(r"[\w\\(]", s[i + len(gap):]):
+                if re.match(r"[\w(]|\\(?:[a-zA-Z]+\{|[a-zA-Z]*frac|sqrt|left|alpha|beta|gamma|delta|eta|theta|lambda|mu|nu|pi|rho|sigma|tau|phi|varphi|omega|Delta)(?![a-zA-Z])", s[i + len(gap):]):
                     out.append("·")  # \frac{m}{M}R — дробь, умноженная на R
                     i += len(gap)
             elif name == "sqrt":
@@ -90,7 +90,7 @@ def _convert(s: str) -> str:
         elif c in "{}":
             i += 1
         else:
-            out.append(c)
+            out.append("−" if c == "-" else c)
             i += 1
     return re.sub(r" {2,}", " ", "".join(out))
 

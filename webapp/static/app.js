@@ -39,7 +39,7 @@
 
   // ───── мелочи
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const rich = (s) => String(s || "").replace(/\n/g, "<br>");  // текст задач — наш HTML (<b>, <i>, <sub>)
+  const rich = (s) => String(s || "").replace(/(\$\$[^$]+\$\$)\n/g, "$1").replace(/\n/g, "<br>");  // текст задач — наш HTML (<b>, <i>, <sub>)
   const tone = (pct) => (pct == null ? "" : pct >= 75 ? "g" : pct >= 50 ? "y" : "r");
   const haptic = (kind) => { try { tg && tg.HapticFeedback.notificationOccurred(kind); } catch (e) { /* нет */ } };
   function daysWord(n) {
