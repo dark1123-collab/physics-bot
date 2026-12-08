@@ -19,11 +19,15 @@ from aiohttp import web
 
 import core
 from formula_render import render_formula
+from webapp import answers as ans
+from webapp import probnik
 from questions import AGGREGATE_SECTIONS, QUESTION_INDEX, TRACKS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(ROOT, "webapp", "static")
 DEV = os.environ.get("WEBAPP_DEV") == "1"
+# Тестировщики: могут включать себе Premium переключателем в приложении (пока нет оплаты).
+TESTERS = {881618387} | {int(x) for x in os.environ.get("WEBAPP_TESTERS", "").split(",") if x.strip().isdigit()}
 INIT_DATA_MAX_AGE = 24 * 3600
 SESSION_SIZE = 10          # вопросов за один заход в номер
 FREE_EXAM_PER_DAY = 5      # бесплатно задач в день «как на экзамене» (с вписанным ответом)
@@ -78,7 +82,8 @@ def plain(text: str) -> str:
 
 
 def is_premium(user_id: int) -> bool:
-    return False  # подписка появится вместе с оплатой звёздами
+    # Подписка появится вместе с оплатой звёздами; пока Premium — только переключатель тестировщика.
+    return user_id in TESTERS and core.get_flag(user_id, "premium_override") == 1
 
 
 def exam_left(user_id: int) -> int | None:
@@ -86,31 +91,6 @@ def exam_left(user_id: int) -> int | None:
     if is_premium(user_id):
         return None
     return max(0, FREE_EXAM_PER_DAY - len(core.exam_questions_today(user_id)))
-
-
-# ───────────── ответ «как на экзамене»: число из правильного варианта
-
-_NUM = re.compile(r"\s*([-−]?\d+(?:[.,]\d+)?)\s*(\D.*)?")
-
-
-def parse_number(text: str) -> float | None:
-    try:
-        return float(text.strip().replace("−", "-").replace(",", ".").replace(" ", ""))
-    except ValueError:
-        return None
-
-
-def exam_answer(q: dict) -> tuple[float, str] | None:
-    """(число, единицы) — если правильный вариант вида «6 кДж», «4,5», «−2 м/с»; иначе None
-    (такие задачи в режиме экзамена показываются с вариантами)."""
-    m = _NUM.fullmatch(q["options"][q["correct"]])
-    if not m:
-        return None
-    unit = (m.group(2) or "").strip()
-    if re.search(r"[0-9]", unit):  # «2·10⁻⁶ Кл», «3 и 4» — не просто число, оставляем варианты
-        return None
-    value = parse_number(m.group(1))
-    return (value, unit) if value is not None else None
 
 
 # ───────────── что отдаём клиенту
@@ -122,17 +102,19 @@ def image_url(path: str | None) -> str | None:
 
 
 def question_payload(qid: str, mode: str) -> dict:
+    """Вопрос без ответа. В режиме экзамена — поле для ответа вместо вариантов, если ответ можно вписать."""
     track_key, section_key, q = QUESTION_INDEX[qid]
     section = TRACKS[track_key]["sections"][section_key]
-    exam = exam_answer(q) if mode == "exam" else None
+    blank = ans.blank_answer(q) if mode == "exam" else None
     return {
         "id": qid,
         "origin": plain(f"{TRACKS[track_key]['title']} · {section['title']}"),
-        "text": q["text"],
+        "text": ans.question_text_for_blank(q, blank),
         "image": image_url(q.get("image")),
-        # В режиме экзамена варианты не показываем, если ответ — число.
-        "options": None if exam else q["options"],
-        "unit": exam[1] if exam else None,
+        "options": None if blank else q["options"],
+        "kind": blank["kind"] if blank else None,
+        "unit": blank["unit"] if blank else None,
+        "hint": ans.hint(blank) if blank else None,
     }
 
 
@@ -145,7 +127,7 @@ def answer_payload(q: dict, correct: bool) -> dict:
     return {
         "correct": correct,
         "correct_index": q["correct"],
-        "correct_text": q["options"][q["correct"]],
+        "correct_text": (ans.blank_answer(q) or {}).get("shown") or q["options"][q["correct"]],
         "explanation": q["explanation"],
         "source": q.get("source"),
         "solution": q.get("solution"),
@@ -208,7 +190,19 @@ async def api_me(request: web.Request) -> web.Response:
         "exam_left": exam_left(uid),
         "exam_limit": FREE_EXAM_PER_DAY,
         "weak": [{"title": t, "pct": round(100 * p)} for p, t in weak[:2] if p < 0.75],
+        "premium": is_premium(uid),
+        "tester": uid in TESTERS,
     })
+
+
+async def api_tester_premium(request: web.Request) -> web.Response:
+    """Переключатель «я Premium / я бесплатный» — только для тестировщиков."""
+    uid = current_user(request)["id"]
+    if uid not in TESTERS:
+        raise web.HTTPForbidden(text="Только для тестировщиков")
+    body = await request.json()
+    core.set_flag(uid, "premium_override", 1 if body.get("on") else 0)
+    return web.json_response({"premium": is_premium(uid)})
 
 
 async def api_tracks(request: web.Request) -> web.Response:
@@ -248,14 +242,14 @@ async def api_answer(request: web.Request) -> web.Response:
         raise web.HTTPNotFound(text="Вопрос не найден")
     track_key, section_key, q = QUESTION_INDEX[qid]
     if "typed" in body:
-        exam = exam_answer(q)
-        value = parse_number(str(body["typed"]))
-        if not exam or value is None:
-            raise web.HTTPBadRequest(text="Введите число")
+        blank = ans.blank_answer(q)
+        errs = ans.errors(blank, body["typed"]) if blank else None
+        if errs is None:
+            raise web.HTTPBadRequest(text="Ответ не распознан")
         left = exam_left(uid)
         if left == 0 and qid not in core.exam_questions_today(uid):
             return web.json_response({"limit": True, "exam_left": 0, "exam_limit": FREE_EXAM_PER_DAY}, status=402)
-        correct = abs(value - exam[0]) <= 1e-9 * max(1.0, abs(exam[0]))
+        correct = errs == 0
     else:
         choice = body.get("choice")
         if not isinstance(choice, int) or not 0 <= choice < len(q["options"]):
@@ -283,11 +277,15 @@ async def index(request: web.Request) -> web.FileResponse:
 def make_app(token: str | None = None) -> web.Application:
     app = web.Application(middlewares=[no_cache_html])
     app["token"] = bot_token() if token is None else token
+    app["auth"] = current_user
+    app["premium"] = is_premium
     app.router.add_get("/", index)
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/tracks", api_tracks)
     app.router.add_get("/api/session", api_session)
     app.router.add_post("/api/answer", api_answer)
+    app.router.add_post("/api/tester/premium", api_tester_premium)
+    probnik.add_routes(app)
     app.router.add_static("/static", STATIC)
     app.router.add_static("/images", os.path.join(ROOT, "images"))
     os.makedirs(os.path.join(ROOT, "formula_cache"), exist_ok=True)

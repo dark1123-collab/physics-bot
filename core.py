@@ -141,6 +141,52 @@ def init_db() -> None:
         )
         """
     )
+    # Флаги мини-приложения (переключатель Premium у тестировщиков и т.п.).
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS app_flags (
+            user_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            value INTEGER NOT NULL,
+            PRIMARY KEY (user_id, name)
+        )
+        """
+    )
+    # Попытки пробника (мини-приложение): вопросы, ответы, самооценка второй части, итог.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS probnik_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            exam TEXT NOT NULL,
+            variant_key TEXT,
+            title TEXT NOT NULL,
+            items TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            deadline TEXT NOT NULL,
+            answers TEXT NOT NULL DEFAULT '{}',
+            self_scores TEXT NOT NULL DEFAULT '{}',
+            finished_at TEXT,
+            primary_score INTEGER,
+            max_score INTEGER
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS probnik_user ON probnik_attempts (user_id, id)")
+    conn.commit()
+    conn.close()
+
+
+def get_flag(user_id: int, name: str) -> int | None:
+    conn = connect()
+    row = conn.execute("SELECT value FROM app_flags WHERE user_id = ? AND name = ?", (user_id, name)).fetchone()
+    conn.close()
+    return row[0] if row else None
+
+
+def set_flag(user_id: int, name: str, value: int) -> None:
+    conn = connect()
+    conn.execute("INSERT OR REPLACE INTO app_flags (user_id, name, value) VALUES (?, ?, ?)", (user_id, name, value))
     conn.commit()
     conn.close()
 

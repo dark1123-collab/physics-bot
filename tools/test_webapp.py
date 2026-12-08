@@ -24,7 +24,7 @@ from aiohttp.test_utils import TestClient, TestServer  # noqa: E402
 
 import core  # noqa: E402
 from questions import QUESTION_INDEX, TRACKS  # noqa: E402
-from webapp import server  # noqa: E402
+from webapp import answers, probnik, server  # noqa: E402
 
 TOKEN = "123456:TEST-token"
 errors = []
@@ -60,17 +60,38 @@ def check_signature():
 
 
 def check_exam_parse():
-    cases = {"6 кДж": (6.0, "кДж"), "4,5 кДж": (4.5, "кДж"), "−2 м/с": (-2.0, "м/с"), "120": (120.0, ""),
-             "2 м/с²": (2.0, "м/с²"), "Вариант 2": None, "2·10⁻⁶ Кл": None, "3 и 4": None, "F = ma": None}
+    def kind(text, body=""):
+        b = answers.blank_answer({"options": [text], "correct": 0, "text": body})
+        return b and (b["kind"], b["value"], b["unit"])
+    cases = {"6 кДж": ("number", 6.0, "кДж"), "4,5 кДж": ("number", 4.5, "кДж"), "−2 м/с": ("number", -2.0, "м/с"),
+             "120": ("number", 120.0, ""), "2 м/с²": ("number", 2.0, "м/с²"), "2·10⁻⁶ Кл": None, "F = ma": None,
+             "1 и 5": ("set", "15", ""), "(3,4 ± 0,2) В": ("pm", [3.4, 0.2], "В"), "Вариант 2": None}
     for text, want in cases.items():
-        got = server.exam_answer({"options": [text], "correct": 0})
-        if got != want:
-            fail(f"разбор «{text}»: {got}, ожидалось {want}")
+        if kind(text) != want:
+            fail(f"разбор «{text}»: {kind(text)}, ожидалось {want}")
+    if kind("Вариант 2", "Вариант 1: 1, 2\nВариант 2: 3, 1, 4") != ("set", "134", ""):
+        fail("Вариант 2 → set 134")
+    if kind("Вариант 1", "Вариант 1: Энергия — 2, Работа — 3") != ("seq", "23", ""):
+        fail("Вариант 1 → seq 23")
+    b = {"kind": "set", "value": "134"}
+    for typed, want in {"134": 0, "4 3 1": 0, "13": 1, "1345": 1, "135": 2, "1134": 99, "abc": None}.items():
+        if answers.errors(b, typed) != want:
+            fail(f"set 134 ← «{typed}»: {answers.errors(b, typed)}")
+    b = {"kind": "seq", "value": "21"}
+    for typed, want in {"21": 0, "23": 1, "12": 2, "2": 99}.items():
+        if answers.errors(b, typed) != want:
+            fail(f"seq 21 ← «{typed}»: {answers.errors(b, typed)}")
+    if answers.errors({"kind": "pm", "value": [3.4, 0.2]}, ["3,4", "0,2"]) != 0:
+        fail("pm 3,4 ± 0,2")
+    if (answers.points(0, 2), answers.points(1, 2), answers.points(1, 1), answers.points(2, 2)) != (2, 1, 0, 0):
+        fail("баллы за ошибки")
+    if sum(answers.EGE_MAX.values()) != 45 or answers.test_score(45) != 100 or answers.test_score(8) != 36:
+        fail("шкала ЕГЭ")
     for typed, want in {"6": 6.0, " 4,5 ": 4.5, "−2": -2.0, "abc": None, "": None}.items():
-        if server.parse_number(typed) != want:
-            fail(f"ввод «{typed}» → {server.parse_number(typed)}")
-    n = sum(1 for _, _, q in QUESTION_INDEX.values() if server.exam_answer(q))
-    print(f"задач с числовым ответом (режим экзамена без вариантов): {n} из {len(QUESTION_INDEX)}")
+        if answers.parse_number(typed) != want:
+            fail(f"ввод «{typed}» → {answers.parse_number(typed)}")
+    n = sum(1 for _, _, q in QUESTION_INDEX.values() if answers.blank_answer(q))
+    print(f"задач, где ответ вписывается как в бланке: {n} из {len(QUESTION_INDEX)}")
 
 
 async def check_api():
@@ -138,14 +159,15 @@ async def check_api():
             fail("в №23 нет задач с вписываемым ответом")
         else:
             q = typed[0]
-            value, unit = server.exam_answer(QUESTION_INDEX[q["id"]][2])
-            if q["unit"] != unit:
-                fail(f"единицы: {q['unit']} ≠ {unit}")
-            good = f"{value:g}".replace(".", ",")
+            blank = answers.blank_answer(QUESTION_INDEX[q["id"]][2])
+            if q["unit"] != blank["unit"] or q["kind"] != blank["kind"]:
+                fail(f"бланк: {q['kind']} {q['unit']} ≠ {blank}")
+            value = blank["value"] if blank["kind"] == "number" else 1
+            good = f"{value:g}".replace(".", ",") if blank["kind"] == "number" else blank["shown"]
             res = await (await client.post("/api/answer", json={"id": q["id"], "typed": good}, headers=h)).json()
             if not res["correct"]:
                 fail(f"вписанный верный ответ «{good}» не засчитан")
-            res = await (await client.post("/api/answer", json={"id": q["id"], "typed": str(value + 1)}, headers=h)).json()
+            res = await (await client.post("/api/answer", json={"id": q["id"], "typed": str(value + 1) if blank["kind"] == "number" else "99999"}, headers=h)).json()
             if res["correct"]:
                 fail("вписанный неверный ответ засчитан")
             r = await client.post("/api/answer", json={"id": q["id"], "typed": "abc"}, headers=h)
@@ -154,7 +176,7 @@ async def check_api():
 
         # лимит «как на экзамене»: FREE_EXAM_PER_DAY разных задач в день, дальше 402
         h2 = {"X-Init-Data": init_data(77)}
-        numeric = [qid for qid, (_, _, q) in QUESTION_INDEX.items() if server.exam_answer(q)][:server.FREE_EXAM_PER_DAY + 1]
+        numeric = [qid for qid, (_, _, q) in QUESTION_INDEX.items() if (answers.blank_answer(q) or {}).get("kind") == "number"][:server.FREE_EXAM_PER_DAY + 1]
         for k, qid in enumerate(numeric[:-1]):
             r = await client.post("/api/answer", json={"id": qid, "typed": "0"}, headers=h2)
             body = await r.json()
@@ -180,6 +202,80 @@ async def check_api():
                         fail(f"значок в названии: {s[key]}")
         if server.plain("🎓 ЕГЭ · №5 Механика") != "ЕГЭ · №5 Механика":
             fail(f"plain: {server.plain('🎓 ЕГЭ · №5 Механика')}")
+
+        # пробник: без Premium закрыт; тестировщик включает Premium переключателем
+        if (await (await client.get("/api/probnik", headers=h)).json())["premium"]:
+            fail("пробник открыт без Premium")
+        if (await client.post("/api/probnik/start", json={"numbers": [1]}, headers=h)).status != 402:
+            fail("старт пробника без Premium не 402")
+        if (await client.post("/api/tester/premium", json={"on": True}, headers=h)).status != 403:
+            fail("не-тестировщик включил себе Premium")
+        tester = next(iter(server.TESTERS))
+        ht = {"X-Init-Data": init_data(tester)}
+        if not (await (await client.post("/api/tester/premium", json={"on": True}, headers=ht)).json())["premium"]:
+            fail("тестировщик не включил Premium")
+        home = await (await client.get("/api/probnik", headers=ht)).json()
+        if [x["n"] for x in home["numbers"]] != list(range(1, 27)):
+            fail(f"номера пробника: {[x['n'] for x in home['numbers']]}")
+        me_t = await (await client.get("/api/me", headers=ht)).json()
+        if me_t["exam_left"] is not None or not me_t["tester"]:
+            fail(f"Premium-тестировщик: {me_t}")
+
+        # полный вариант: все верные ответы первой части + самооценка второй = 45 → 100
+        att = await (await client.post("/api/probnik/start", json={"numbers": list(range(1, 27))}, headers=ht)).json()
+        if (await client.post("/api/probnik/start", json={"numbers": [1]}, headers=ht)).status != 409:
+            fail("второй пробник при незавершённом не 409")
+        a = await (await client.get(f"/api/probnik/{att['id']}", headers=ht)).json()
+        if len(a["items"]) != 26 or any(it["part2"] != (it["n"] >= 21) for it in a["items"]):
+            fail("состав полного варианта")
+        conn = core.connect()
+        stored = json.loads(conn.execute("SELECT items FROM probnik_attempts WHERE id = ?", (att["id"],)).fetchone()[0])
+        conn.close()
+        for it in a["items"]:
+            if it["part2"]:
+                continue
+            q = QUESTION_INDEX[stored[it["i"]]["qid"]][2]
+            blank = answers.blank_answer(q)
+            if it["options"]:
+                value = {"choice": q["correct"]}
+            elif blank["kind"] == "pm":
+                value = [str(blank["value"][0]).replace(".", ","), str(blank["value"][1]).replace(".", ",")]
+            elif blank["kind"] == "number":
+                value = f"{blank['value']:g}".replace(".", ",")
+            else:
+                value = blank["shown"]
+            r = await client.post(f"/api/probnik/{att['id']}/answer", json={"i": it["i"], "value": value}, headers=ht)
+            if r.status != 200:
+                fail(f"сохранение ответа №{it['n']}: {r.status}")
+        res = await (await client.post(f"/api/probnik/{att['id']}/finish", json={}, headers=ht)).json()
+        r1 = res["results"]
+        if r1["primary"] != 28 or r1["max"] != 45 or r1["self_pending"] != 6:
+            fail(f"первая часть: {r1['primary']}/{r1['max']}, не оценено {r1['self_pending']}")
+        for row in r1["rows"]:
+            if row["part2"]:
+                res = await (await client.post(f"/api/probnik/{att['id']}/self", json={"i": row["i"], "points": row["max"]}, headers=ht)).json()
+        if (res["results"]["primary"], res["results"]["test"]) != (45, 100):
+            fail(f"после самооценки: {res['results']['primary']} → {res['results']['test']}")
+        if (await client.post(f"/api/probnik/{att['id']}/answer", json={"i": 0, "value": "1"}, headers=ht)).status != 409:
+            fail("ответ в завершённый пробник принят")
+        if (await client.post(f"/api/probnik/{att['id']}/self", json={"i": 25, "points": 9}, headers=ht)).status != 400:
+            fail("балл 9 за №26 принят")
+        if (await client.get(f"/api/probnik/{att['id']}", headers=h)).status not in (402, 404):
+            fail("чужая попытка открылась")
+
+        # свой вариант: время по баллам, истёкший таймер завершает попытку
+        att2 = await (await client.post("/api/probnik/start", json={"numbers": [5, 22]}, headers=ht)).json()
+        conn = core.connect()
+        conn.execute("UPDATE probnik_attempts SET deadline = '2000-01-01T00:00:00' WHERE id = ?", (att2["id"],))
+        conn.commit()
+        conn.close()
+        if (await client.post(f"/api/probnik/{att2['id']}/answer", json={"i": 0, "value": "12"}, headers=ht)).status != 409:
+            fail("ответ после конца времени принят")
+        home = await (await client.get("/api/probnik", headers=ht)).json()
+        if home["active"] or home["history"][0]["id"] != att2["id"] or home["history"][1]["test"] != 100:
+            fail(f"история пробников: {home['history']}, активный {home['active']}")
+        if probnik.minutes_for(list(range(1, 27))) != 235 or probnik.minutes_for([5, 22]) != 21:
+            fail(f"время: {probnik.minutes_for(list(range(1, 27)))}, {probnik.minutes_for([5, 22])}")
 
         # ошибки запроса
         for url in ("/api/session?track=ege&section=nope", "/api/session?track=nope&section=task01"):

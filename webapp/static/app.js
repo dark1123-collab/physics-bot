@@ -38,6 +38,31 @@
     return "дней";
   }
 
+  // Поле(я) ответа «как в бланке»: число, цифры утверждений или значение ± погрешность.
+  function blankFields(q, val) {
+    const v = val == null ? "" : val;
+    if (q.kind === "pm") {
+      const [a, b] = Array.isArray(v) ? v : ["", ""];
+      return `<div class="answer-row pm">
+          <input id="ans" inputmode="decimal" autocomplete="off" placeholder="значение" value="${esc(a)}" aria-label="Значение">
+          <span class="pm-sign">±</span>
+          <input id="ans2" inputmode="decimal" autocomplete="off" placeholder="погрешность" value="${esc(b)}" aria-label="Погрешность">
+        </div>`;
+    }
+    const ph = q.kind === "number" ? "например, 2,5" : q.kind === "seq" ? "например, 21" : "например, 134";
+    const mode = q.kind === "number" ? "decimal" : "numeric";
+    return `<div class="answer-row"><input id="ans" inputmode="${mode}" autocomplete="off" placeholder="${ph}" value="${esc(v)}" aria-label="Ответ"></div>`;
+  }
+  function readBlank(q) {
+    const a = document.getElementById("ans").value.trim();
+    if (q.kind === "pm") {
+      const b = document.getElementById("ans2").value.trim();
+      return a || b ? [a, b] : null;
+    }
+    return a || null;
+  }
+  const unitLabel = (q) => "Ответ" + (q.unit ? " (в " + esc(q.unit) + ")" : "");
+
   function setTitle(t, canBack) {
     $title.textContent = t;
     $back.hidden = !canBack;
@@ -52,6 +77,7 @@
 
   // ───── Главная
   async function showHome() {
+    stopTimer(); state.prob = null;
     setTab("home"); setTitle("Физика", false); state.session = null;
     try { state.me = await api("/api/me"); } catch (e) { return fail(e); }
     const me = state.me;
@@ -95,6 +121,7 @@
 
   // ───── Задания
   async function showSections() {
+    stopTimer(); state.prob = null;
     setTab("sections"); setTitle("Задания", false); state.session = null;
     if (!state.tracks) {
       render('<div class="loading">Загрузка…</div>');
@@ -165,12 +192,10 @@
       : q.options
       ? `<div class="opts ${longOpts ? "one" : ""}">${q.options.map((o, k) => `<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}</div>`
       : `<div class="card">
-           <label for="ans" class="muted" style="font-weight:700">Ответ${q.unit ? " (в " + esc(q.unit) + ")" : ""}</label>
-           <div class="answer-row">
-             <input id="ans" inputmode="decimal" autocomplete="off" placeholder="например, 2,5">
-             <button class="btn violet" id="check">Проверить</button>
-           </div>
-           <div class="muted" style="font-size:13px">Десятичную часть — через запятую, единицы писать не нужно</div>
+           <label for="ans" class="muted" style="font-weight:700">${unitLabel(q)}</label>
+           ${blankFields(q)}
+           <button class="btn violet" id="check">Проверить</button>
+           <div class="muted" style="font-size:13px">${esc(q.hint || "")}</div>
          </div>`;
     render(`
       <div class="progress"><div class="bar"><i style="width:${(100 * s.i) / n}%"></i></div><span>${s.i + 1} из ${n}</span></div>
@@ -187,10 +212,9 @@
     } else if (q.options) {
       $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = () => answer(q, { choice: +b.dataset.k })));
     } else {
-      const $in = document.getElementById("ans");
-      const go = () => { if ($in.value.trim()) answer(q, { typed: $in.value }); };
+      const go = () => { const v = readBlank(q); if (v) answer(q, { typed: v }); };
       document.getElementById("check").onclick = go;
-      $in.onkeydown = (e) => { if (e.key === "Enter") go(); };
+      $screen.querySelectorAll(".answer-row input").forEach((i) => (i.onkeydown = (e) => { if (e.key === "Enter") go(); }));
     }
   }
 
@@ -216,9 +240,10 @@
         else if (k === body.choice) b.classList.add("bad");
       });
     } else {
-      const $in = document.getElementById("ans");
-      $in.classList.add(res.correct ? "ok" : "bad");
-      $in.readOnly = true;
+      $screen.querySelectorAll(".answer-row input").forEach(($in) => {
+        $in.classList.add(res.correct ? "ok" : "bad");
+        $in.readOnly = true;
+      });
     }
     const head = res.correct ? "<b>Верно!</b>" : `<b>Неверно.</b> Правильный ответ: <b>${esc(res.correct_text)}</b>`;
     const hasSol = res.solution || res.solution_images.length;
@@ -263,6 +288,7 @@
 
   // ───── Premium (пока витрина, оплата — следующим шагом)
   function showPremium() {
+    stopTimer(); state.prob = null;
     setTab("premium"); setTitle("Premium", false); state.session = null;
     const rows = [
       ["Квиз с 4 вариантами", "да", "да"],
@@ -270,7 +296,8 @@
       ["Полные решения", "да", "да"],
       ["Режим «как на экзамене»", "5 в день", "без лимита"],
       ["Работа над ошибками", "последние 10", "все + повтор"],
-      ["Вариант на время с баллами", "—", "да"],
+      ["Пробник: варианты ФИПИ на время", "—", "да"],
+      ["Свой вариант из любых номеров", "—", "да"],
       ["Статистика и прогноз балла", "кратко", "подробно"],
     ];
     render(`
@@ -284,19 +311,303 @@
       </div>
       <button class="btn violet" disabled>149 звёзд в месяц — скоро</button>
       <button class="btn ghost" disabled>590 звёзд до экзамена — скоро</button>
-      <div class="muted" style="text-align:center;font-size:13px">Оплата звёздами Telegram появится в следующей версии</div>`);
+      <div class="muted" style="text-align:center;font-size:13px">Оплата звёздами Telegram появится в следующей версии</div>
+      <div id="tester"></div>`);
+    showTesterSwitch();
+  }
+
+  // Тестировщикам — переключатель «я Premium / я бесплатный» (пока нет оплаты).
+  async function showTesterSwitch() {
+    if (!state.me) { try { state.me = await api("/api/me"); } catch (e) { return; } }
+    const box = document.getElementById("tester");
+    if (!box || !state.me.tester) return;
+    const on = state.me.premium;
+    box.outerHTML = `<div class="card">
+        <div class="h2">Для тестирования</div>
+        <div class="muted">Сейчас ты видишь приложение как ${on ? "Premium" : "бесплатный"} пользователь.</div>
+        <button class="btn ${on ? "ghost" : "violet"}" id="tgl">${on ? "Выключить Premium" : "Включить Premium"}</button>
+      </div>`;
+    document.getElementById("tgl").onclick = async () => {
+      try { const r = await api("/api/tester/premium", { on: !on }); state.me.premium = r.premium; } catch (e) { return alert(e.message); }
+      state.me = null;
+      showPremium();
+    };
+  }
+
+  // ───── Пробник
+  const CLOCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>';
+  let timerId = null;
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  function hms(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0");
+  }
+
+  async function showProbnik() {
+    stopTimer();
+    setTab("probnik"); setTitle("Пробник", false); state.session = null; state.prob = null;
+    render('<div class="loading">Загрузка…</div>');
+    let d;
+    try { d = await api("/api/probnik"); } catch (e) { return fail(e); }
+    if (!d.premium) {
+      render(`
+        <div class="hero violet">
+          <div class="big">Пробник ЕГЭ</div>
+          <div class="sub">Полный вариант на время, как на экзамене: таймер 3 ч 55 мин, бланк ответов, первичные и тестовые баллы, вторая часть — по критериям ФИПИ</div>
+        </div>
+        <div class="card">
+          <div class="muted">Варианты ФИПИ и свой вариант из любых номеров — в Premium.</div>
+          <button class="btn violet" id="toprem">Подробнее о Premium</button>
+        </div>`);
+      document.getElementById("toprem").onclick = showPremium;
+      return;
+    }
+    state.probHome = d;
+    const sel = state.probSel || (state.probSel = new Set(d.numbers.map((x) => x.n)));
+    const maxOf = Object.fromEntries(d.numbers.map((x) => [x.n, x.max]));
+    const pts = [...sel].reduce((a, n) => a + (maxOf[n] || 0), 0);
+    const mins = sel.size ? Math.max(10, Math.round((235 * pts) / 45)) : 0;
+    const active = d.active ? `
+      <button class="menu-btn" id="cont" style="border:2px solid var(--violet)">
+        <span class="ico" style="background:var(--violet-soft);color:#7c3aed">${CLOCK}</span>
+        <span><span class="t">Продолжить: ${esc(d.active.title)}</span><span class="s" style="display:block">Таймер идёт — осталось ${hms((Date.parse(d.active.deadline) - Date.now()) / 1000)}</span></span>
+      </button>` : "";
+    const variants = d.variants.length
+      ? d.variants.map((v) => `<button class="row-btn" data-var="${esc(v.key)}"><span>${esc(v.title)}<span class="muted" style="display:block;font-weight:600;font-size:13px">${esc(v.source)} · ${v.minutes} мин</span></span><span class="pill ${v.best == null ? "" : "g"}">${v.best == null ? "не решал" : "лучший " + v.best}</span></button>`).join("")
+      : '<div class="muted">Варианты ФИПИ скоро появятся здесь. А пока — собери свой вариант ниже.</div>';
+    const history = d.history.length ? `
+      <div class="group-title">Последние результаты</div>
+      ${d.history.map((h) => `<button class="row-btn" data-att="${h.id}"><span>${esc(h.title)}<span class="muted" style="display:block;font-weight:600;font-size:13px">${esc(h.date)}</span></span><span class="pill">${h.primary} из ${h.max}${h.test != null ? " · " + h.test + " б." : ""}</span></button>`).join("")}` : "";
+    render(`
+      ${active}
+      <div class="group-title">Варианты ФИПИ</div>
+      ${variants}
+      <div class="group-title">Собрать свой вариант</div>
+      <div class="card">
+        <div class="muted">Отметь номера — из каждого возьмём случайную задачу. Время — пропорционально баллам, полный вариант — 3 ч 55 мин.</div>
+        <div class="btns">
+          <button class="btn ghost" data-q="all">Все</button><button class="btn ghost" data-q="p1">Часть 1</button><button class="btn ghost" data-q="p2">Часть 2</button>
+        </div>
+        <div class="grid">${d.numbers.map((x) => `<button class="num ${sel.has(x.n) ? "pick" : ""}" data-n="${x.n}" aria-pressed="${sel.has(x.n)}"><b>${x.n}</b><span>${x.max} б.</span></button>`).join("")}</div>
+        <div class="muted">Выбрано: ${sel.size} · ${pts} перв. б. · ${mins} мин</div>
+        <button class="btn violet" id="go" ${sel.size ? "" : "disabled"}>Начать</button>
+      </div>
+      ${history}`);
+    if (d.active) document.getElementById("cont").onclick = () => openAttempt(d.active.id);
+    $screen.querySelectorAll("[data-var]").forEach((b) => (b.onclick = () => startProbnik({ variant: b.dataset.var })));
+    $screen.querySelectorAll("[data-att]").forEach((b) => (b.onclick = () => openAttempt(+b.dataset.att)));
+    $screen.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => { const n = +b.dataset.n; sel.has(n) ? sel.delete(n) : sel.add(n); showProbnik(); }));
+    $screen.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
+      sel.clear();
+      d.numbers.forEach((x) => { if (b.dataset.q === "all" || (b.dataset.q === "p2") === x.part2) sel.add(x.n); });
+      showProbnik();
+    }));
+    document.getElementById("go").onclick = () => startProbnik({ numbers: [...sel] });
+  }
+
+  async function startProbnik(body) {
+    const title = body.variant ? "вариант" : `свой вариант (${body.numbers.length} зад.)`;
+    if (!confirm(`Начать ${title}? Таймер пойдёт сразу.`)) return;
+    try {
+      const r = await api("/api/probnik/start", body);
+      openAttempt(r.id);
+    } catch (e) {
+      if (e.status === 409) { alert("Сначала заверши текущий пробник."); return showProbnik(); }
+      alert(e.message || e);
+    }
+  }
+
+  async function openAttempt(id) {
+    stopTimer();
+    render('<div class="loading">Загрузка…</div>');
+    let a;
+    try { a = await api(`/api/probnik/${id}`); } catch (e) { return fail(e); }
+    state.prob = { a, i: 0, offset: Date.parse(a.now) - Date.now() };
+    a.finished ? showProbResults() : showProbTask();
+  }
+
+  function probLeft() {
+    const p = state.prob;
+    return (Date.parse(p.a.deadline) - (Date.now() + p.offset)) / 1000;
+  }
+
+  async function saveProbAnswer() {
+    const p = state.prob;
+    if (!p || p.a.finished) return;
+    const it = p.a.items[p.i];
+    if (it.part2 || it.options) return;  // варианты сохраняются по нажатию
+    const v = readBlank(it);
+    const key = String(p.i);
+    if (JSON.stringify(v) === JSON.stringify(p.a.answers[key] ?? null)) return;
+    if (v == null) delete p.a.answers[key]; else p.a.answers[key] = v;
+    try { await api(`/api/probnik/${p.a.id}/answer`, { i: p.i, value: v }); } catch (e) { if (e.status === 409) return finishProbnik(true); }
+  }
+
+  function showProbTask() {
+    const p = state.prob;
+    const a = p.a;
+    const it = a.items[p.i];
+    const saved = a.answers[String(p.i)];
+    setTitle(a.title, true); setTab("probnik");
+    const nav = a.items.map((x, k) => {
+      const done = x.part2 ? "" : a.answers[String(k)] != null ? "done" : "";
+      return `<button class="chip ${done} ${k === p.i ? "cur" : ""}" data-go="${k}">${x.n}</button>`;
+    }).join("");
+    let field;
+    if (it.part2) {
+      field = `<div class="card"><div class="muted">Развёрнутое решение пиши на листке, как на экзамене. После завершения откроешь эталонное решение с критериями и поставишь себе баллы (максимум ${it.max}).</div></div>`;
+    } else if (it.options) {
+      const ch = saved && saved.choice;
+      field = `<div class="opts one">${it.options.map((o, k) => `<button class="opt ${ch === k ? "sel" : ""}" data-k="${k}">${esc(o)}</button>`).join("")}</div>`;
+    } else {
+      field = `<div class="card"><label for="ans" class="muted" style="font-weight:700">${unitLabel(it)}</label>${blankFields(it, saved)}<div class="muted" style="font-size:13px">${esc(it.hint || "")}</div></div>`;
+    }
+    const last = p.i + 1 >= a.items.length;
+    render(`
+      <div class="timer" id="timer">${CLOCK}<span id="tleft">${hms(probLeft())}</span></div>
+      <div class="chips">${nav}</div>
+      <div class="card">
+        <div class="q-origin">Задание ${it.n} · ${it.max} ${it.max === 1 ? "балл" : it.max < 5 ? "балла" : "баллов"}</div>
+        ${it.image ? `<img class="q-img" src="${esc(it.image)}" alt="Рисунок к задаче">` : ""}
+        <div class="q-text">${rich(it.text)}</div>
+      </div>
+      ${field}
+      <div class="btns">
+        <button class="btn ghost" id="prev" ${p.i ? "" : "disabled"}>Назад</button>
+        <button class="btn" id="next">${last ? "К бланку" : "Дальше"}</button>
+      </div>
+      <button class="btn violet" id="fin">Завершить пробник</button>`);
+    const go = async (k) => { await saveProbAnswer(); p.i = k; showProbTask(); };
+    $screen.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(+b.dataset.go)));
+    document.getElementById("prev").onclick = () => go(p.i - 1);
+    document.getElementById("next").onclick = () => (last ? saveProbAnswer().then(showProbSheet) : go(p.i + 1));
+    document.getElementById("fin").onclick = () => finishProbnik(false);
+    $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = async () => {
+      const k = +b.dataset.k;
+      a.answers[String(p.i)] = { choice: k };
+      $screen.querySelectorAll(".opt").forEach((o) => o.classList.toggle("sel", +o.dataset.k === k));
+      try { await api(`/api/probnik/${a.id}/answer`, { i: p.i, value: { choice: k } }); } catch (e) { if (e.status === 409) finishProbnik(true); }
+    }));
+    $screen.querySelectorAll(".answer-row input").forEach((i) => (i.onchange = saveProbAnswer));
+    startTimer();
+  }
+
+  // Бланк: все ответы первой части одним списком перед сдачей.
+  function showProbSheet() {
+    const p = state.prob;
+    const a = p.a;
+    setTitle("Бланк ответов", true);
+    render(`
+      <div class="timer" id="timer">${CLOCK}<span id="tleft">${hms(probLeft())}</span></div>
+      <div class="card" style="padding:6px 14px">
+        ${a.items.map((it, k) => {
+          const v = a.answers[String(k)];
+          const shown = it.part2 ? "на листке" : v == null ? "—" : v.choice != null ? it.options[v.choice] : Array.isArray(v) ? v[0] + " ± " + v[1] : v;
+          return `<button class="sheet-row" data-go="${k}"><span>№${it.n}</span><span class="${v == null && !it.part2 ? "muted" : ""}">${esc(shown)}</span></button>`;
+        }).join("")}
+      </div>
+      <button class="btn violet" id="fin">Завершить пробник</button>`);
+    $screen.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { p.i = +b.dataset.go; showProbTask(); }));
+    document.getElementById("fin").onclick = () => finishProbnik(false);
+    startTimer();
+  }
+
+  function startTimer() {
+    stopTimer();
+    const tick = () => {
+      const el = document.getElementById("tleft");
+      if (!el || !state.prob) return stopTimer();
+      const left = probLeft();
+      el.textContent = hms(left);
+      document.getElementById("timer").classList.toggle("low", left < 600);
+      if (left <= 0) finishProbnik(true);
+    };
+    tick();
+    timerId = setInterval(tick, 1000);
+  }
+
+  async function finishProbnik(timeUp) {
+    const p = state.prob;
+    if (!p || p.finishing) return;
+    if (!timeUp) {
+      const empty = p.a.items.filter((it, k) => !it.part2 && p.a.answers[String(k)] == null).length;
+      if (!confirm(empty ? `Без ответа: ${empty}. Всё равно завершить?` : "Завершить пробник и посмотреть результат?")) return;
+    }
+    p.finishing = true;
+    stopTimer();
+    try { await saveProbAnswer(); } catch (e) { /* время вышло — сервер уже не примет */ }
+    try { p.a = await api(`/api/probnik/${p.a.id}/finish`, {}); } catch (e) { p.finishing = false; return alert(e.message || e); }
+    if (timeUp) alert("Время вышло — пробник завершён.");
+    showProbResults();
+  }
+
+  function showProbResults() {
+    stopTimer();
+    const p = state.prob;
+    const r = p.a.results;
+    setTitle("Результат", true); setTab("probnik");
+    const cls = (row) => (row.points == null ? "" : row.points === row.max ? "g" : row.points > 0 ? "y" : "r");
+    const part1 = r.rows.filter((x) => !x.part2);
+    const part2 = r.rows.filter((x) => x.part2);
+    render(`
+      <div class="card result">
+        <div class="big">${r.primary} из ${r.max}</div>
+        <div class="muted" style="text-align:center">${r.test != null
+          ? `первичных баллов → <b>${r.test}</b> тестовых (порог ${r.pass})`
+          : "первичных баллов (тестовые — только для полного варианта)"}</div>
+        ${r.self_pending ? `<div class="muted" style="text-align:center">Оцени вторую часть ниже — ещё ${r.self_pending} зад.</div>` : ""}
+      </div>
+      ${part1.length ? `<div class="group-title">Часть 1</div>
+      <div class="card" style="padding:6px 14px">${part1.map((x) => `
+        <button class="sheet-row" data-open="${x.i}"><span>№${x.n}</span><span class="res">${esc(x.your)}${x.points === x.max ? "" : ` → <b>${esc(x.correct)}</b>`}</span><span class="pill ${cls(x)}">${x.points}/${x.max}</span></button>
+        <div class="sol" id="s${x.i}" hidden></div>`).join("")}</div>` : ""}
+      ${part2.length ? `<div class="group-title">Часть 2 — оцени себя по критериям</div>
+      ${part2.map((x) => `<div class="card">
+        <div class="row-head"><b>Задание ${x.n}</b><span class="pill ${cls(x)}">${x.points == null ? "не оценено" : x.points + "/" + x.max}</span></div>
+        <button class="btn ghost" data-open="${x.i}">Решение и критерии</button>
+        <div class="sol" id="s${x.i}" hidden></div>
+        <div class="score">${Array.from({ length: x.max + 1 }, (_, k) => `<button class="sc ${x.points === k ? "on" : ""}" data-self="${x.i}" data-p="${k}">${k}</button>`).join("")}</div>
+      </div>`).join("")}` : ""}
+      <button class="btn" id="back2">К пробникам</button>`);
+    $screen.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => {
+      const x = r.rows.find((y) => y.i === +b.dataset.open);
+      const box = document.getElementById("s" + x.i);
+      if (!box.hidden) { box.hidden = true; return; }
+      box.innerHTML = `<div class="solution">
+          ${x.part2 ? "" : `<div><b>Ответ:</b> ${esc(x.correct)}</div>`}
+          <div>${rich(x.solution || x.explanation)}</div>
+          ${x.solution_images.map((u) => `<img src="${esc(u)}" alt="Решение">`).join("")}
+          ${x.criteria ? `<div class="crit">${x.criteria.map((c) => `<div>${esc(c)}</div>`).join("")}</div>` : ""}
+        </div>`;
+      box.hidden = false;
+    }));
+    $screen.querySelectorAll("[data-self]").forEach((b) => (b.onclick = async () => {
+      try { p.a = await api(`/api/probnik/${p.a.id}/self`, { i: +b.dataset.self, points: +b.dataset.p }); } catch (e) { return alert(e.message || e); }
+      const y = $screen.scrollTop;
+      showProbResults();
+      $screen.scrollTop = y;
+    }));
+    document.getElementById("back2").onclick = showProbnik;
   }
 
   // ───── навигация
   function goBack() {
+    if (state.prob) {
+      if (!state.prob.a.finished) saveProbAnswer();
+      return showProbnik();
+    }
     if (state.session) return showSections();
     showHome();
   }
   $back.onclick = goBack;
   if (tg && tg.BackButton) tg.BackButton.onClick(goBack);
   document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
+    if (state.prob && !state.prob.a.finished) saveProbAnswer();
+    stopTimer(); state.prob = null;
     if (b.dataset.tab === "home") showHome();
     else if (b.dataset.tab === "sections") showSections();
+    else if (b.dataset.tab === "probnik") showProbnik();
     else showPremium();
   }));
 
@@ -310,6 +621,11 @@
     startSession(m[3]);
   } else if (start === "sections") {
     showSections();
+  } else if (start === "probnik") {
+    showProbnik();
+  } else if (/^probnik_\d+$/.test(start)) {
+    setTab("probnik");
+    openAttempt(+start.slice(8));
   } else if (start === "premium") {
     showPremium();
   } else {
