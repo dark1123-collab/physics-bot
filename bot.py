@@ -20,9 +20,11 @@ from aiogram.types import (
     InlineKeyboardButton,
     KeyboardButton,
     LabeledPrice,
+    MenuButtonWebApp,
     Message,
     PreCheckoutQuery,
     ReplyKeyboardMarkup,
+    WebAppInfo,
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
@@ -55,6 +57,9 @@ if not BOT_TOKEN:
 OPTION_LETTERS = ["А", "Б", "В", "Г", "Д", "Е"]
 CHANNEL_URL = "https://t.me/nicholas_physics"
 ADMIN_ID = 881618387
+# Мини-приложение (webapp/). Пока тестируется — кнопка «Открыть» и /app только у админа.
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://physics112.space/")
+WEBAPP_TESTERS = {ADMIN_ID}
 
 DONATE_BUTTON = "⭐ Поддержать бота"
 DONATE_AMOUNTS = [10, 25, 50, 100, 250, 500]  # варианты суммы в Telegram Stars
@@ -1084,6 +1089,26 @@ async def cmd_refund(message: Message) -> None:
     await message.answer("✅ Звёзды возвращены.")
 
 
+@dp.message(Command("app"))
+async def cmd_app(message: Message) -> None:
+    """Мини-приложение — пока только для тестировщиков."""
+    if message.from_user.id not in WEBAPP_TESTERS:
+        return
+    builder = InlineKeyboardBuilder()
+    builder.button(text="📱 Открыть приложение", web_app=WebAppInfo(url=WEBAPP_URL))
+    await message.answer("Тестовая версия мини-приложения 👇", reply_markup=builder.as_markup())
+
+
+async def set_tester_menu_buttons() -> None:
+    """Кнопка «Открыть» слева от поля ввода — только в чатах тестировщиков."""
+    for user_id in WEBAPP_TESTERS:
+        try:
+            await bot.set_chat_menu_button(
+                chat_id=user_id, menu_button=MenuButtonWebApp(text="Открыть", web_app=WebAppInfo(url=WEBAPP_URL)))
+        except Exception:
+            logging.exception("Не удалось поставить кнопку мини-приложения для %s", user_id)
+
+
 @dp.message(Command("admin"))
 async def cmd_admin(message: Message) -> None:
     if message.from_user.id != ADMIN_ID:
@@ -1192,6 +1217,7 @@ async def main() -> None:
         BotCommand(command="paysupport", description="Вопросы по оплате"),
         BotCommand(command="terms", description="Условия"),
     ])
+    await set_tester_menu_buttons()
     asyncio.create_task(daily_reminder_loop())
     await dp.start_polling(bot)
 

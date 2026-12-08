@@ -685,6 +685,12 @@ async def test_video_links() -> None:
             fail(f"[пасхалка] на «{text}» ответ: {[x.text for x in sent]}")
     if await send_text(bot.video_word, "зайки", user=SimpleNamespace(id=7500, full_name="x")):
         fail("[пасхалка] «зайки» тоже сработало")
+    # мини-приложение: /app только у тестировщиков
+    sent = await send_text(bot.cmd_app, "/app", user=SimpleNamespace(id=bot.ADMIN_ID, full_name="admin"))
+    if len(sent) != 1 or not any(b.web_app and b.web_app.url == bot.WEBAPP_URL for row in sent[0].markup.inline_keyboard for b in row):
+        fail(f"[приложение] /app у админа: {[x.text for x in sent]}")
+    if await send_text(bot.cmd_app, "/app", user=SimpleNamespace(id=7500, full_name="x")):
+        fail("[приложение] /app ответил не тестировщику")
     for text in ("любишь?", "Любишь", "ты меня любишь?", "Любишь меня?!"):
         sent = await send_text(bot.video_word, text, user=SimpleNamespace(id=7500, full_name="x"))
         if len(sent) != 1 or sent[0].text != "Дааа, зааай, люблю ❤️":

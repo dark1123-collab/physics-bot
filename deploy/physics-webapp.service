@@ -1,0 +1,16 @@
+# Сервер мини-приложения (webapp/server.py). Установка:
+#   cp deploy/physics-webapp.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now physics-webapp
+# BOT_TOKEN берётся так же, как у бота: из EnvironmentFile ниже или из local_config.py.
+[Unit]
+Description=Physics bot Mini App server
+After=network.target
+
+[Service]
+WorkingDirectory=/root/physics-bot
+EnvironmentFile=-/root/physics-bot/.env
+ExecStart=/root/physics-bot/venv/bin/python -m webapp.server
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
