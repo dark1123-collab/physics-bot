@@ -669,14 +669,18 @@ async def test_video_links() -> None:
             fail(f"[ролики] «{text}» → {got}, ожидалось {want}")
     if bot._edit_distance("пуля", "петля") != 2:
         fail("[ролики] расстояние «пуля»–«петля» не 2")
-    # «шарики»: все формы и одна опечатка ведут к shariki, задача — последняя в ЕГЭ №26
+    # «шарики», «полусфера»: все формы и одна опечатка ведут к своему ролику, задача — в ЕГЭ №26
     for text, want in (("шарики", "shariki"), ("Шарик", "shariki"), ("шарички", "shariki"), ("шарикы", "shariki"),
-                       ("шар", None)):
+                       ("шар", None), ("полусфера", "polusfera"), ("ПОЛУСФЕРУ", "polusfera"),
+                       ("полусферы", "polusfera"), ("полусфира", "polusfera"), ("сфера", None)):
         got = bot.match_video_word(text)
         if got != want:
             fail(f"[ролики] «{text}» → {got}, ожидалось {want}")
-    if bot.VIDEO_INDEX.get("shariki") != ("ege", "task26", len(bot.TRACKS["ege"]["sections"]["task26"]["questions"]) - 1):
-        fail(f"[ролики] shariki → {bot.VIDEO_INDEX.get('shariki')}")
+    task26 = bot.TRACKS["ege"]["sections"]["task26"]["questions"]
+    for code, start in (("shariki", "На двух тонких вертикальных нитях"), ("polusfera", "Пуля массой 10 г, летящая")):
+        where = bot.VIDEO_INDEX.get(code)
+        if not where or where[:2] != ("ege", "task26") or not task26[where[2]]["text"].startswith(start):
+            fail(f"[ролики] {code} → {where}")
 
     # пасхалка «зайка»
     for text in ("зайка", "Зайка", " ЗАЙКА! "):
