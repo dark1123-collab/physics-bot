@@ -233,6 +233,28 @@ async def check_api():
             fail("пробник открыт без Premium")
         if (await client.post("/api/probnik/start", json={"numbers": [1]}, headers=h)).status != 402:
             fail("старт пробника без Premium не 402")
+        # без Premium — один вариант ФИПИ бесплатно; свой вариант и второй вариант — 402
+        hf = {"X-Init-Data": init_data(78)}
+        home_f = await (await client.get("/api/probnik", headers=hf)).json()
+        if home_f["premium"] or home_f["free_left"] != 1 or not home_f["variants"] or home_f["numbers"]:
+            fail(f"пробник без Premium: {home_f}")
+        r = await client.post("/api/probnik/start", json={"variant": home_f["variants"][0]["key"]}, headers=hf)
+        if r.status != 200:
+            fail(f"бесплатный вариант: {r.status}")
+        free_id = (await r.json())["id"]
+        if (await client.post(f"/api/probnik/{free_id}/finish", json={}, headers=hf)).status != 200:
+            fail("бесплатный вариант не завершается")
+        if (await client.get(f"/api/probnik/{free_id}", headers=hf)).status != 200:
+            fail("свой бесплатный вариант не открывается")
+        if (await client.post(f"/api/probnik/{free_id}", headers=h)).status not in (404, 405):
+            fail("чужая попытка открылась")
+        if (await client.get(f"/api/probnik/{free_id}", headers=h)).status != 404:
+            fail("чужая попытка открылась")
+        if (await client.post("/api/probnik/start", json={"variant": home_f["variants"][0]["key"]}, headers=hf)).status != 402:
+            fail("второй бесплатный вариант не 402")
+        home_f = await (await client.get("/api/probnik", headers=hf)).json()
+        if home_f["free_left"] != 0 or len(home_f["history"]) != 1:
+            fail(f"после бесплатного варианта: {home_f}")
         if (await client.post("/api/tester/premium", json={"on": True}, headers=h)).status != 403:
             fail("не-тестировщик включил себе Premium")
         tester = next(iter(server.TESTERS))

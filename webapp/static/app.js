@@ -330,7 +330,7 @@
       ["Полные решения", "да", "да"],
       ["Режим «как на экзамене»", "да", "да"],
       ["Работа над ошибками", "да", "+ повтор по графику"],
-      ["Пробник: варианты ФИПИ на время", "—", "да"],
+      ["Пробник: варианты ФИПИ на время", "1 вариант", "все"],
       ["Свой вариант из любых номеров", "—", "да"],
       ["Статистика и прогноз балла", "кратко", "подробно"],
     ];
@@ -384,20 +384,21 @@
     render('<div class="loading">Загрузка…</div>');
     let d;
     try { d = await api("/api/probnik"); } catch (e) { return fail(e); }
-    if (!d.premium) {
-      render(`
-        <div class="hero violet">
-          <div class="big">Пробник ЕГЭ</div>
-          <div class="sub">Полный вариант на время, как на экзамене: таймер 3 ч 55 мин, бланк ответов, первичные и тестовые баллы, вторая часть — по критериям ФИПИ</div>
-        </div>
-        <div class="card">
-          <div class="muted">Варианты ФИПИ и свой вариант из любых номеров — в Premium.</div>
-          <button class="btn violet" id="toprem">Подробнее о Premium</button>
-        </div>`);
-      document.getElementById("toprem").onclick = showPremium;
-      return;
-    }
     state.probHome = d;
+    // без Premium: один вариант ФИПИ бесплатно, дальше — Premium
+    const free = !d.premium;
+    const open = !free || d.free_left > 0;
+    const intro = free ? `
+      <div class="hero violet">
+        <div class="big">Пробник ЕГЭ</div>
+        <div class="sub">Вариант ФИПИ на время, как на экзамене: таймер, бланк ответов, первичные и тестовые баллы, вторая часть — по критериям ФИПИ</div>
+      </div>
+      <div class="card">
+        <div class="muted">${d.free_left > 0
+          ? "Один вариант — бесплатно: реши его на время и узнай прогноз балла и свои слабые номера."
+          : "Бесплатный вариант решён. Ещё варианты ФИПИ, свой вариант из любых номеров и повтор слабых номеров — в Premium."}</div>
+        ${d.free_left > 0 ? "" : '<button class="btn violet" id="toprem">Подробнее о Premium</button>'}
+      </div>` : "";
     const sel = state.probSel || (state.probSel = new Set(d.numbers.map((x) => x.n)));
     const maxOf = Object.fromEntries(d.numbers.map((x) => [x.n, x.max]));
     const pts = [...sel].reduce((a, n) => a + (maxOf[n] || 0), 0);
@@ -408,15 +409,17 @@
         <span><span class="t">Продолжить: ${esc(d.active.title)}</span><span class="s" style="display:block">Таймер идёт — осталось ${hms((Date.parse(d.active.deadline) - Date.now()) / 1000)}</span></span>
       </button>` : "";
     const variants = d.variants.length
-      ? d.variants.map((v) => `<button class="row-btn" data-var="${esc(v.key)}"><span>${esc(v.title)}<span class="muted" style="display:block;font-weight:600;font-size:13px">${esc(v.source)} · ${v.minutes} мин</span></span><span class="pill ${v.best == null ? "" : "g"}">${v.best == null ? "не решал" : "лучший " + v.best}</span></button>`).join("")
+      ? d.variants.map((v) => `<button class="row-btn" data-var="${esc(v.key)}"><span>${esc(v.title)}<span class="muted" style="display:block;font-weight:600;font-size:13px">${esc(v.source)} · ${v.minutes} мин</span></span><span class="pill ${v.best == null ? "" : "g"}">${v.best != null ? "лучший " + v.best : !open ? "Premium" : free ? "бесплатно" : "не решал"}</span></button>`).join("")
       : '<div class="muted">Варианты ФИПИ скоро появятся здесь. А пока — собери свой вариант ниже.</div>';
     const history = d.history.length ? `
       <div class="group-title">Последние результаты</div>
       ${d.history.map((h) => `<button class="row-btn" data-att="${h.id}"><span>${esc(h.title)}<span class="muted" style="display:block;font-weight:600;font-size:13px">${esc(h.date)}</span></span><span class="pill">${h.primary} из ${h.max}${h.test != null ? " · " + h.test + " б." : ""}</span></button>`).join("")}` : "";
-    render(`
-      ${active}
-      <div class="group-title">Варианты ФИПИ</div>
-      ${variants}
+    const builder = free ? `
+      <div class="group-title">Собрать свой вариант</div>
+      <div class="card">
+        <div class="muted">Свой вариант из любых номеров — например, только слабые — в Premium.</div>
+        <button class="btn ghost" id="toprem2">Подробнее о Premium</button>
+      </div>` : `
       <div class="group-title">Собрать свой вариант</div>
       <div class="card">
         <div class="muted">Отметь номера — из каждого возьмём случайную задачу. Время — пропорционально баллам, полный вариант — 3 ч 55 мин.</div>
@@ -426,10 +429,17 @@
         <div class="grid">${d.numbers.map((x) => `<button class="num ${sel.has(x.n) ? "pick" : ""}" data-n="${x.n}" aria-pressed="${sel.has(x.n)}"><b>${x.n}</b><span>${x.max} б.</span></button>`).join("")}</div>
         <div class="muted">Выбрано: ${sel.size} · ${pts} перв. б. · ${mins} мин</div>
         <button class="btn violet" id="go" ${sel.size ? "" : "disabled"}>Начать</button>
-      </div>
+      </div>`;
+    render(`
+      ${intro}
+      ${active}
+      <div class="group-title">Варианты ФИПИ</div>
+      ${variants}
+      ${builder}
       ${history}`);
+    ["toprem", "toprem2"].forEach((id) => { const b = document.getElementById(id); if (b) b.onclick = showPremium; });
     if (d.active) document.getElementById("cont").onclick = () => openAttempt(d.active.id);
-    $screen.querySelectorAll("[data-var]").forEach((b) => (b.onclick = () => startProbnik({ variant: b.dataset.var })));
+    $screen.querySelectorAll("[data-var]").forEach((b) => (b.onclick = () => (open ? startProbnik({ variant: b.dataset.var }) : showPremium())));
     $screen.querySelectorAll("[data-att]").forEach((b) => (b.onclick = () => openAttempt(+b.dataset.att)));
     $screen.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => { const n = +b.dataset.n; sel.has(n) ? sel.delete(n) : sel.add(n); showProbnik(); }));
     $screen.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
@@ -437,7 +447,7 @@
       d.numbers.forEach((x) => { if (b.dataset.q === "all" || (b.dataset.q === "p2") === x.part2) sel.add(x.n); });
       showProbnik();
     }));
-    document.getElementById("go").onclick = () => startProbnik({ numbers: [...sel] });
+    if (!free) document.getElementById("go").onclick = () => startProbnik({ numbers: [...sel] });
   }
 
   async function startProbnik(body) {
@@ -448,6 +458,7 @@
       openAttempt(r.id);
     } catch (e) {
       if (e.status === 409) { alert("Сначала заверши текущий пробник."); return showProbnik(); }
+      if (e.status === 402) return showPremium();
       alert(e.message || e);
     }
   }
@@ -457,6 +468,7 @@
     render('<div class="loading">Загрузка…</div>');
     let a;
     try { a = await api(`/api/probnik/${id}`); } catch (e) { return fail(e); }
+    if (!state.me) { try { state.me = await api("/api/me"); } catch (e) { /* без него итог покажет предложение Premium */ } }
     state.prob = { a, i: 0, offset: Date.parse(a.now) - Date.now() };
     a.finished ? showProbResults() : showProbTask();
   }
@@ -584,6 +596,8 @@
     const cls = (row) => (row.points == null ? "" : row.points === row.max ? "g" : row.points > 0 ? "y" : "r");
     const part1 = r.rows.filter((x) => !x.part2);
     const part2 = r.rows.filter((x) => x.part2);
+    const weak = [...new Set(r.rows.filter((x) => x.points != null && x.points < x.max).map((x) => x.n))].sort((a, b) => a - b);
+    const prem = state.me && state.me.premium;
     render(`
       <div class="card result">
         <div class="big">${r.primary} из ${r.max}</div>
@@ -592,6 +606,11 @@
           : "первичных баллов (тестовые — только для полного варианта)"}</div>
         ${r.self_pending ? `<div class="muted" style="text-align:center">Оцени вторую часть ниже — ещё ${r.self_pending} зад.</div>` : ""}
       </div>
+      ${weak.length ? `<div class="card">
+        <div class="h2">Слабые номера</div>
+        <div class="muted">Потеряны баллы в №${weak.join(", №")}.${prem ? "" : " С Premium — свой вариант только из этих номеров, ещё варианты ФИПИ и повтор ошибок по графику."}</div>
+        <button class="btn violet" id="weak">${prem ? "Вариант из слабых номеров" : "Подробнее о Premium"}</button>
+      </div>` : ""}
       ${part1.length ? `<div class="group-title">Часть 1</div>
       <div class="card" style="padding:6px 14px">${part1.map((x) => `
         <button class="sheet-row" data-open="${x.i}"><span>№${x.n}</span><span class="res">${esc(x.your)}${x.points === x.max ? "" : ` → <b>${esc(x.correct)}</b>`}</span><span class="pill ${cls(x)}">${x.points}/${x.max}</span></button>
@@ -623,6 +642,8 @@
       $screen.scrollTop = y;
     }));
     document.getElementById("back2").onclick = showProbnik;
+    const wb = document.getElementById("weak");
+    if (wb) wb.onclick = () => (prem ? ((state.probSel = new Set(weak)), showProbnik()) : showPremium());
   }
 
   // ───── навигация

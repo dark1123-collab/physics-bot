@@ -231,21 +231,29 @@ def attempt_payload(a: dict) -> dict:
     return out
 
 
-# ───────────── API (все запросы — только Premium)
+# ───────────── API
+# Без Premium — один вариант ФИПИ бесплатно (попробовать и увидеть прогноз балла), дальше варианты и
+# «свой вариант» — Premium. Свои начатые и решённые попытки открываются всегда.
 
-def premium_user(request: web.Request) -> int:
-    uid = request.app["auth"](request)["id"]
-    if not request.app["premium"](uid):
-        raise web.HTTPPaymentRequired(text="Пробник доступен с Premium")
-    return uid
+FREE_TRIES = 1
+
+
+def free_left(user_id: int) -> int:
+    conn = core.connect()
+    used = conn.execute("SELECT COUNT(*) FROM probnik_attempts WHERE user_id = ?", (user_id,)).fetchone()[0]
+    conn.close()
+    return max(0, FREE_TRIES - used)
+
+
+def auth_user(request: web.Request) -> int:
+    return request.app["auth"](request)["id"]
 
 
 async def api_home(request: web.Request) -> web.Response:
     uid = request.app["auth"](request)["id"]
     premium = request.app["premium"](uid)
-    out = {"premium": premium, "variants": [], "numbers": [], "active": None, "history": []}
-    if not premium:
-        return web.json_response(out)
+    out = {"premium": premium, "free_left": None if premium else free_left(uid),
+           "variants": [], "numbers": [], "active": None, "history": []}
     a = active_attempt(uid)
     if a and expired(a):
         finish(a)
@@ -259,7 +267,7 @@ async def api_home(request: web.Request) -> web.Response:
     out["variants"] = [{"key": v["key"], "title": v["title"], "source": v.get("source", ""), "count": len(v["qids"]),
                         "minutes": minutes_for(v["nums"]), "best": best.get(v["key"])}
                        for v in RESOLVED]
-    out["numbers"] = [{"n": n, "max": ans.EGE_MAX[n], "part2": n in ans.EGE_PART2} for n in numbers_available()]
+    out["numbers"] = [{"n": n, "max": ans.EGE_MAX[n], "part2": n in ans.EGE_PART2} for n in numbers_available()] if premium else []
     out["active"] = {"id": a["id"], "title": a["title"], "deadline": a["deadline"] + "Z"} if a else None
     out["history"] = []
     for hid, title, p, mx, fin, items in hist:
@@ -270,8 +278,10 @@ async def api_home(request: web.Request) -> web.Response:
 
 
 async def api_start(request: web.Request) -> web.Response:
-    uid = premium_user(request)
+    uid = auth_user(request)
     body = await request.json()
+    if not request.app["premium"](uid) and not (body.get("variant") and free_left(uid)):
+        raise web.HTTPPaymentRequired(text="Ещё варианты и свой вариант — с Premium")
     a = active_attempt(uid)
     if a and not expired(a):
         return web.json_response({"active": a["id"]}, status=409)
@@ -302,7 +312,7 @@ async def api_start(request: web.Request) -> web.Response:
 
 
 async def api_get(request: web.Request) -> web.Response:
-    uid = premium_user(request)
+    uid = auth_user(request)
     a = load(int(request.match_info["id"]), uid)
     if not a["finished_at"] and expired(a):
         finish(a)
@@ -310,7 +320,7 @@ async def api_get(request: web.Request) -> web.Response:
 
 
 async def api_save_answer(request: web.Request) -> web.Response:
-    uid = premium_user(request)
+    uid = auth_user(request)
     a = load(int(request.match_info["id"]), uid)
     if a["finished_at"] or expired(a):
         raise web.HTTPConflict(text="Время вышло — пробник завершён")
@@ -332,14 +342,14 @@ async def api_save_answer(request: web.Request) -> web.Response:
 
 
 async def api_finish(request: web.Request) -> web.Response:
-    uid = premium_user(request)
+    uid = auth_user(request)
     a = load(int(request.match_info["id"]), uid)
     finish(a)
     return web.json_response(attempt_payload(a))
 
 
 async def api_self_score(request: web.Request) -> web.Response:
-    uid = premium_user(request)
+    uid = auth_user(request)
     a = load(int(request.match_info["id"]), uid)
     if not a["finished_at"]:
         raise web.HTTPConflict(text="Сначала завершите пробник")
