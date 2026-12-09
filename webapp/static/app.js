@@ -200,6 +200,7 @@
            <div class="h2">Лимит на сегодня исчерпан</div>
            <div class="muted">Бесплатно — ${s.exam_limit} задач в день «как на экзамене». Завтра лимит обновится, а с Premium — без ограничений.</div>
            <div class="btns"><button class="btn ghost" id="toquiz">Решить квизом</button><button class="btn violet" id="toprem">Premium</button></div>
+           ${s.i + 1 < n || s.count ? `<div class="btns">${s.i + 1 < n ? `<button class="btn ghost" id="skip">Пропустить</button>` : ""}${s.count ? `<button class="btn ghost" id="stop">Закончить</button>` : ""}</div>` : ""}
          </div>`
       : q.options
       ? `<div class="opts ${longOpts ? "one" : ""}">${q.options.map((o, k) => `<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}</div>`
@@ -221,6 +222,10 @@
     if (limited) {
       document.getElementById("toprem").onclick = showPremium;
       document.getElementById("toquiz").onclick = () => { state.mode = "quiz"; startSession(s.key); };
+      const skip = document.getElementById("skip");
+      if (skip) skip.onclick = () => { s.i++; showQuestion(); };
+      const stop = document.getElementById("stop");
+      if (stop) stop.onclick = showResult;
     } else if (q.options) {
       $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = () => answer(q, { choice: +b.dataset.k })));
     } else {
@@ -284,6 +289,9 @@
     };
   }
 
+  // «из 21 задачи», «из 5 задач» (после «из» — родительный падеж)
+  const tasksWord = (k) => (k % 10 === 1 && k % 100 !== 11 ? "задачи" : "задач");
+
   function showResult() {
     const s = state.session;
     const n = s.count;
@@ -295,7 +303,7 @@
     const done = isSection ? Math.min(s.total, s.done + s.newDone) : 0;
     const left = isSection ? s.total - done : 0;
     const progress = isSection
-      ? `<div class="muted" style="text-align:center">В номере пройдено ${done} из ${s.total} задач${left ? ` — осталось ${left}` : " — все!"}</div>`
+      ? `<div class="muted" style="text-align:center">В номере пройдено ${done} из ${s.total} ${tasksWord(s.total)}${left ? ` — осталось ${left}` : " — все!"}</div>`
       : "";
     const againText = s.key === "mistakes" ? "Ещё раз" : left ? "Продолжить" : "Пройти ещё раз";
     render(`

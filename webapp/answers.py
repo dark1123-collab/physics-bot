@@ -19,7 +19,8 @@ import re
 _NUM = re.compile(r"\s*([-−]?\d+(?:[.,]\d+)?)\s*(\D.*)?")
 _PM = re.compile(r"\(?\s*([-−]?\d+(?:[.,]\d+)?)\s*±\s*(\d+(?:[.,]\d+)?)\s*\)?\s*(.*)")
 _VARIANT = re.compile(r"^Вариант\s+(\d+)\s*:\s*(.+)$", re.M)
-_PAIR = re.compile(r"\d(?:\s*(?:,|и)\s*\d)+")
+# «1 и 5», «1, 3» — набор цифр; «0,2» без пробела — десятичная дробь
+_PAIR = re.compile(r"\d(?:\s*(?:,\s+|и\s*)\d)+")
 
 # Первичные баллы за задания ЕГЭ по физике (2026: часть 1 — 28, часть 2 — 17, всего 45).
 EGE_MAX = {**{n: 1 for n in (1, 2, 3, 4, 7, 8, 11, 12, 13, 16, 19, 20)},
@@ -154,6 +155,11 @@ def hint(blank: dict) -> str:
     }[blank["kind"]]
 
 
+def _same(x: float, v: float) -> bool:
+    """Равны с точностью до округления float — допуск относительный (для 1·10⁻¹⁹ «0» не подходит)."""
+    return abs(x - v) <= 1e-9 * abs(v) if v else x == 0
+
+
 def errors(blank: dict, typed) -> int | None:
     """Сколько ошибок в ответе (0 — верно); None — ответ не распознан (пусто или не те символы)."""
     kind = blank["kind"]
@@ -161,14 +167,14 @@ def errors(blank: dict, typed) -> int | None:
         x = parse_number(typed)
         if x is None:
             return None
-        return 0 if abs(x - blank["value"]) <= 1e-9 * max(1.0, abs(blank["value"])) else 99
+        return 0 if _same(x, blank["value"]) else 99
     if kind == "pm":
         if not isinstance(typed, (list, tuple)) or len(typed) != 2:
             return None
         x, e = parse_number(typed[0]), parse_number(typed[1])
         if x is None or e is None:
             return None
-        ok = abs(x - blank["value"][0]) <= 1e-9 * max(1.0, abs(blank["value"][0])) and abs(e - blank["value"][1]) <= 1e-9
+        ok = _same(x, blank["value"][0]) and _same(e, blank["value"][1])
         return 0 if ok else 99
     digits = re.sub(r"[\s,;.]", "", str(typed))
     if not digits or not digits.isdigit():

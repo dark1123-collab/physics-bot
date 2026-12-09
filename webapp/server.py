@@ -30,6 +30,7 @@ DEV = os.environ.get("WEBAPP_DEV") == "1"
 TESTERS = {881618387} | {int(x) for x in os.environ.get("WEBAPP_TESTERS", "").split(",") if x.strip().isdigit()}
 INIT_DATA_MAX_AGE = 24 * 3600
 FREE_EXAM_PER_DAY = 5      # бесплатно задач в день «как на экзамене» (с вписанным ответом)
+FREE_MISTAKES = 10         # бесплатно в «Работе над ошибками» — последние 10 ошибок, с Premium — все
 TRACK_ORDER = ["ege", "oge", "grades_7_9"]
 
 
@@ -218,6 +219,8 @@ async def api_session(request: web.Request) -> web.Response:
     mode = "exam" if request.query.get("mode") == "exam" else "quiz"
     if request.query.get("section") == "mistakes":
         qids = core.get_mistakes(uid)
+        if not is_premium(uid):
+            qids = qids[:FREE_MISTAKES]
         total, done, fresh = len(qids), 0, []
         title = "Работа над ошибками"
     else:
