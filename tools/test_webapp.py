@@ -321,6 +321,34 @@ async def check_api():
         if server.is_premium(93):
             fail("истёкший Premium действует")
 
+        # карточки формул: колоды, заход, «помню / не помню», выученные
+        hc = {"X-Init-Data": init_data(95)}
+        d = await (await client.get("/api/cards?exam=ege", headers=hc)).json()
+        if d["learned"] or d["total"] < 80 or any(k["new"] != k["total"] for k in d["decks"]):
+            fail(f"карточки до учёбы: {d['total']}, выучено {d['learned']}")
+        oge = await (await client.get("/api/cards?exam=oge", headers=hc)).json()
+        if not 30 <= oge["total"] < d["total"]:
+            fail(f"колода ОГЭ: {oge['total']}")
+        ses = await (await client.get("/api/cards/session?exam=ege&deck=kinematics&mode=choose", headers=hc)).json()
+        c0 = ses["cards"][0]
+        if not ses["cards"] or len(c0["options"]) != 4 or c0["options"][c0["correct"]] != c0["tex"]:
+            fail(f"заход «выбери формулу»: {c0}")
+        for _ in range(core.CARD_LEARNED_BOX):
+            r = await (await client.post("/api/cards/mark", json={"id": "kin_a", "known": True}, headers=hc)).json()
+        if not r["learned"]:
+            fail(f"карточка не выучена после {core.CARD_LEARNED_BOX} «помню»: {r}")
+        await client.post("/api/cards/mark", json={"id": "kin_v", "known": False}, headers=hc)
+        d = await (await client.get("/api/cards?exam=ege", headers=hc)).json()
+        kin = next(k for k in d["decks"] if k["key"] == "kinematics")
+        states = {c["id"]: c["state"] for c in kin["cards"]}
+        if states["kin_a"] != "learned" or states["kin_v"] != "due" or kin["due"] != 1:
+            fail(f"состояния карточек: {states['kin_a']}, {states['kin_v']}, к повтору {kin['due']}")
+        ses = await (await client.get("/api/cards/session?exam=ege&deck=all&mode=learn", headers=hc)).json()
+        if ses["cards"][0]["id"] != "kin_v" or any(c["id"] == "kin_a" for c in ses["cards"]):
+            fail("в общем заходе забытая карточка не первая или выученная пришла раньше срока")
+        if (await client.post("/api/cards/mark", json={"id": "nope", "known": True}, headers=hc)).status != 404:
+            fail("отметка несуществующей карточки")
+
         # полный вариант: все верные ответы первой части + самооценка второй = 45 → 100
         att = await (await client.post("/api/probnik/start", json={"numbers": list(range(1, 27))}, headers=ht)).json()
         if (await client.post("/api/probnik/start", json={"numbers": [1]}, headers=ht)).status != 409:
@@ -440,7 +468,21 @@ def check_latex_plain():
             fail(f"LaTeX → текст: «{src}» → «{to_plain(src)}», ожидалось «{want}»")
 
 
+def check_formula_cards():
+    from questions.formula_cards import CARDS, DECKS
+    ids = [c["id"] for d in DECKS for c in d["cards"]]
+    if len(ids) != len(set(ids)):
+        fail("карточки формул: повторяющиеся id")
+    for c in CARDS.values():
+        forms = [c["tex"]] + c["wrong"]
+        if len(c["wrong"]) != 3 or len(set(forms)) != 4:
+            fail(f"карточка {c['id']}: нужны 3 разные неверные формулы")
+        if not (c["ege"] or c["oge"]) or "<" in c["legend"] or c["legend"].count("$") % 2:
+            fail(f"карточка {c['id']}: экзамен или пояснение")
+
+
 check_latex_plain()
+check_formula_cards()
 check_signature()
 check_exam_parse()
 asyncio.run(check_api())

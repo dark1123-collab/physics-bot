@@ -1,4 +1,4 @@
-// Мини-приложение «Физика»: экраны Главная / Задания / Вопрос / Итог / Premium.
+// Мини-приложение «Физика»: экраны Главная / Задания / Вопрос / Итог / Карточки формул / Premium.
 // Данные — с сервера (webapp/server.py), авторизация — initData из Telegram.
 (function () {
   "use strict";
@@ -90,7 +90,7 @@
   // ───── Главная
   async function showHome() {
     stopTimer(); state.prob = null;
-    setTab("home"); setTitle("Физика", false); state.session = null;
+    setTab("home"); setTitle("Физика", false); state.session = null; state.cardsScreen = null;
     try { state.me = await api("/api/me"); } catch (e) { return fail(e); }
     const me = state.me;
     const pct = me.total ? Math.round((100 * me.correct) / me.total) : 0;
@@ -117,6 +117,10 @@
         <span class="ico" style="background:#ffedd5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
         <span><span class="t">Работа над ошибками</span><span class="s" style="display:block">${me.mistakes ? me.mistakes + " вопр. ждут повтора" : "Ошибок нет — отлично!"}</span></span>
       </button>
+      <button class="menu-btn" data-go="cards">
+        <span class="ico" style="background:#ccfbf1">${CARD_ICON}</span>
+        <span><span class="t">Карточки формул</span><span class="s" style="display:block">Учи формулы по темам и проверяй себя</span></span>
+      </button>
       <div class="card">
         <div class="h2">Статистика</div>
         <div class="stats">
@@ -128,6 +132,7 @@
       </div>`);
     $screen.querySelector('[data-go="quiz"]').onclick = () => { state.mode = "quiz"; showSections(); };
     $screen.querySelector('[data-go="exam"]').onclick = () => { state.mode = "exam"; showSections(); };
+    $screen.querySelector('[data-go="cards"]').onclick = showCards;
     $screen.querySelector('[data-go="mistakes"]').onclick = () => (me.mistakes ? startSession("mistakes") : null);
   }
 
@@ -318,6 +323,125 @@
       </div>`);
     document.getElementById("again").onclick = () => startSession(s.key);
     document.getElementById("home").onclick = showHome;
+  }
+
+  // ───── Карточки формул: колоды по темам, «помню / не помню», «выбери формулу»
+  const CARD_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2.5"/><path d="M7 3h11.5A2.5 2.5 0 0 1 21 5.5V17"/><path d="M7 13h6M10 10v6"/></svg>';
+  const cardExam = () => localStorage.getItem("cardExam") || (state.track === "oge" ? "oge" : "ege");
+
+  async function showCards() {
+    stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list";
+    setTab("home"); setTitle("Карточки формул", true);
+    const exam = cardExam();
+    let d;
+    try { d = await api("/api/cards?exam=" + exam); } catch (e) { return fail(e); }
+    state.cards = d;
+    render(`
+      <div class="ttabs">${[["ege", "ЕГЭ"], ["oge", "ОГЭ"]].map(([k, t]) => `<button data-exam="${k}" class="${k === exam ? "on" : ""}">${t}</button>`).join("")}</div>
+      <div class="card">
+        <div class="h2">Выучено ${d.learned} из ${d.total}</div>
+        <div class="progress"><div class="bar"><i style="width:${d.total ? (100 * d.learned) / d.total : 0}%"></i></div></div>
+        <div class="muted">${d.due ? `Пора повторить: ${d.due}. ` : ""}Карточку, которую помнишь, покажем снова через 1, 3, 7 и 21 день. Если забыл — она вернётся сразу.</div>
+        <button class="btn violet" id="all">${d.due ? "Повторить и учить новые" : "Учить новые"}</button>
+      </div>
+      ${d.decks.map((k) => `<button class="row-btn" data-deck="${k.key}"><span>${esc(k.title)}${k.due ? `<span class="muted" style="display:block;font-weight:600;font-size:13px">повторить: ${k.due}</span>` : ""}</span><span class="pill ${k.learned === k.total ? "g" : k.learned ? "y" : ""}">${k.learned} / ${k.total}</span></button>`).join("")}`);
+    $screen.querySelectorAll("[data-exam]").forEach((b) => (b.onclick = () => { localStorage.setItem("cardExam", b.dataset.exam); showCards(); }));
+    document.getElementById("all").onclick = () => startCards("all", "learn");
+    $screen.querySelectorAll("[data-deck]").forEach((b) => (b.onclick = () => showDeck(b.dataset.deck)));
+  }
+
+  function showDeck(key) {
+    const k = state.cards && state.cards.decks.find((x) => x.key === key);
+    if (!k) return showCards();
+    state.cardsScreen = "deck"; state.deck = key;
+    setTitle(k.title, true);
+    const mark = { learned: '<span class="pill g">выучена</span>', due: '<span class="pill y">повторить</span>', later: '<span class="pill">учу</span>', new: "" };
+    render(`
+      <div class="card">
+        <div class="h2">${esc(k.title)} — выучено ${k.learned} из ${k.total}</div>
+        <div class="btns"><button class="btn violet" id="learn">Учить</button><button class="btn ghost" id="choose">Проверка</button></div>
+      </div>
+      <div class="card cardlist">
+        ${k.cards.map((c) => `<div class="cl-row"><div class="cl-name">${esc(c.name)} ${mark[c.state]}</div><div class="cl-tex">$$${c.tex}$$</div></div>`).join("")}
+      </div>`);
+    document.getElementById("learn").onclick = () => startCards(key, "learn");
+    document.getElementById("choose").onclick = () => startCards(key, "choose");
+  }
+
+  async function startCards(deck, mode) {
+    render('<div class="loading">Загрузка…</div>');
+    let d;
+    try { d = await api(`/api/cards/session?exam=${cardExam()}&deck=${deck}&mode=${mode}`); } catch (e) { return fail(e); }
+    if (!d.cards.length) {
+      render(`<div class="card result"><div class="big">Всё повторено</div><div class="muted" style="text-align:center">Новых карточек нет, а повторять пока рано. Загляни завтра — или выбери тему и пройди её ещё раз.</div></div>
+        <button class="btn" id="back2">К темам</button>`);
+      document.getElementById("back2").onclick = showCards;
+      return;
+    }
+    state.cardsScreen = "run";
+    state.run = { ...d, queue: d.cards.slice(), i: 0, known: 0, again: 0, retried: new Set(), n: d.cards.length };
+    showCard();
+  }
+
+  function showCard() {
+    const r = state.run;
+    const c = r.queue[r.i];
+    setTitle(r.title, true);
+    const head = `<div class="progress"><div class="bar"><i style="width:${(100 * Math.min(r.i, r.n)) / r.n}%"></i></div><span>${Math.min(r.i + 1, r.n)} из ${r.n}</span></div>`;
+    if (r.mode === "choose") {
+      render(`${head}
+        <div class="card"><div class="muted" style="font-weight:700">Выбери верную формулу</div><div class="fc-name">${esc(c.name)}</div></div>
+        <div class="opts one">${c.options.map((o, k) => `<button class="opt fc-opt" data-k="${k}">$\\displaystyle ${o}$</button>`).join("")}</div>
+        <div id="after"></div>`);
+      $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = () => {
+        const ok = +b.dataset.k === c.correct;
+        $screen.querySelectorAll(".opt").forEach((x) => { x.disabled = true; if (+x.dataset.k === c.correct) x.classList.add("ok"); });
+        if (!ok) b.classList.add("bad");
+        haptic(ok ? "success" : "error");
+        markCard(c, ok);
+        document.getElementById("after").outerHTML = `<div class="verdict ${ok ? "ok" : "bad"}">${ok ? "Верно!" : "Неверно."} <span class="src" style="font-style:normal">${c.legend}</span></div>
+          <button class="btn" id="next">${r.i + 1 < r.queue.length ? "Дальше" : "Итог"}</button>`;
+        document.getElementById("next").onclick = nextCard;
+      }));
+      return;
+    }
+    render(`${head}
+      <button class="card fc" id="flip">
+        <div class="fc-name">${esc(c.name)}</div>
+        <div class="muted" id="hint">Вспомни формулу и нажми, чтобы проверить</div>
+        <div id="back-side" hidden><div class="fc-tex">$$${c.tex}$$</div><div class="fc-legend">${c.legend}</div></div>
+      </button>
+      <div class="btns" id="rate" hidden><button class="btn ghost" id="no">Не помню</button><button class="btn" id="yes">Помню</button></div>`);
+    document.getElementById("flip").onclick = () => {
+      document.getElementById("back-side").hidden = false;
+      document.getElementById("hint").hidden = true;
+      document.getElementById("rate").hidden = false;
+    };
+    document.getElementById("yes").onclick = () => { markCard(c, true); nextCard(); };
+    document.getElementById("no").onclick = () => { markCard(c, false); nextCard(); };
+  }
+
+  function markCard(c, known) {
+    const r = state.run;
+    if (!r.retried.has(c.id)) { known ? r.known++ : r.again++; }
+    // забытую карточку показываем ещё раз в этом же заходе — через пару карточек
+    if (!known && !r.retried.has(c.id)) { r.retried.add(c.id); r.queue.splice(Math.min(r.i + 3, r.queue.length), 0, c); }
+    api("/api/cards/mark", { id: c.id, known }).catch(() => {});
+  }
+
+  function nextCard() {
+    const r = state.run;
+    r.i++;
+    if (r.i < r.queue.length) return showCard();
+    setTitle("Итог", true);
+    render(`
+      <div class="card result">
+        <div class="big">${r.known} из ${r.n}</div>
+        <div class="muted" style="text-align:center">${r.again ? `${r.mode === "choose" ? "Ошибся" : "Не вспомнил"} в ${r.again} — эти карточки будут первыми в следующий раз.` : "Всё помнишь — отлично! Повторим через несколько дней."}</div>
+      </div>
+      <div class="btns"><button class="btn ghost" id="again">Ещё карточки</button><button class="btn" id="tolist">К темам</button></div>`);
+    document.getElementById("again").onclick = () => startCards(r.deck, r.mode);
+    document.getElementById("tolist").onclick = showCards;
   }
 
   // ───── Premium: что входит, статус, оплата звёздами
@@ -697,6 +821,9 @@
 
   // ───── навигация
   function goBack() {
+    if (state.cardsScreen === "run") return state.run.deck === "all" ? showCards() : showCards().then(() => showDeck(state.run.deck));
+    if (state.cardsScreen === "deck") return showCards();
+    if (state.cardsScreen === "list") return showHome();
     if (state.prob) {
       if (!state.prob.a.finished) saveProbAnswer();
       return showProbnik();
@@ -708,7 +835,7 @@
   if (tg && tg.BackButton) tg.BackButton.onClick(goBack);
   document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
     if (state.prob && !state.prob.a.finished) saveProbAnswer();
-    stopTimer(); state.prob = null;
+    stopTimer(); state.prob = null; state.cardsScreen = null;
     if (b.dataset.tab === "home") showHome();
     else if (b.dataset.tab === "sections") showSections();
     else if (b.dataset.tab === "probnik") showProbnik();
@@ -732,6 +859,8 @@
     openAttempt(+start.slice(8));
   } else if (start === "premium") {
     showPremium();
+  } else if (start === "cards") {
+    showCards();
   } else {
     showHome();
   }

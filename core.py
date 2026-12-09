@@ -190,8 +190,52 @@ def init_db() -> None:
         """
     )
     conn.execute("CREATE INDEX IF NOT EXISTS premium_user ON premium_payments (user_id)")
+    # Карточки формул: ступень по Лейтнеру (0 — не помнит) и когда показать снова.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS card_progress (
+            user_id INTEGER NOT NULL,
+            card_id TEXT NOT NULL,
+            box INTEGER NOT NULL,
+            due TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (user_id, card_id)
+        )
+        """
+    )
     conn.commit()
     conn.close()
+
+
+# ───────────── карточки формул
+
+# через сколько дней показать карточку снова на ступени box (после «помню» ступень растёт)
+CARD_INTERVALS = [0, 1, 3, 7, 21]
+CARD_LEARNED_BOX = 3  # с этой ступени карточка считается выученной
+
+
+def card_progress(user_id: int) -> dict[str, tuple[int, str]]:
+    """card_id → (ступень, когда показать снова — ISO UTC)."""
+    conn = connect()
+    rows = conn.execute("SELECT card_id, box, due FROM card_progress WHERE user_id = ?", (user_id,)).fetchall()
+    conn.close()
+    return {cid: (box, due) for cid, box, due in rows}
+
+
+def mark_card(user_id: int, card_id: str, known: bool) -> int:
+    """«Помню» — ступень +1 и показ через CARD_INTERVALS дней; «не помню» — снова с нуля. Возвращает ступень."""
+    box = card_progress(user_id).get(card_id, (0, ""))[0]
+    box = min(box + 1, len(CARD_INTERVALS) - 1) if known else 0
+    now = datetime.utcnow()
+    due = now + timedelta(days=CARD_INTERVALS[box])
+    conn = connect()
+    conn.execute(
+        "INSERT OR REPLACE INTO card_progress (user_id, card_id, box, due, updated_at) VALUES (?, ?, ?, ?, ?)",
+        (user_id, card_id, box, due.isoformat(), now.isoformat()),
+    )
+    conn.commit()
+    conn.close()
+    return box
 
 
 # ───────────── Premium
