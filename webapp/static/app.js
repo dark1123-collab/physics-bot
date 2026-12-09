@@ -270,8 +270,8 @@
     document.getElementById("after").outerHTML = `
       <div class="verdict ${res.correct ? "ok" : "bad"}">${head}<br>${rich(res.explanation)}${res.source ? `<span class="src">Источник: ${esc(res.source)}</span>` : ""}</div>
       ${res.extra_images.map((x) => `<div class="card extra"><div class="h2">${esc(x.title)}</div><img src="${esc(x.url)}" alt="${esc(x.title)}"></div>`).join("")}
+      ${hasSol ? '<button class="btn ghost" id="sol">Полное решение</button>' : ""}
       <div class="btns">
-        ${hasSol ? '<button class="btn ghost" id="sol">Полное решение</button>' : ""}
         ${last ? "" : '<button class="btn ghost" id="stop">Закончить</button>'}
         <button class="btn" id="next">${last ? "Итог" : "Дальше"}</button>
       </div>

@@ -85,6 +85,11 @@ def check_exam_parse():
             fail(f"seq 21 ← «{typed}»: {answers.errors(b, typed)}")
     if answers.errors({"kind": "pm", "value": [3.4, 0.2]}, ["3,4", "0,2"]) != 0:
         fail("pm 3,4 ± 0,2")
+    # округление: 0,628 → «0,63»; одна значащая цифра, «посередине» и неточное целое — нет
+    for value, typed, want in [(0.628, "0,63", 0), (0.628, "0,6", 99), (6.28, "6,3", 0), (12.5, "13", 99), (12.5, "12", 99),
+                               (121, "120", 99), (6.28e-19, "6,3·10^-19", 0), (0.628, "0,64", 99), (0.25, "0,3", 99)]:
+        if answers.errors({"kind": "number", "value": value}, typed) != want:
+            fail(f"округление {value} ← «{typed}»: {answers.errors({'kind': 'number', 'value': value}, typed)}")
     # маленькие ответы: допуск относительный — «0» или 5·10⁻¹⁹ вместо 4·10⁻¹⁹ не засчитываются
     b = {"kind": "number", "value": 4e-19}
     for typed, want in {"4·10^-19": 0, "4*10^(-19)": 0, "0": 99, "5e-19": 99, "1e-12": 99}.items():

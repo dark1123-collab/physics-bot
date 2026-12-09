@@ -102,6 +102,10 @@ def blank_answer(q: dict) -> dict | None:
         same = [o for o in q["options"] if (m2 := _TIMES.fullmatch(o.strip().rstrip("."))) and parse_number(m2.group(1)) == value]
         if len(same) > 1:
             return None
+        # «Во сколько раз изменится…», а среди вариантов есть и «увеличится», и «уменьшится» — число без направления не ответ
+        opts = " ".join(q["options"]).lower()
+        if "увелич" in opts and "уменьш" in opts:
+            return None
         return {"kind": "number", "value": value, "unit": "", "shown": correct}
     t = _PICK.fullmatch(correct.rstrip("."))
     if t:
@@ -155,6 +159,24 @@ def hint(blank: dict) -> str:
     }[blank["kind"]]
 
 
+def _sig(digits: str) -> int:
+    """Значащие цифры в записи числа: «0,63» → 2, «6,28» → 3, «120» → 3."""
+    return len(re.sub(r"\D", "", digits).lstrip("0"))
+
+
+def _rounded_ok(typed: str, x: float, v: float) -> bool:
+    """Ответ округлён по правилам: 0,628 → «0,63», 6,28 → «6,3» (как на экзамене, если в задаче не сказано иначе).
+    Не меньше двух значащих цифр, точно посередине (12,5 → 13) не засчитываем, целые без степени — только точно."""
+    t = re.sub(r"(?<=\d)[\s ](?=\d{3})", "", str(typed).strip())
+    m = _POW.fullmatch(t)
+    mant, exp = (m.group(1), int(m.group(2).translate(_SUPD).replace("−", "-"))) if m else (t, 0)
+    frac = re.search(r"[.,](\d+)$", mant)
+    ulp = 10.0 ** (exp - (len(frac.group(1)) if frac else 0))
+    if _sig(mant) < 2 or _sig(f"{abs(v):.12e}".split("e")[0].rstrip("0")) < 3:
+        return False
+    return abs(x - v) < ulp / 2 * (1 - 1e-9)
+
+
 def _same(x: float, v: float) -> bool:
     """Равны с точностью до округления float — допуск относительный (для 1·10⁻¹⁹ «0» не подходит)."""
     return abs(x - v) <= 1e-9 * abs(v) if v else x == 0
@@ -167,7 +189,7 @@ def errors(blank: dict, typed) -> int | None:
         x = parse_number(typed)
         if x is None:
             return None
-        return 0 if _same(x, blank["value"]) else 99
+        return 0 if _same(x, blank["value"]) or _rounded_ok(typed, x, blank["value"]) else 99
     if kind == "pm":
         if not isinstance(typed, (list, tuple)) or len(typed) != 2:
             return None
