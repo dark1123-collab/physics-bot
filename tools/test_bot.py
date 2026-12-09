@@ -20,6 +20,7 @@ import re
 import sqlite3
 import sys
 import tempfile
+import time
 import traceback
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
@@ -512,6 +513,44 @@ async def test_misc_commands() -> None:
     if bot.get_donation_stats()["count"] != 1:
         fail("[донат] повторное уведомление о платеже посчитано дважды")
     await send_text(bot.cmd_admin, user=admin)
+
+    # Premium звёздами: счёт принимается только на точную цену тарифа; оплата включает Premium
+    context[0] = "Premium"
+    answers_pc = []
+
+    class FakePreCheckout:
+        def __init__(self, payload, amount):
+            self.invoice_payload, self.total_amount, self.currency = payload, amount, "XTR"
+
+        async def answer(self, ok, error_message=None):
+            answers_pc.append(ok)
+
+    for payload, amount in [("premium:month", 149), ("premium:season", 590), ("premium:month", 1),
+                            ("premium:year", 149), ("donate:50", 50)]:
+        await bot.process_pre_checkout(FakePreCheckout(payload, amount))
+    if answers_pc != [True, True, False, False, True]:
+        fail(f"[Premium] проверка счёта: {answers_pc}")
+    sent_admin = []
+
+    async def fake_send(chat_id, text, **_):
+        sent_admin.append(text)
+    bot.bot.send_message = fake_send
+    payer = SimpleNamespace(id=7007, full_name="Плательщик <b>")
+    for i, (recurring, first) in enumerate([(True, True), (True, False)]):
+        msg = FakeMessage(payer)
+        msg.successful_payment = SimpleNamespace(
+            invoice_payload="premium:month", total_amount=149, telegram_payment_charge_id=f"pm-{i}",
+            subscription_expiration_date=int(time.time()) + (i + 1) * 30 * 86400,
+            is_recurring=recurring, is_first_recurring=first)
+        outbox.clear()
+        await bot.process_successful_payment(msg)
+        if not outbox or ("продлена" in outbox[0].text) != (i == 1):
+            fail(f"[Premium] сообщение об оплате {i}: {outbox and outbox[0].text}")
+    until = core.premium_until(7007)
+    if not until or until < datetime.utcnow() + timedelta(days=55):
+        fail(f"[Premium] продление не сдвинуло срок: {until}")
+    if len(sent_admin) != 2 or bot.get_donation_stats()["count"] != 1:
+        fail("[Premium] оплата посчитана как донат или админ не уведомлён")
 
     # напоминания: не трогаем активных, не повторяем чаще раза в неделю
     context[0] = "напоминания"

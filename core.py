@@ -173,8 +173,119 @@ def init_db() -> None:
         """
     )
     conn.execute("CREATE INDEX IF NOT EXISTS probnik_user ON probnik_attempts (user_id, id)")
+    # Оплаты Premium звёздами: каждая (и каждое автопродление подписки) — строка со сроком until (UTC).
+    # plan: month (подписка 30 дней), season (до 30 июня), trial (3 дня бесплатно, charge_id = trial:<uid>).
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS premium_payments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            plan TEXT NOT NULL,
+            stars INTEGER NOT NULL,
+            charge_id TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL,
+            until TEXT NOT NULL,
+            refunded INTEGER NOT NULL DEFAULT 0
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS premium_user ON premium_payments (user_id)")
     conn.commit()
     conn.close()
+
+
+# ───────────── Premium
+
+PREMIUM_PLANS = {"month": 149, "season": 590}
+SUBSCRIPTION_PERIOD = 30 * 24 * 3600  # Telegram принимает для подписок только 30 дней
+TRIAL_DAYS = 3
+
+
+def season_end(now: datetime | None = None) -> datetime:
+    """Конец «сезона» — 30 июня 23:59 по Москве (UTC+3) ближайшего экзаменационного лета."""
+    now = now or datetime.utcnow()
+    end = datetime(now.year, 6, 30, 20, 59, 59)
+    return end if now < end else datetime(now.year + 1, 6, 30, 20, 59, 59)
+
+
+def premium_until(user_id: int) -> datetime | None:
+    """До какого момента (UTC) у пользователя Premium; None — не было или уже кончился."""
+    conn = connect()
+    row = conn.execute(
+        "SELECT MAX(until) FROM premium_payments WHERE user_id = ? AND refunded = 0", (user_id,)
+    ).fetchone()
+    conn.close()
+    until = datetime.fromisoformat(row[0]) if row and row[0] else None
+    return until if until and until > datetime.utcnow() else None
+
+
+def trial_available(user_id: int) -> bool:
+    """Пробные дни — один раз и только тем, кто ещё ни разу не оформлял Premium."""
+    conn = connect()
+    n = conn.execute("SELECT COUNT(*) FROM premium_payments WHERE user_id = ?", (user_id,)).fetchone()[0]
+    conn.close()
+    return n == 0
+
+
+def start_trial(user_id: int) -> datetime | None:
+    if not trial_available(user_id):
+        return None
+    now = datetime.utcnow()
+    until = now + timedelta(days=TRIAL_DAYS)
+    conn = connect()
+    conn.execute(
+        "INSERT OR IGNORE INTO premium_payments (user_id, plan, stars, charge_id, created_at, until) "
+        "VALUES (?, 'trial', 0, ?, ?, ?)",
+        (user_id, f"trial:{user_id}", now.isoformat(), until.isoformat()),
+    )
+    conn.commit()
+    conn.close()
+    return until
+
+
+def record_premium_payment(user_id: int, plan: str, stars: int, charge_id: str,
+                           expires: datetime | None = None) -> datetime:
+    """Записать оплату; срок: для подписки — дата из Telegram (иначе +30 дней), для сезона — 30 июня.
+    Повтор того же charge_id ничего не меняет. Возвращает, до какого момента теперь Premium."""
+    now = datetime.utcnow()
+    if plan == "month":
+        until = expires or now + timedelta(seconds=SUBSCRIPTION_PERIOD)
+    else:
+        until = season_end(now)
+    conn = connect()
+    conn.execute(
+        "INSERT OR IGNORE INTO premium_payments (user_id, plan, stars, charge_id, created_at, until) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (user_id, plan, stars, charge_id, now.isoformat(), until.isoformat()),
+    )
+    conn.commit()
+    conn.close()
+    return premium_until(user_id) or until
+
+
+def premium_plan_of(charge_id: str) -> str | None:
+    """План оплаты Premium по charge_id (None — это не оплата Premium)."""
+    conn = connect()
+    row = conn.execute("SELECT plan FROM premium_payments WHERE charge_id = ?", (charge_id,)).fetchone()
+    conn.close()
+    return row[0] if row else None
+
+
+def mark_premium_refunded(charge_id: str) -> None:
+    conn = connect()
+    conn.execute("UPDATE premium_payments SET refunded = 1 WHERE charge_id = ?", (charge_id,))
+    conn.commit()
+    conn.close()
+
+
+def has_active_subscription(user_id: int) -> bool:
+    """Есть ли действующая месячная подписка (чтобы не оформить вторую поверх первой)."""
+    conn = connect()
+    row = conn.execute(
+        "SELECT MAX(until) FROM premium_payments WHERE user_id = ? AND plan = 'month' AND refunded = 0", (user_id,)
+    ).fetchone()
+    conn.close()
+    return bool(row and row[0] and datetime.fromisoformat(row[0]) > datetime.utcnow())
 
 
 def get_flag(user_id: int, name: str) -> int | None:

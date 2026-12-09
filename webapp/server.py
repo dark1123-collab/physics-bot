@@ -15,7 +15,9 @@ import re
 import time
 from urllib.parse import parse_qsl
 
-from aiohttp import web
+from datetime import timedelta
+
+from aiohttp import ClientSession, web
 
 import core
 from formula_render import render_formula
@@ -26,7 +28,7 @@ from questions import AGGREGATE_SECTIONS, QUESTION_INDEX, TRACKS
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(ROOT, "webapp", "static")
 DEV = os.environ.get("WEBAPP_DEV") == "1"
-# Тестировщики: могут включать себе Premium переключателем в приложении (пока нет оплаты).
+# Тестировщики: могут включать себе Premium переключателем в приложении (без оплаты).
 TESTERS = {881618387} | {int(x) for x in os.environ.get("WEBAPP_TESTERS", "").split(",") if x.strip().isdigit()}
 INIT_DATA_MAX_AGE = 24 * 3600
 # Тренировка бесплатна без ограничений; Premium — пробник, свой вариант, прогноз балла, повтор ошибок.
@@ -84,8 +86,55 @@ def plain(text: str) -> str:
 
 
 def is_premium(user_id: int) -> bool:
-    # Подписка появится вместе с оплатой звёздами; пока Premium — только переключатель тестировщика.
-    return user_id in TESTERS and core.get_flag(user_id, "premium_override") == 1
+    """Premium: оплачен звёздами (или идут пробные дни); тестировщикам — ещё и переключатель."""
+    if user_id in TESTERS and core.get_flag(user_id, "premium_override") == 1:
+        return True
+    return core.premium_until(user_id) is not None
+
+
+def msk_date(dt) -> str:
+    return (dt + timedelta(hours=3)).strftime("%d.%m.%Y") if dt else ""
+
+
+def premium_info(user_id: int) -> dict:
+    until = core.premium_until(user_id)
+    return {
+        "premium": is_premium(user_id),
+        "premium_until": msk_date(until),
+        "subscribed": core.has_active_subscription(user_id),
+        "trial_available": core.trial_available(user_id),
+        "trial_days": core.TRIAL_DAYS,
+        "prices": core.PREMIUM_PLANS,
+        "season_until": msk_date(core.season_end()),
+    }
+
+
+INVOICE_TEXT = {
+    "month": ("Premium на месяц", "Пробник с вариантами ФИПИ, свой вариант, прогноз балла и повтор ошибок. "
+                                  "Подписка продлевается каждые 30 дней, отменить можно в любой момент."),
+    "season": ("Premium до экзамена", "Пробник с вариантами ФИПИ, свой вариант, прогноз балла и повтор ошибок — "
+                                     "один платёж, доступ до 30 июня."),
+}
+
+
+async def telegram_invoice_link(token: str, plan: str) -> str:
+    """Ссылка на оплату звёздами (createInvoiceLink); оплату ловит бот — successful_payment."""
+    title, description = INVOICE_TEXT[plan]
+    params = {
+        "title": title,
+        "description": description,
+        "payload": f"premium:{plan}",
+        "currency": "XTR",
+        "prices": json.dumps([{"label": title, "amount": core.PREMIUM_PLANS[plan]}]),
+    }
+    if plan == "month":
+        params["subscription_period"] = core.SUBSCRIPTION_PERIOD
+    async with ClientSession() as http:
+        async with http.post(f"https://api.telegram.org/bot{token}/createInvoiceLink", data=params) as r:
+            data = await r.json()
+    if not data.get("ok"):
+        raise web.HTTPBadGateway(text="Не получилось создать счёт, попробуй ещё раз")
+    return data["result"]
 
 
 def exam_left(user_id: int) -> int | None:
@@ -192,9 +241,27 @@ async def api_me(request: web.Request) -> web.Response:
         "exam_left": exam_left(uid),
         "exam_limit": FREE_EXAM_PER_DAY,
         "weak": [{"title": t, "pct": round(100 * p)} for p, t in weak[:2] if p < 0.75],
-        "premium": is_premium(uid),
+        **premium_info(uid),
         "tester": uid in TESTERS,
     })
+
+
+async def api_premium_invoice(request: web.Request) -> web.Response:
+    """Счёт на Premium: {"plan": "month"|"season"} → {"url"} для Telegram.WebApp.openInvoice."""
+    uid = current_user(request)["id"]
+    plan = (await request.json()).get("plan")
+    if plan not in core.PREMIUM_PLANS:
+        raise web.HTTPBadRequest(text="Нет такого тарифа")
+    if plan == "month" and core.has_active_subscription(uid):
+        raise web.HTTPConflict(text="Подписка уже оформлена")
+    return web.json_response({"url": await request.app["invoice_link"](request.app["token"], plan)})
+
+
+async def api_premium_trial(request: web.Request) -> web.Response:
+    uid = current_user(request)["id"]
+    if not core.start_trial(uid):
+        raise web.HTTPConflict(text="Пробные дни уже были")
+    return web.json_response(premium_info(uid))
 
 
 async def api_tester_premium(request: web.Request) -> web.Response:
@@ -289,12 +356,15 @@ def make_app(token: str | None = None) -> web.Application:
     app["token"] = bot_token() if token is None else token
     app["auth"] = current_user
     app["premium"] = is_premium
+    app["invoice_link"] = telegram_invoice_link
     app.router.add_get("/", index)
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/tracks", api_tracks)
     app.router.add_get("/api/session", api_session)
     app.router.add_post("/api/answer", api_answer)
     app.router.add_post("/api/tester/premium", api_tester_premium)
+    app.router.add_post("/api/premium/invoice", api_premium_invoice)
+    app.router.add_post("/api/premium/trial", api_premium_trial)
     probnik.add_routes(app)
     app.router.add_static("/static", STATIC)
     app.router.add_static("/images", os.path.join(ROOT, "images"))

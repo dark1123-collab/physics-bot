@@ -320,7 +320,7 @@
     document.getElementById("home").onclick = showHome;
   }
 
-  // ───── Premium (пока витрина, оплата — следующим шагом)
+  // ───── Premium: что входит, статус, оплата звёздами
   function showPremium() {
     stopTimer(); state.prob = null;
     setTab("premium"); setTitle("Premium", false); state.session = null;
@@ -343,14 +343,63 @@
         <div class="r head"><div>Что входит</div><div>Бесплатно</div><div>Premium</div></div>
         ${rows.map((r) => `<div class="r"><div>${r[0]}</div><div>${r[1]}</div><div>${r[2]}</div></div>`).join("")}
       </div>
-      <button class="btn violet" disabled>149 звёзд в месяц — скоро</button>
-      <button class="btn ghost" disabled>590 звёзд до экзамена — скоро</button>
-      <div class="muted" style="text-align:center;font-size:13px">Оплата звёздами Telegram появится в следующей версии</div>
+      <div id="buy"></div>
       <div id="tester"></div>`);
+    showBuy();
     showTesterSwitch();
   }
 
-  // Тестировщикам — переключатель «я Premium / я бесплатный» (пока нет оплаты).
+  // Статус Premium или кнопки оплаты звёздами (счёт создаёт сервер, оплату подтверждает бот).
+  async function showBuy() {
+    if (!state.me) { try { state.me = await api("/api/me"); } catch (e) { return; } }
+    const box = document.getElementById("buy");
+    if (!box) return;
+    const me = state.me;
+    if (me.premium) {
+      box.outerHTML = me.premium_until
+        ? `<div class="card"><div class="h2">Premium активен до ${esc(me.premium_until)}</div>
+            <div class="muted">${me.subscribed ? "Подписка продлевается сама каждые 30 дней. Отменить можно в любой момент: Настройки Telegram → Мои звёзды." : "Все возможности Premium открыты."}</div></div>`
+        : "";
+      return;
+    }
+    box.outerHTML = `<div id="buy">
+        ${me.trial_available ? `<button class="btn violet" id="trial">Попробовать ${me.trial_days} ${daysWord(me.trial_days)} бесплатно</button>` : ""}
+        <button class="btn ${me.trial_available ? "ghost" : "violet"}" data-plan="month">${me.prices.month} звёзд в месяц</button>
+        <button class="btn ghost" data-plan="season">${me.prices.season} звёзд — до ${esc(me.season_until)}</button>
+        <div class="muted" style="text-align:center;font-size:13px">Оплата звёздами Telegram. Подписку можно отменить в любой момент</div>
+      </div>`;
+    const t = document.getElementById("trial");
+    if (t) t.onclick = async () => {
+      t.disabled = true;
+      try { await api("/api/premium/trial", {}); } catch (e) { t.disabled = false; return alert(e.message); }
+      haptic("success");
+      state.me = null;
+      showPremium();
+    };
+    $screen.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = () => buy(b.dataset.plan, b)));
+  }
+
+  async function buy(plan, btn) {
+    if (!tg || !tg.openInvoice) return alert("Оплата работает только внутри Telegram");
+    btn.disabled = true;
+    let url;
+    try { url = (await api("/api/premium/invoice", { plan })).url; } catch (e) { btn.disabled = false; return alert(e.message); }
+    tg.openInvoice(url, async (status) => {
+      btn.disabled = false;
+      if (status === "failed") return alert("Оплата не прошла, попробуй ещё раз");
+      if (status !== "paid") return;
+      haptic("success");
+      // оплату записывает бот — ждём, пока сервер увидит Premium (обычно секунда-две)
+      for (let i = 0; i < 15; i++) {
+        try { state.me = await api("/api/me"); } catch (e) { /* сеть */ }
+        if (state.me && state.me.premium) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      showPremium();
+    });
+  }
+
+  // Тестировщикам — переключатель «я Premium / я бесплатный» (без оплаты).
   async function showTesterSwitch() {
     if (!state.me) { try { state.me = await api("/api/me"); } catch (e) { return; } }
     const box = document.getElementById("tester");

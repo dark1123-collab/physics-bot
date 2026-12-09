@@ -1022,16 +1022,58 @@ async def send_donation_invoice(callback: CallbackQuery) -> None:
     )
 
 
+def premium_plan(payload: str) -> str | None:
+    """«premium:month» → «month»; None — это не счёт на Premium."""
+    plan = payload.split(":", 1)[1] if payload.startswith("premium:") else None
+    return plan if plan in core.PREMIUM_PLANS else None
+
+
 @dp.pre_checkout_query()
 async def process_pre_checkout(query: PreCheckoutQuery) -> None:
-    # Подтверждаем только наши счета на поддержку; Telegram ждёт ответ не дольше 10 секунд.
-    ok = query.currency == "XTR" and query.invoice_payload.startswith("donate:")
+    # Подтверждаем только наши счета (поддержка и Premium); Telegram ждёт ответ не дольше 10 секунд.
+    plan = premium_plan(query.invoice_payload)
+    ok = query.currency == "XTR" and (
+        query.invoice_payload.startswith("donate:")
+        or (plan is not None and query.total_amount == core.PREMIUM_PLANS[plan])
+    )
     await query.answer(ok=ok, error_message=None if ok else "Платёж не распознан, попробуй ещё раз.")
+
+
+async def process_premium_payment(message: Message, plan: str) -> None:
+    payment = message.successful_payment
+    expires = (datetime.utcfromtimestamp(payment.subscription_expiration_date)
+               if payment.subscription_expiration_date else None)
+    until = core.record_premium_payment(
+        message.from_user.id, plan, payment.total_amount, payment.telegram_payment_charge_id, expires)
+    date = (until + timedelta(hours=3)).strftime("%d.%m.%Y")
+    builder = InlineKeyboardBuilder()
+    builder.button(text="📱 Открыть приложение", web_app=WebAppInfo(url=WEBAPP_URL))
+    if payment.is_recurring and not payment.is_first_recurring:
+        text = f"⭐ Подписка Premium продлена до {date}. Спасибо!"
+    elif plan == "month":
+        text = (f"⭐ Premium включён до {date} — подписка будет продлеваться сама каждые 30 дней.\n"
+                "Отменить можно в любой момент: Настройки Telegram → Мои звёзды.")
+    else:
+        text = f"⭐ Premium включён до {date}. Удачи на экзамене!"
+    await message.answer(text, reply_markup=builder.as_markup())
+    try:
+        kind = "продление" if payment.is_recurring and not payment.is_first_recurring else plan
+        await bot.send_message(
+            ADMIN_ID,
+            f"⭐ Premium ({kind}): <b>{payment.total_amount}</b> от {html.escape(message.from_user.full_name)} "
+            f"(id {message.from_user.id}), до {date}\ncharge_id: <code>{payment.telegram_payment_charge_id}</code>",
+        )
+    except Exception:
+        logging.exception("Не удалось уведомить админа об оплате Premium")
 
 
 @dp.message(F.successful_payment)
 async def process_successful_payment(message: Message) -> None:
     payment = message.successful_payment
+    plan = premium_plan(payment.invoice_payload)
+    if plan:
+        await process_premium_payment(message, plan)
+        return
     record_donation(
         message.from_user.id,
         message.from_user.full_name,
@@ -1057,7 +1099,7 @@ async def process_successful_payment(message: Message) -> None:
 async def cmd_paysupport(message: Message) -> None:
     await message.answer(
         "💬 <b>Вопросы по оплате</b>\n\n"
-        "Если с поддержкой звёздами что-то пошло не так или ты хочешь вернуть платёж — "
+        "Если с оплатой звёздами (поддержка или Premium) что-то пошло не так или ты хочешь вернуть платёж — "
         "напиши автору бота через канал @nicholas_physics, указав дату и сумму. "
         "Ответим и при необходимости вернём звёзды."
     )
@@ -1070,6 +1112,8 @@ async def cmd_terms(message: Message) -> None:
         "Physics Bot — тренажёр по физике для подготовки к ОГЭ и ЕГЭ. "
         "Кнопка «Поддержать бота» — добровольный платёж в поддержку проекта; "
         "сам по себе он не открывает дополнительного доступа. "
+        "Premium в приложении оплачивается звёздами Telegram: подписка на 30 дней с автопродлением "
+        "(отмена — в настройках Telegram, раздел «Мои звёзды») или один платёж с доступом до 30 июня. "
         "Состав бесплатных и платных возможностей может меняться — об изменениях сообщаем заранее. "
         "Возврат платежа возможен по запросу через /paysupport."
     )
@@ -1082,7 +1126,7 @@ async def cmd_refund(message: Message) -> None:
         return
     parts = (message.text or "").split()
     if len(parts) != 3 or not parts[1].isdigit():
-        await message.answer("Формат: /refund &lt;user_id&gt; &lt;charge_id&gt; (оба есть в уведомлении о донате)")
+        await message.answer("Формат: /refund &lt;user_id&gt; &lt;charge_id&gt; (оба есть в уведомлении о донате или оплате Premium)")
         return
     user_id, charge_id = int(parts[1]), parts[2]
     try:
@@ -1090,8 +1134,19 @@ async def cmd_refund(message: Message) -> None:
     except TelegramBadRequest as e:
         await message.answer(f"Не получилось вернуть: {e.message}")
         return
-    mark_donation_refunded(charge_id)
-    await message.answer("✅ Звёзды возвращены.")
+    plan = core.premium_plan_of(charge_id)
+    if plan:
+        core.mark_premium_refunded(charge_id)
+        if plan == "month":
+            # возврат не отменяет подписку сам — отменяем, чтобы не списалось снова
+            try:
+                await bot.edit_user_star_subscription(
+                    user_id=user_id, telegram_payment_charge_id=charge_id, is_canceled=True)
+            except TelegramBadRequest as e:
+                await message.answer(f"Звёзды вернули, но подписку отменить не вышло: {e.message}")
+    else:
+        mark_donation_refunded(charge_id)
+    await message.answer("✅ Звёзды возвращены." + (" Premium по этому платежу снят." if plan else ""))
 
 
 @dp.message(Command("app"))

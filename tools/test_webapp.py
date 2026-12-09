@@ -14,6 +14,7 @@ import re
 import sys
 import tempfile
 import time
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -110,7 +111,14 @@ async def check_api():
     tmp = tempfile.mkdtemp()
     core.DB_PATH = os.path.join(tmp, "stats.db")
     core.init_db()
-    client = TestClient(TestServer(server.make_app(TOKEN)))
+    app = server.make_app(TOKEN)
+    invoices = []
+
+    async def fake_invoice(token, plan):
+        invoices.append(plan)
+        return f"https://t.me/$invoice-{plan}"
+    app["invoice_link"] = fake_invoice
+    client = TestClient(TestServer(app))
     await client.start_server()
     h = {"X-Init-Data": init_data(42)}
     try:
@@ -267,6 +275,51 @@ async def check_api():
         me_t = await (await client.get("/api/me", headers=ht)).json()
         if me_t["exam_left"] is not None or not me_t["tester"]:
             fail(f"Premium-тестировщик: {me_t}")
+
+        # Premium звёздами: пробные дни один раз, счёт по тарифу, оплата открывает Premium до срока
+        hp = {"X-Init-Data": init_data(91)}
+        me_p = await (await client.get("/api/me", headers=hp)).json()
+        if me_p["premium"] or not me_p["trial_available"] or me_p["prices"] != {"month": 149, "season": 590}:
+            fail(f"Premium до оплаты: {me_p}")
+        r = await client.post("/api/premium/invoice", json={"plan": "month"}, headers=hp)
+        if r.status != 200 or (await r.json())["url"] != "https://t.me/$invoice-month" or invoices != ["month"]:
+            fail(f"счёт на месяц: {r.status}, {invoices}")
+        if (await client.post("/api/premium/invoice", json={"plan": "year"}, headers=hp)).status != 400:
+            fail("счёт на несуществующий тариф")
+        tr = await (await client.post("/api/premium/trial", json={}, headers=hp)).json()
+        if not tr["premium"] or tr["trial_available"] or not tr["premium_until"]:
+            fail(f"пробные дни: {tr}")
+        if (await client.post("/api/premium/trial", json={}, headers=hp)).status != 409:
+            fail("пробные дни второй раз")
+        if not (await (await client.get("/api/probnik", headers=hp)).json())["premium"]:
+            fail("пробник закрыт в пробные дни")
+        hs = {"X-Init-Data": init_data(92)}
+        core.record_premium_payment(92, "month", 149, "charge-92", datetime.utcnow() + timedelta(days=30))
+        core.record_premium_payment(92, "month", 149, "charge-92")  # повтор того же платежа
+        me_s = await (await client.get("/api/me", headers=hs)).json()
+        if not me_s["premium"] or not me_s["subscribed"] or me_s["trial_available"]:
+            fail(f"после оплаты подписки: {me_s}")
+        if (await client.post("/api/premium/invoice", json={"plan": "month"}, headers=hs)).status != 409:
+            fail("вторая подписка поверх действующей")
+        conn = core.connect()
+        if conn.execute("SELECT COUNT(*) FROM premium_payments WHERE user_id = 92").fetchone()[0] != 1:
+            fail("повтор платежа записан дважды")
+        conn.close()
+        core.mark_premium_refunded("charge-92")
+        if (await (await client.get("/api/me", headers=hs)).json())["premium"]:
+            fail("Premium остался после возврата")
+        core.record_premium_payment(93, "season", 590, "charge-93")
+        if core.premium_until(93) != core.season_end():
+            fail("сезон не до 30 июня")
+        if core.season_end(datetime(2027, 3, 1)) != datetime(2027, 6, 30, 20, 59, 59) \
+                or core.season_end(datetime(2027, 7, 5)) != datetime(2028, 6, 30, 20, 59, 59):
+            fail("конец сезона")
+        conn = core.connect()
+        conn.execute("UPDATE premium_payments SET until = ? WHERE user_id = 93", ((datetime.utcnow() - timedelta(days=1)).isoformat(),))
+        conn.commit()
+        conn.close()
+        if server.is_premium(93):
+            fail("истёкший Premium действует")
 
         # полный вариант: все верные ответы первой части + самооценка второй = 45 → 100
         att = await (await client.post("/api/probnik/start", json={"numbers": list(range(1, 27))}, headers=ht)).json()
