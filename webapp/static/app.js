@@ -111,7 +111,7 @@
       </button>
       <button class="menu-btn" data-go="exam">
         <span class="ico" style="background:var(--violet-soft)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13 7l4 4"/></svg></span>
-        <span><span class="t">Как на экзамене</span><span class="badge">Premium</span><span class="s" style="display:block">Без вариантов — вписываешь ответ сам${me.exam_left == null ? "" : `<br>Сегодня бесплатно: ${me.exam_left} из ${me.exam_limit}`}</span></span>
+        <span><span class="t">Как на экзамене</span>${me.exam_left == null ? "" : `<span class="badge">Premium</span>`}<span class="s" style="display:block">Без вариантов — вписываешь ответ сам${me.exam_left == null ? "" : `<br>Сегодня бесплатно: ${me.exam_left} из ${me.exam_limit}`}</span></span>
       </button>
       <button class="menu-btn" data-go="mistakes">
         <span class="ico" style="background:#ffedd5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
@@ -328,8 +328,8 @@
       ["Квиз с 4 вариантами", "да", "да"],
       ["Серия, напоминания", "да", "да"],
       ["Полные решения", "да", "да"],
-      ["Режим «как на экзамене»", "5 в день", "без лимита"],
-      ["Работа над ошибками", "последние 10", "все + повтор"],
+      ["Режим «как на экзамене»", "да", "да"],
+      ["Работа над ошибками", "да", "+ повтор по графику"],
       ["Пробник: варианты ФИПИ на время", "—", "да"],
       ["Свой вариант из любых номеров", "—", "да"],
       ["Статистика и прогноз балла", "кратко", "подробно"],

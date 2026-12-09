@@ -194,7 +194,11 @@ async def check_api():
             if r.status != 400:
                 fail(f"ввод «abc»: {r.status}")
 
-        # лимит «как на экзамене»: FREE_EXAM_PER_DAY разных задач в день, дальше 402
+        # по умолчанию тренировка без лимитов
+        if server.FREE_EXAM_PER_DAY is not None or server.FREE_MISTAKES is not None or me["exam_left"] is not None:
+            fail(f"лимиты включены: {server.FREE_EXAM_PER_DAY}, {server.FREE_MISTAKES}, {me['exam_left']}")
+        # если лимит включить — FREE_EXAM_PER_DAY разных задач в день, дальше 402
+        server.FREE_EXAM_PER_DAY = 5
         h2 = {"X-Init-Data": init_data(77)}
         numeric = [qid for qid, (_, _, q) in QUESTION_INDEX.items() if (answers.blank_answer(q) or {}).get("kind") == "number"][:server.FREE_EXAM_PER_DAY + 1]
         for k, qid in enumerate(numeric[:-1]):
@@ -213,6 +217,7 @@ async def check_api():
         me2 = await (await client.get("/api/me", headers=h2)).json()
         if me2["exam_left"] != 0 or me2["exam_limit"] != server.FREE_EXAM_PER_DAY:
             fail(f"/api/me после лимита: {me2}")
+        server.FREE_EXAM_PER_DAY = None
 
         # названия без значков-эмодзи
         for t in tracks:
