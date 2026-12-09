@@ -183,7 +183,7 @@
     let data;
     try { data = await api(q); } catch (e) { return fail(e); }
     if (!data.questions.length) return render('<div class="empty">Здесь пока нет вопросов</div>');
-    state.session = { ...data, key: sectionKey, i: 0, right: 0, answered: null };
+    state.session = { ...data, key: sectionKey, i: 0, right: 0, count: 0, newDone: 0, fresh: new Set(data.fresh || []), answered: null };
     state.tracks = null;  // проценты обновятся после захода
     showQuestion();
   }
@@ -243,6 +243,8 @@
       return alert(e.message || e);
     }
     if (res.correct) s.right += 1;
+    s.count += 1;
+    if (s.fresh.has(q.id)) s.newDone += 1;
     if ("typed" in body) { s.exam_left = res.exam_left; if (state.me) state.me.exam_left = res.exam_left; }
     haptic(res.correct ? "success" : "error");
     if (q.options) {
@@ -265,6 +267,7 @@
       ${res.extra_images.map((x) => `<div class="card extra"><div class="h2">${esc(x.title)}</div><img src="${esc(x.url)}" alt="${esc(x.title)}"></div>`).join("")}
       <div class="btns">
         ${hasSol ? '<button class="btn ghost" id="sol">Полное решение</button>' : ""}
+        ${last ? "" : '<button class="btn ghost" id="stop">Закончить</button>'}
         <button class="btn" id="next">${last ? "Итог" : "Дальше"}</button>
       </div>
       <div id="solbox"></div>`;
@@ -274,6 +277,7 @@
         box.innerHTML = box.innerHTML ? "" : `<div class="card solution">${rich(res.solution)}${res.solution_images.map((u) => `<img src="${esc(u)}" alt="Решение">`).join("")}</div>`;
       };
     }
+    if (!last) document.getElementById("stop").onclick = showResult;
     document.getElementById("next").onclick = () => {
       if (last) return showResult();
       s.i += 1; s.answered = null; showQuestion();
@@ -282,16 +286,26 @@
 
   function showResult() {
     const s = state.session;
-    const n = s.questions.length;
+    const n = s.count;
+    if (!n) return s.key === "mistakes" ? showHome() : showSections();
     const pct = Math.round((100 * s.right) / n);
     setTitle("Итог", true);
+    // сколько задач номера пройдено всего (с учётом этого захода); при следующем заходе нерешённые идут первыми
+    const isSection = s.key !== "mistakes" && s.total;
+    const done = isSection ? Math.min(s.total, s.done + s.newDone) : 0;
+    const left = isSection ? s.total - done : 0;
+    const progress = isSection
+      ? `<div class="muted" style="text-align:center">В номере пройдено ${done} из ${s.total} задач${left ? ` — осталось ${left}` : " — все!"}</div>`
+      : "";
+    const againText = s.key === "mistakes" ? "Ещё раз" : left ? "Продолжить" : "Пройти ещё раз";
     render(`
       <div class="card result">
         <div class="big">${s.right} из ${n}</div>
         <div class="muted" style="text-align:center">${pct >= 80 ? "Отлично! Так держать." : pct >= 50 ? "Неплохо — ещё немного практики." : "Есть над чем поработать — ошибки попадут в «Работу над ошибками»."}</div>
+        ${progress}
       </div>
       <div class="btns">
-        <button class="btn ghost" id="again">Ещё раз</button>
+        <button class="btn ghost" id="again">${againText}</button>
         <button class="btn" id="home">На главную</button>
       </div>`);
     document.getElementById("again").onclick = () => startSession(s.key);

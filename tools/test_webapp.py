@@ -125,7 +125,8 @@ async def check_api():
         # квиз: один верный и один неверный ответ
         sess = await (await client.get("/api/session?track=ege&section=task23&mode=quiz", headers=h)).json()
         qs = sess["questions"]
-        if not 1 <= len(qs) <= server.SESSION_SIZE or any(q["options"] is None for q in qs):
+        total23 = sum(1 for q in TRACKS["ege"]["sections"]["task23"]["questions"] if q.get("id") in QUESTION_INDEX)
+        if len(qs) != total23 or any(q["options"] is None for q in qs):
             fail(f"сессия квиза: {len(qs)} вопросов")
         if any("correct" in q or "explanation" in q for q in qs):
             fail("в сессии виден правильный ответ")
@@ -148,6 +149,13 @@ async def check_api():
         t23 = next(s for s in tracks[0]["sections"] if s["key"] == "task23")
         if (t23["answered"], t23["pct"]) != (2, 50):
             fail(f"процент по №23: {t23}")
+
+        # следующий заход в номер: весь номер, нерешённые сначала, две решённые — в конце
+        nxt = await (await client.get("/api/session?track=ege&section=task23&mode=quiz", headers=h)).json()
+        ids = [q["id"] for q in nxt["questions"]]
+        if len(ids) != total23 or set(ids[-2:]) != {qs[0]["id"], qs[1]["id"]} or nxt["total"] != total23 \
+                or nxt["done"] != 2 or len(nxt["fresh"]) != total23 - 2 or set(nxt["fresh"]) & set(ids[-2:]):
+            fail(f"следующий заход: total {nxt['total']}, done {nxt['done']}, fresh {nxt['fresh']}")
 
         # работа над ошибками
         ms = await (await client.get("/api/session?section=mistakes", headers=h)).json()

@@ -356,6 +356,17 @@ def record_answer(user_id: int, section: str, correct: bool, question_id: str | 
     conn.close()
 
 
+def last_answered(user_id: int) -> dict[str, int]:
+    """{id вопроса: номер последнего ответа на него} — чем больше число, тем позже отвечал."""
+    conn = connect()
+    rows = conn.execute(
+        "SELECT question_id, MAX(id) FROM answers WHERE user_id = ? AND question_id IS NOT NULL GROUP BY question_id",
+        (user_id,),
+    ).fetchall()
+    conn.close()
+    return dict(rows)
+
+
 def get_mistakes(user_id: int) -> list[str]:
     """id вопросов, на которые последний ответ пользователя был неверным
     (самые свежие ошибки первыми). Вопрос уходит из списка, как только на него

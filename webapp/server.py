@@ -29,7 +29,6 @@ DEV = os.environ.get("WEBAPP_DEV") == "1"
 # Тестировщики: могут включать себе Premium переключателем в приложении (пока нет оплаты).
 TESTERS = {881618387} | {int(x) for x in os.environ.get("WEBAPP_TESTERS", "").split(",") if x.strip().isdigit()}
 INIT_DATA_MAX_AGE = 24 * 3600
-SESSION_SIZE = 10          # вопросов за один заход в номер
 FREE_EXAM_PER_DAY = 5      # бесплатно задач в день «как на экзамене» (с вписанным ответом)
 TRACK_ORDER = ["ege", "oge", "grades_7_9"]
 
@@ -218,7 +217,8 @@ async def api_session(request: web.Request) -> web.Response:
     uid = current_user(request)["id"]
     mode = "exam" if request.query.get("mode") == "exam" else "quiz"
     if request.query.get("section") == "mistakes":
-        qids = core.get_mistakes(uid)[:SESSION_SIZE]
+        qids = core.get_mistakes(uid)
+        total, done, fresh = len(qids), 0, []
         title = "Работа над ошибками"
     else:
         track = TRACKS.get(request.query.get("track", ""))
@@ -226,11 +226,16 @@ async def api_session(request: web.Request) -> web.Response:
         if not section:
             raise web.HTTPNotFound(text="Нет такого раздела")
         qids = [q["id"] for q in section["questions"] if q.get("id") in QUESTION_INDEX]
+        # весь номер сразу: сначала задачи, которые ещё не решал (в случайном порядке), потом — давно решённые
+        seen = core.last_answered(uid)
         random.shuffle(qids)
-        qids = qids[:SESSION_SIZE]
+        qids.sort(key=lambda i: seen.get(i, 0))
+        total, done = len(qids), sum(1 for i in qids if i in seen)
+        fresh = [i for i in qids if i not in seen]
         label = section.get("button") or section["title"]
         title = plain(f"{track['title']} {label}" if section.get("group") else section["title"])
     return web.json_response({"title": title, "mode": mode, "exam_left": exam_left(uid), "exam_limit": FREE_EXAM_PER_DAY,
+                              "total": total, "done": done, "fresh": fresh,
                               "questions": [question_payload(i, mode) for i in qids]})
 
 
