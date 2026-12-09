@@ -61,7 +61,8 @@
         </div>`;
     }
     const ph = q.kind === "number" ? "например, 2,5" : q.kind === "seq" ? "например, 21" : "например, 134";
-    const mode = q.kind === "number" ? "decimal" : "numeric";
+    // ответ со степенью десяти («2·10^5») на цифровой клавиатуре не набрать
+    const mode = q.kind === "number" ? (q.hint && q.hint.includes("10^") ? "text" : "decimal") : "numeric";
     return `<div class="answer-row"><input id="ans" inputmode="${mode}" autocomplete="off" placeholder="${ph}" value="${esc(v)}" aria-label="Ответ"></div>`;
   }
   function readBlank(q) {

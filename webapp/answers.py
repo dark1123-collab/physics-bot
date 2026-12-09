@@ -5,6 +5,10 @@
   set     «Вариант 2» + строка «Вариант 2: 1, 3, 4», «1 и 5» → цифры в любом порядке («134»)
   seq     «Вариант 3: Энергия — 2, Работа — 3»    → цифры по порядку («23»)
   pm      «(3,4 ± 0,2) В»                         → значение и погрешность
+  number  ещё: «В 2 раза», «Уменьшится в 3 раза» → 2/3; «Точка 4», «Стрелка 2» → номер;
+          «1·10⁵ Па» → 100000 (вписать можно и «1·10^5»); «156 000 Дж»
+  set     «Вариант 3» без строк «Вариант N: …», а в тексте пронумерованы утверждения 1)–4) — номер утверждения (ОГЭ №5)
+  choice  ОГЭ №3: варианты показываем пронумерованными, вписывают номер
 Остальное (текстовые ответы второй части) вписать нельзя — показываем варианты.
 
 Баллы ЕГЭ: за 2-балльное задание одна ошибка даёт 1 балл (для set — одна лишняя или
@@ -29,9 +33,27 @@ EGE_PASS = 36
 EGE_MINUTES = 235
 
 
+_SUPD = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
+_POW = re.compile(r"([-−]?\d+(?:[.,]\d+)?)\s*[·*×x]\s*10\s*\^?\s*\(?\s*([-−⁻]?[\d⁰¹²³⁴⁵⁶⁷⁸⁹]+)\s*\)?")
+_TIMES = re.compile(r"(?:(?:увеличи|уменьши)[а-яё]*\s+)?в\s+(\d+(?:[.,]\d+)?)\s+раз[а]?", re.I)
+_PICK = re.compile(r"(?:на\s+|в\s+|через\s+|для\s+)?(?:участ[а-я]*|точк[а-я]*|предмет[а-я]*|стрелк[а-я]*|график[а-я]*|"
+                   r"рисун[а-я]*|положени[а-я]*|траектори[а-я]*|сосуд[а-я]*|опыт[а-я]*|вектор[а-я]*|случа[а-я]*|"
+                   r"трубк[а-я]*|жидкост[а-я]*|брус[а-я]*|шар[а-я]*)\s+(\d)", re.I)
+# разделы, где на экзамене варианты ответа пронумерованы и вписывают номер
+CHOICE_SECTIONS = {("oge", "task03")}
+
+
 def parse_number(text) -> float | None:
+    t = re.sub(r"(?<=\d)[\s\u00a0](?=\d{3}\b)", "", str(text).strip())   # «156 000» → 156000
+    m = _POW.fullmatch(t)
+    if m:
+        base, exp = parse_number(m.group(1)), m.group(2).translate(_SUPD).replace("−", "-")
+        try:
+            return None if base is None else base * 10 ** int(exp)
+        except ValueError:
+            return None
     try:
-        return float(str(text).strip().replace("−", "-").replace(",", ".").replace(" ", ""))
+        return float(t.replace("−", "-").replace(",", ".").replace(" ", ""))
     except ValueError:
         return None
 
@@ -47,6 +69,9 @@ def blank_answer(q: dict) -> dict | None:
     if v:
         line = next((m.group(2) for m in _VARIANT.finditer(q["text"]) if m.group(1) == v.group(1)), None)
         if not line:
+            # ОГЭ №5: правильный «Вариант N» — это само утверждение N) из текста
+            if re.search(rf"(?m)^{v.group(1)}\)\s", q["text"]) and not _VARIANT.search(q["text"]):
+                return {"kind": "set", "value": v.group(1), "unit": "", "shown": v.group(1), "single": True}
             return None
         if "—" in line:
             digits = re.findall(r"—\s*(\d)\b", line)
@@ -65,7 +90,27 @@ def blank_answer(q: dict) -> dict | None:
         if value is None or err is None or re.search(r"[0-9]", unit):
             return None
         return {"kind": "pm", "value": [value, err], "unit": unit, "shown": f"({_fmt(value)} ± {_fmt(err)}) {unit}".strip()}
-    m = _NUM.fullmatch(correct)
+    section = _section_of(q)
+    if section in CHOICE_SECTIONS and len(q["options"]) <= 9:
+        n = str(q["correct"] + 1)
+        return {"kind": "set", "value": n, "unit": "", "shown": f"{n}) {correct}", "choices": list(q["options"]), "single": True}
+    t = _TIMES.fullmatch(correct.rstrip("."))
+    if t:
+        value = parse_number(t.group(1))
+        # «Увеличится в 3 раза» и «Уменьшится в 3 раза» среди вариантов — одним числом не различить
+        same = [o for o in q["options"] if (m2 := _TIMES.fullmatch(o.strip().rstrip("."))) and parse_number(m2.group(1)) == value]
+        if len(same) > 1:
+            return None
+        return {"kind": "number", "value": value, "unit": "", "shown": correct}
+    t = _PICK.fullmatch(correct.rstrip("."))
+    if t:
+        return {"kind": "number", "value": float(t.group(1)), "unit": "", "shown": correct}
+    pw = re.fullmatch(r"(.*?\d[\d⁰¹²³⁴⁵⁶⁷⁸⁹⁻]*\)?)\s*([^\d·*×^]*)", correct)
+    if pw and _POW.fullmatch(pw.group(1)):
+        value = parse_number(pw.group(1))
+        if value is not None:
+            return {"kind": "number", "value": value, "unit": pw.group(2).strip(), "shown": correct}
+    m = _NUM.fullmatch(re.sub(r"(?<=\d)[\s\u00a0](?=\d{3}\b)", "", correct))
     if not m:
         return None
     unit = (m.group(2) or "").strip()
@@ -77,17 +122,33 @@ def blank_answer(q: dict) -> dict | None:
     return {"kind": "number", "value": value, "unit": unit, "shown": correct}
 
 
+def _section_of(q: dict) -> tuple | None:
+    from questions import QUESTION_INDEX
+    where = QUESTION_INDEX.get(q.get("id"))
+    return (where[0], where[1]) if where else None
+
+
 def question_text_for_blank(q: dict, blank: dict | None) -> str:
-    """Текст без строк «Вариант N: …» — в бланке варианты не подсказываем."""
+    """Текст без строк «Вариант N: …» — в бланке варианты не подсказываем; для choice — варианты с номерами."""
+    if blank and blank.get("choices"):
+        return q["text"].rstrip() + "\n\n" + "\n".join(f"{i}) {o}" for i, o in enumerate(blank["choices"], 1))
     if blank and blank["kind"] in ("set", "seq") and _VARIANT.search(q["text"]):
         return _VARIANT.sub("", q["text"]).rstrip()
     return q["text"]
 
 
+def _big(blank: dict) -> bool:
+    """Ответ со степенью десяти: вписывать удобнее «2·10^5» (на телефоне — обычная клавиатура)."""
+    v = abs(blank["value"]) if blank["kind"] == "number" else 0
+    return v >= 1e5 or 0 < v < 1e-3
+
+
 def hint(blank: dict) -> str:
     return {
-        "number": "Число; десятичную часть — через запятую, единицы писать не нужно",
-        "set": "Номера верных утверждений цифрами, без пробелов и запятых, например 134",
+        "number": "Число; десятичную часть — через запятую, единицы писать не нужно"
+                  + ("; степень можно так: 2·10^5" if _big(blank) else ""),
+        "set": "Номер верного ответа — одна цифра" if blank.get("single") else
+               "Номера верных утверждений цифрами, без пробелов и запятых, например 134",
         "seq": "Цифры по порядку, без пробелов, например 21",
         "pm": "Значение и погрешность — в отдельных полях",
     }[blank["kind"]]

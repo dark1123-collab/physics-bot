@@ -64,7 +64,9 @@ def check_exam_parse():
         b = answers.blank_answer({"options": [text], "correct": 0, "text": body})
         return b and (b["kind"], b["value"], b["unit"])
     cases = {"6 кДж": ("number", 6.0, "кДж"), "4,5 кДж": ("number", 4.5, "кДж"), "−2 м/с": ("number", -2.0, "м/с"),
-             "120": ("number", 120.0, ""), "2 м/с²": ("number", 2.0, "м/с²"), "2·10⁻⁶ Кл": None, "F = ma": None,
+             "120": ("number", 120.0, ""), "2 м/с²": ("number", 2.0, "м/с²"), "2·10⁻⁶ Кл": ("number", 2e-06, "Кл"), "F = ma": None,
+             "В 2 раза": ("number", 2.0, ""), "Уменьшится в 3 раза": ("number", 3.0, ""), "Точка 4": ("number", 4.0, ""),
+             "156 000 Дж": ("number", 156000.0, "Дж"), "1·10⁵ Па": ("number", 100000.0, "Па"),
              "1 и 5": ("set", "15", ""), "(3,4 ± 0,2) В": ("pm", [3.4, 0.2], "В"), "Вариант 2": None}
     for text, want in cases.items():
         if kind(text) != want:
