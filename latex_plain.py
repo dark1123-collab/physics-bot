@@ -19,6 +19,7 @@ _SYMBOLS = {
     "phi": "φ", "varphi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω", "Delta": "Δ", "Phi": "Φ", "Omega": "Ω",
     "Sigma": "Σ", "Lambda": "Λ", "Pi": "Π", "Gamma": "Γ", "Psi": "Ψ", "ell": "ℓ", "hbar": "ħ",
 }
+_FUNCS = {"sin", "cos", "tg", "ctg", "ln", "lg", "log", "exp"}
 _MATH = re.compile(r"\$\$(.+?)\$\$|\$(.+?)\$", re.S)
 
 
@@ -68,7 +69,7 @@ def _convert(s: str) -> str:
                 b, i = _group(s, i)
                 out.append(f"{_paren(_convert(a))}/{_paren(_convert(b))}")
                 gap = re.match(r"\s*", s[i:]).group(0)
-                if re.match(r"[\w(]|\\(?:[a-zA-Z]+\{|[a-zA-Z]*frac|sqrt|left|alpha|beta|gamma|delta|eta|theta|lambda|mu|nu|pi|rho|sigma|tau|phi|varphi|omega|Delta)(?![a-zA-Z])", s[i + len(gap):]):
+                if re.match(r"[\w(]|\\(?:[a-zA-Z]+\{|[a-zA-Z]*frac|sqrt|left|sin|cos|tg|ctg|ln|alpha|beta|gamma|delta|eta|theta|lambda|mu|nu|pi|rho|sigma|tau|phi|varphi|omega|Delta)(?![a-zA-Z])", s[i + len(gap):]):
                     out.append("·")  # \frac{m}{M}R — дробь, умноженная на R
                     i += len(gap)
             elif name == "sqrt":
@@ -81,6 +82,10 @@ def _convert(s: str) -> str:
                 out.append(a + ("⃗" if name == "vec" and len(a) == 1 else ""))
             elif name in ("left", "right", "big", "Big", "displaystyle"):
                 continue
+            elif name in _FUNCS:
+                if out and re.search(r"[\w)²³⁰-⁹₀-₉]$", out[-1]):
+                    out.append("·")  # A\sin\omega t → A·sinωt
+                out.append(name)
             else:
                 out.append(_SYMBOLS.get(name, name))
         elif c in "^_":

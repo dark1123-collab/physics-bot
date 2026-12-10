@@ -182,3 +182,6 @@ main > * { flex-shrink: 0; }
 .ncell.n, .nlegend i.n { background: var(--bg); color: var(--muted); }
 .nlegend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); font-weight: 700; }
 .nlegend span { display: inline-flex; align-items: center; gap: 5px; } .nlegend i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+/* двухэтажные формулы в условии и на кнопках — место сверху и снизу, чтобы строки не слипались */
+.q-text .katex, .opt .katex { display: inline-block; padding: 3px 0; }
+.q-text .katex:has(.mfrac), .opt .katex:has(.mfrac) { padding: 6px 0; }

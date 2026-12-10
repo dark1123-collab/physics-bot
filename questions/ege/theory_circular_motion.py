@@ -7,7 +7,7 @@ TITLE = '🔄 Кинематика окружности и колебания'
 QUESTIONS = [
     {
         "text": "Какая формула связывает период обращения T тела по окружности с частотой ν?",
-        "options": ["T = ν", "T = 1/ν", "T = ν/2π", "T = 2πν"],
+        "options": ["$T = \\nu$", "$T = \\dfrac{1}{\\nu}$", "$T = \\dfrac{\\nu}{2\\pi}$", "$T = 2\\pi\\nu$"],
         "correct": 1,
         "explanation": (
             r"$$T = \frac{1}{\nu}$$" "\n"
@@ -16,7 +16,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт период T через время t и число оборотов N, совершённых за это время?",
-        "options": ["T = N/t", "T = t/N", "T = t + N", "T = tN"],
+        "options": ["$T = \\dfrac{N}{t}$", "$T = \\dfrac{t}{N}$", "$T = t + N$", "$T = tN$"],
         "correct": 1,
         "explanation": (
             r"$$T = \frac{t}{N}$$" "\n"
@@ -25,7 +25,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт частоту обращения ν через время t и число оборотов N?",
-        "options": ["ν = Nt", "ν = t/N", "ν = N/t", "ν = N + t"],
+        "options": ["$\\nu = Nt$", "$\\nu = \\dfrac{t}{N}$", "$\\nu = \\dfrac{N}{t}$", "$\\nu = N + t$"],
         "correct": 2,
         "explanation": (
             r"$$\nu = \frac{N}{t}$$" "\n"
@@ -34,7 +34,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула связывает угловую скорость ω с периодом обращения T?",
-        "options": ["ω = 2πT", "ω = 2π/T", "ω = π/T", "ω = T/2π"],
+        "options": ["$\\omega = 2\\pi T$", "$\\omega = \\dfrac{2\\pi}{T}$", "$\\omega = \\dfrac{\\pi}{T}$", "$\\omega = \\dfrac{T}{2\\pi}$"],
         "correct": 1,
         "explanation": (
             r"$$\omega = \frac{2\pi}{T}$$" "\n"
@@ -43,7 +43,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула связывает угловую скорость ω с частотой обращения ν?",
-        "options": ["ω = ν/2π", "ω = 2πν", "ω = πν", "ω = 2π/ν"],
+        "options": ["$\\omega = \\dfrac{\\nu}{2\\pi}$", "$\\omega = 2\\pi\\nu$", "$\\omega = \\pi\\nu$", "$\\omega = \\dfrac{2\\pi}{\\nu}$"],
         "correct": 1,
         "explanation": (
             r"$$\omega = 2\pi\nu$$" "\n"
@@ -53,7 +53,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт линейную скорость v тела, движущегося по окружности радиусом R, через период T?",
-        "options": ["v = T/(2πR)", "v = 2πR/T", "v = 2πRT", "v = R/(2πT)"],
+        "options": ["$v = \\dfrac{T}{2\\pi R}$", "$v = \\dfrac{2\\pi R}{T}$", "$v = 2\\pi RT$", "$v = \\dfrac{R}{2\\pi T}$"],
         "correct": 1,
         "explanation": (
             r"$$v = \frac{2\pi R}{T}$$" "\n"
@@ -62,7 +62,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт линейную скорость v через радиус R и частоту обращения ν?",
-        "options": ["v = ν/(2πR)", "v = R/(2πν)", "v = 2πR/ν", "v = 2πRν"],
+        "options": ["$v = \\dfrac{\\nu}{2\\pi R}$", "$v = \\dfrac{R}{2\\pi\\nu}$", "$v = \\dfrac{2\\pi R}{\\nu}$", "$v = 2\\pi R\\nu$"],
         "correct": 3,
         "explanation": (
             r"$$v = 2\pi R\nu$$" "\n"
@@ -72,13 +72,13 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула связывает линейную скорость v с угловой скоростью ω и радиусом окружности R?",
-        "options": ["v = ωR", "v = ω/R", "v = R/ω", "v = ω + R"],
+        "options": ["$v = \\omega R$", "$v = \\dfrac{\\omega}{R}$", "$v = \\dfrac{R}{\\omega}$", "$v = \\omega + R$"],
         "correct": 0,
         "explanation": "<code>v = ωR</code> — линейная скорость точки на окружности пропорциональна угловой скорости и радиусу.",
     },
     {
         "text": "Какая формула задаёт центростремительное ускорение aц тела, движущегося по окружности радиусом R со скоростью v?",
-        "options": ["aц = v/R", "aц = R/v²", "aц = v²/R", "aц = v²R"],
+        "options": ["$a_{\\text{ц}} = \\dfrac{v}{R}$", "$a_{\\text{ц}} = \\dfrac{R}{v^2}$", "$a_{\\text{ц}} = \\dfrac{v^2}{R}$", "$a_{\\text{ц}} = v^2R$"],
         "correct": 2,
         "explanation": (
             r"$$a_{\text{ц}} = \frac{v^2}{R}$$" "\n"
@@ -87,13 +87,13 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт центростремительное ускорение aц через угловую скорость ω и радиус R?",
-        "options": ["aц = ω²/R", "aц = ω²R", "aц = R/ω²", "aц = ωR"],
+        "options": ["$a_{\\text{ц}} = \\dfrac{\\omega^2}{R}$", "$a_{\\text{ц}} = \\omega^2R$", "$a_{\\text{ц}} = \\dfrac{R}{\\omega^2}$", "$a_{\\text{ц}} = \\omega R$"],
         "correct": 1,
         "explanation": "<code>aц = ω²R</code> — эквивалентная форма центростремительного ускорения через угловую скорость.",
     },
     {
         "text": "Какая формула задаёт центростремительное ускорение aц через угловую скорость ω и линейную скорость v?",
-        "options": ["aц = ωv", "aц = ω + v", "aц = v/ω", "aц = ω/v"],
+        "options": ["$a_{\\text{ц}} = \\omega v$", "$a_{\\text{ц}} = \\omega + v$", "$a_{\\text{ц}} = \\dfrac{v}{\\omega}$", "$a_{\\text{ц}} = \\dfrac{\\omega}{v}$"],
         "correct": 0,
         "explanation": "<code>aц = ωv</code> — ещё одна эквивалентная форма записи центростремительного ускорения.",
     },
@@ -119,7 +119,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула связывает длину волны λ со скоростью её распространения v и периодом T?",
-        "options": ["λ = vT", "λ = v/T", "λ = v + T", "λ = T/v"],
+        "options": ["$\\lambda = vT$", "$\\lambda = \\dfrac{v}{T}$", "$\\lambda = v + T$", "$\\lambda = \\dfrac{T}{v}$"],
         "correct": 0,
         "explanation": "<code>λ = vT</code> — длина волны равна расстоянию, которое волна проходит за один период.",
     },

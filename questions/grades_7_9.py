@@ -113,7 +113,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт скорость равномерного движения через путь s и время t?",
-                "options": ["v = s/t", "v = t/s", "v = s·t", "v = s + t"],
+                "options": ["$v = \\dfrac{s}{t}$", "$v = \\dfrac{t}{s}$", "$v = s\\cdot t$", "$v = s + t$"],
                 "correct": 0,
                 "explanation": (
                     r"$$v = \frac{s}{t}$$" "\n"
@@ -144,7 +144,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт плотность вещества через массу m и объём V?",
-                "options": ["ρ = V/m", "ρ = m/V", "ρ = mV", "ρ = m + V"],
+                "options": ["$\\rho = \\dfrac{V}{m}$", "$\\rho = \\dfrac{m}{V}$", "$\\rho = mV$", "$\\rho = m + V$"],
                 "correct": 1,
                 "explanation": (
                     r"$$\rho = \frac{m}{V}$$" "\n"
@@ -164,13 +164,13 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула — закон Гука для силы упругости пружины?",
-                "options": ["F = k/x", "F = kx", "F = kx²", "F = x/k"],
+                "options": ["$F = \\dfrac{k}{x}$", "$F = kx$", "$F = kx^2$", "$F = \\dfrac{x}{k}$"],
                 "correct": 1,
                 "explanation": "<code>F = kx</code> — сила упругости пропорциональна деформации пружины.",
             },
             {
                 "text": "Какая формула задаёт силу тяжести, действующую на тело массой m?",
-                "options": ["F = m/g", "F = mg", "F = g/m", "F = mg²"],
+                "options": ["$F = \\dfrac{m}{g}$", "$F = mg$", "$F = \\dfrac{g}{m}$", "$F = mg^2$"],
                 "correct": 1,
                 "explanation": "<code>F = mg</code> — сила тяжести пропорциональна массе тела.",
             },
@@ -204,7 +204,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт силу трения скольжения?",
-                "options": ["Fтр = μN", "Fтр = N/μ", "Fтр = μ + N", "Fтр = μ/N"],
+                "options": ["$F_{\\text{тр}} = \\mu N$", "$F_{\\text{тр}} = \\dfrac{N}{\\mu}$", "$F_{\\text{тр}} = \\mu + N$", "$F_{\\text{тр}} = \\dfrac{\\mu}{N}$"],
                 "correct": 0,
                 "explanation": "<code>Fтр = μN</code> — сила трения скольжения пропорциональна коэффициенту трения и силе нормальной реакции опоры.",
             },
@@ -237,7 +237,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт давление твёрдого тела через силу F и площадь опоры S?",
-                "options": ["p = S/F", "p = F/S", "p = F + S", "p = FS"],
+                "options": ["$p = \\dfrac{S}{F}$", "$p = \\dfrac{F}{S}$", "$p = F + S$", "$p = FS$"],
                 "correct": 1,
                 "explanation": (
                     r"$$p = \frac{F}{S}$$" "\n"
@@ -279,7 +279,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт гидростатическое давление жидкости на глубине h?",
-                "options": ["p = ρgh", "p = ρgh²", "p = ρh/g", "p = ρg/h"],
+                "options": ["$p = \\rho gh$", "$p = \\rho gh^2$", "$p = \\dfrac{\\rho h}{g}$", "$p = \\dfrac{\\rho g}{h}$"],
                 "correct": 0,
                 "explanation": "<code>p = ρgh</code> — давление столба жидкости пропорционально плотности жидкости и глубине.",
             },
@@ -325,7 +325,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт архимедову (выталкивающую) силу?",
-                "options": ["Fарх = ρg/V", "Fарх = ρgV", "Fарх = ρgV²", "Fарх = ρV/g"],
+                "options": ["$F_{\\text{арх}} = \\dfrac{\\rho g}{V}$", "$F_{\\text{арх}} = \\rho gV$", "$F_{\\text{арх}} = \\rho gV^2$", "$F_{\\text{арх}} = \\dfrac{\\rho V}{g}$"],
                 "correct": 1,
                 "explanation": "<code>Fарх = ρgV</code>, где ρ — плотность жидкости или газа, V — объём погружённой части тела.",
             },
@@ -358,13 +358,13 @@ GRADES_7_9_SECTIONS = {
         "questions": [
             {
                 "text": "Какая формула задаёт механическую работу через силу F и путь s (сила и путь сонаправлены)?",
-                "options": ["A = Fs²", "A = F + s", "A = F/s", "A = Fs"],
+                "options": ["$A = Fs^2$", "$A = F + s$", "$A = \\dfrac{F}{s}$", "$A = Fs$"],
                 "correct": 3,
                 "explanation": "<code>A = Fs</code> — работа равна произведению силы на путь, пройденный в направлении её действия.",
             },
             {
                 "text": "Какая формула задаёт мощность через работу A и время t?",
-                "options": ["N = t/A", "N = A + t", "N = At", "N = A/t"],
+                "options": ["$N = \\dfrac{t}{A}$", "$N = A + t$", "$N = At$", "$N = \\dfrac{A}{t}$"],
                 "correct": 3,
                 "explanation": (
                     r"$$N = \frac{A}{t}$$" "\n"
@@ -384,7 +384,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт момент силы через силу F и плечо l?",
-                "options": ["M = F + l", "M = Fl", "M = Fl²", "M = F/l"],
+                "options": ["$M = F + l$", "$M = Fl$", "$M = Fl^2$", "$M = \\dfrac{F}{l}$"],
                 "correct": 1,
                 "explanation": "<code>M = Fl</code> — момент силы равен произведению силы на плечо.",
             },
@@ -421,7 +421,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт кинетическую энергию тела?",
-                "options": ["Eк = mv/2", "Eк = m²v/2", "Eк = mv²/2", "Eк = mv²"],
+                "options": ["$E_{\\text{к}} = \\dfrac{mv}{2}$", "$E_{\\text{к}} = \\dfrac{m^2v}{2}$", "$E_{\\text{к}} = \\dfrac{mv^2}{2}$", "$E_{\\text{к}} = mv^2$"],
                 "correct": 2,
                 "explanation": (
                     r"$$E_{\text{к}} = \frac{mv^2}{2}$$" "\n"
@@ -430,7 +430,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт потенциальную энергию тела, поднятого на высоту h?",
-                "options": ["Eп = mgh", "Eп = mgh²", "Eп = mh/g", "Eп = mg/h"],
+                "options": ["$E_{\\text{п}} = mgh$", "$E_{\\text{п}} = mgh^2$", "$E_{\\text{п}} = \\dfrac{mh}{g}$", "$E_{\\text{п}} = \\dfrac{mg}{h}$"],
                 "correct": 0,
                 "explanation": "<code>Eп = mgh</code> — потенциальная энергия пропорциональна массе, ускорению свободного падения и высоте.",
             },
@@ -496,7 +496,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт количество теплоты для нагревания тела массой m на Δt?",
-                "options": ["Q = cmΔt", "Q = cm/Δt", "Q = cm + Δt", "Q = c/(mΔt)"],
+                "options": ["$Q = cm\\Delta t$", "$Q = \\dfrac{cm}{\\Delta t}$", "$Q = cm + \\Delta t$", "$Q = \\dfrac{c}{m\\Delta t}$"],
                 "correct": 0,
                 "explanation": "<code>Q = cmΔt</code>, где c — удельная теплоёмкость вещества.",
             },
@@ -513,19 +513,19 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт энергию, выделяющуюся при полном сгорании топлива?",
-                "options": ["Q = qm", "Q = q/m", "Q = q + m", "Q = qm²"],
+                "options": ["$Q = qm$", "$Q = \\dfrac{q}{m}$", "$Q = q + m$", "$Q = qm^2$"],
                 "correct": 0,
                 "explanation": "<code>Q = qm</code>, где q — удельная теплота сгорания топлива.",
             },
             {
                 "text": "Какая формула задаёт теплоту, необходимую для плавления тела?",
-                "options": ["Q = λ/m", "Q = λm²", "Q = λm", "Q = λ + m"],
+                "options": ["$Q = \\dfrac{\\lambda}{m}$", "$Q = \\lambda m^2$", "$Q = \\lambda m$", "$Q = \\lambda + m$"],
                 "correct": 2,
                 "explanation": "<code>Q = λm</code>, где λ — удельная теплота плавления вещества.",
             },
             {
                 "text": "Какая формула задаёт теплоту, необходимую для парообразования?",
-                "options": ["Q = L − m", "Q = L/m", "Q = Lm", "Q = Lm²"],
+                "options": ["$Q = L - m$", "$Q = \\dfrac{L}{m}$", "$Q = Lm$", "$Q = Lm^2$"],
                 "correct": 2,
                 "explanation": "<code>Q = Lm</code>, где L — удельная теплота парообразования.",
             },
@@ -575,7 +575,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула — закон Кулона для двух точечных зарядов на расстоянии r?",
-                "options": ["F = k(q₁+q₂)/r²", "F = kq₁q₂/r", "F = kq₁q₂/r²", "F = kq₁q₂r²"],
+                "options": ["$F = \\dfrac{k(q_1+q_2)}{r^2}$", "$F = \\dfrac{kq_1q_2}{r}$", "$F = \\dfrac{kq_1q_2}{r^2}$", "$F = kq_1q_2r^2$"],
                 "correct": 2,
                 "explanation": "Сила кулоновского взаимодействия убывает обратно пропорционально квадрату расстояния между зарядами.",
             },
@@ -636,7 +636,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт силу тока через заряд q и время t?",
-                "options": ["I = q + t", "I = q/t", "I = t/q", "I = qt"],
+                "options": ["$I = q + t$", "$I = \\dfrac{q}{t}$", "$I = \\dfrac{t}{q}$", "$I = qt$"],
                 "correct": 1,
                 "explanation": (
                     r"$$I = \frac{q}{t}$$" "\n"
@@ -645,7 +645,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт напряжение через работу поля A и заряд q?",
-                "options": ["U = q/A", "U = A/q", "U = Aq", "U = A + q"],
+                "options": ["$U = \\dfrac{q}{A}$", "$U = \\dfrac{A}{q}$", "$U = Aq$", "$U = A + q$"],
                 "correct": 1,
                 "explanation": (
                     r"$$U = \frac{A}{q}$$" "\n"
@@ -654,7 +654,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула — закон Ома для участка цепи?",
-                "options": ["I = R/U", "I = U/R", "I = UR", "I = U + R"],
+                "options": ["$I = \\dfrac{R}{U}$", "$I = \\dfrac{U}{R}$", "$I = UR$", "$I = U + R$"],
                 "correct": 1,
                 "explanation": (
                     r"$$I = \frac{U}{R}$$" "\n"
@@ -663,7 +663,7 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Какая формула задаёт сопротивление через удельное сопротивление ρ, длину l и площадь S?",
-                "options": ["R = ρl/S", "R = ρlS", "R = ρS/l", "R = ρ/(lS)"],
+                "options": ["$R = \\dfrac{\\rho l}{S}$", "$R = \\rho lS$", "$R = \\dfrac{\\rho S}{l}$", "$R = \\dfrac{\\rho}{lS}$"],
                 "correct": 0,
                 "explanation": "Сопротивление проводника растёт с увеличением длины и уменьшается с увеличением площади сечения.",
             },
@@ -675,19 +675,19 @@ GRADES_7_9_SECTIONS = {
             },
             {
                 "text": "Как связаны величины при параллельном соединении проводников?",
-                "options": ["R=R₁+R₂", "Напряжение везде разное", "U₁=U₂, I=I₁+I₂, 1/R=1/R₁+1/R₂", "I₁=I₂, U=U₁+U₂"],
+                "options": ["$R=R_1+R_2$", "Напряжение везде разное", "$U_1=U_2, I=I_1+I_2, \\dfrac{1}{R}=\\dfrac{1}{R_1}+\\dfrac{1}{R_2}$", "$I_1=I_2, U=U_1+U_2$"],
                 "correct": 2,
                 "explanation": "При параллельном соединении напряжение одинаково на всех участках, а общий ток равен сумме токов ветвей.",
             },
             {
                 "text": "Какая формула задаёт мощность электрического тока через напряжение U и силу тока I?",
-                "options": ["P = U + I", "P = I/U", "P = U/I", "P = UI"],
+                "options": ["$P = U + I$", "$P = \\dfrac{I}{U}$", "$P = \\dfrac{U}{I}$", "$P = UI$"],
                 "correct": 3,
                 "explanation": "<code>P = UI</code> — мощность тока равна произведению напряжения на силу тока.",
             },
             {
                 "text": "Какая формула — закон Джоуля-Ленца для количества теплоты?",
-                "options": ["Q = I²R/t", "Q = I²Rt", "Q = IRt", "Q = IR/t"],
+                "options": ["$Q = \\dfrac{I^2R}{t}$", "$Q = I^2Rt$", "$Q = IRt$", "$Q = \\dfrac{IR}{t}$"],
                 "correct": 1,
                 "explanation": "<code>Q = I²Rt</code> — теплота, выделяемая проводником, пропорциональна квадрату силы тока.",
             },

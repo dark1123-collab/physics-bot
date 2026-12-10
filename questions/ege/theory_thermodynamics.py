@@ -7,7 +7,7 @@ TITLE = '🌡 МКТ и термодинамика'
 QUESTIONS = [
     {
         "text": "Какое уравнение связывает давление p, объём V, количество вещества ν, универсальную газовую постоянную R и температуру T идеального газа?",
-        "options": ["pV = νRT", "pV = νR/T", "p/V = νRT", "pV² = νRT"],
+        "options": ["$pV = \\nu RT$", "$pV = \\dfrac{\\nu R}{T}$", "$\\dfrac{p}{V} = \\nu RT$", "$pV^2 = \\nu RT$"],
         "correct": 0,
         "explanation": (
             r"$$pV = \nu RT$$" "\n"
@@ -17,13 +17,13 @@ QUESTIONS = [
     },
     {
         "text": "Какой закон описывает изотермический процесс (T = const) для идеального газа?",
-        "options": ["pT = const", "V/T = const", "pV = const", "p/T = const"],
+        "options": ["$pT = \\text{const}$", "$\\dfrac{V}{T} = \\text{const}$", "$pV = \\text{const}$", "$\\dfrac{p}{T} = \\text{const}$"],
         "correct": 2,
         "explanation": "Закон Бойля-Мариотта: <code>pV = const</code> при постоянной температуре.",
     },
     {
         "text": "Какой закон описывает изобарный процесс (p = const)?",
-        "options": ["VT = const", "pV = const", "V/T = const", "p/T = const"],
+        "options": ["$VT = \\text{const}$", "$pV = \\text{const}$", "$\\dfrac{V}{T} = \\text{const}$", "$\\dfrac{p}{T} = \\text{const}$"],
         "correct": 2,
         "explanation": (
             "Закон Гей-Люссака — при постоянном давлении:\n"
@@ -32,7 +32,7 @@ QUESTIONS = [
     },
     {
         "text": "Какой закон описывает изохорный процесс (V = const)?",
-        "options": ["p/T = const", "pV = const", "V/T = const", "pT = const"],
+        "options": ["$\\dfrac{p}{T} = \\text{const}$", "$pV = \\text{const}$", "$\\dfrac{V}{T} = \\text{const}$", "$pT = \\text{const}$"],
         "correct": 0,
         "explanation": (
             "Закон Шарля — при постоянном объёме:\n"
@@ -41,7 +41,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт внутреннюю энергию одноатомного идеального газа количеством вещества ν при температуре T?",
-        "options": ["U = (1/2)νRT", "U = (2/3)νRT", "U = (3/2)νRT", "U = 3νRT"],
+        "options": ["$U = \\dfrac{1}{2}\\nu RT$", "$U = \\dfrac{2}{3}\\nu RT$", "$U = \\dfrac{3}{2}\\nu RT$", "$U = 3\\nu RT$"],
         "correct": 2,
         "explanation": (
             r"$$U = \frac{3}{2}\nu RT$$" "\n"
@@ -56,31 +56,31 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт количество теплоты Q, необходимое для нагревания тела массой m на ΔT при удельной теплоёмкости c?",
-        "options": ["Q = c/(mΔT)", "Q = c + mΔT", "Q = cmΔT", "Q = cm/ΔT"],
+        "options": ["$Q = \\dfrac{c}{m\\Delta T}$", "$Q = c + m\\Delta T$", "$Q = cm\\Delta T$", "$Q = \\dfrac{cm}{\\Delta T}$"],
         "correct": 2,
         "explanation": "<code>Q = cmΔT</code> — количество теплоты пропорционально массе, теплоёмкости и изменению температуры.",
     },
     {
         "text": "Какая формула задаёт количество теплоты, необходимое для плавления тела массой m с удельной теплотой плавления λ?",
-        "options": ["Q = λ/m", "Q = λ + m", "Q = λm²", "Q = λm"],
+        "options": ["$Q = \\dfrac{\\lambda}{m}$", "$Q = \\lambda + m$", "$Q = \\lambda m^2$", "$Q = \\lambda m$"],
         "correct": 3,
         "explanation": "<code>Q = λm</code> — теплота плавления пропорциональна массе тела.",
     },
     {
         "text": "Какая формула задаёт количество теплоты для превращения жидкости массой m в пар при удельной теплоте парообразования L?",
-        "options": ["Q = L/m", "Q = Lm", "Q = Lm²", "Q = L − m"],
+        "options": ["$Q = \\dfrac{L}{m}$", "$Q = Lm$", "$Q = Lm^2$", "$Q = L - m$"],
         "correct": 1,
         "explanation": "<code>Q = Lm</code> — теплота парообразования пропорциональна массе жидкости.",
     },
     {
         "text": "Какая формула задаёт количество теплоты, выделяемое при полном сгорании топлива массой m с удельной теплотой сгорания q?",
-        "options": ["Q = qm²", "Q = q/m", "Q = q + m", "Q = qm"],
+        "options": ["$Q = qm^2$", "$Q = \\dfrac{q}{m}$", "$Q = q + m$", "$Q = qm$"],
         "correct": 3,
         "explanation": "<code>Q = qm</code> — теплота сгорания пропорциональна массе сожжённого топлива.",
     },
     {
         "text": "Какая формула задаёт КПД теплового двигателя через полезную работу A и количество теплоты Q₁, полученное от нагревателя?",
-        "options": ["η = A·Q₁", "η = Q₁/A", "η = A/Q₁", "η = A + Q₁"],
+        "options": ["$\\eta = A\\cdot Q_1$", "$\\eta = \\dfrac{Q_1}{A}$", "$\\eta = \\dfrac{A}{Q_1}$", "$\\eta = A + Q_1$"],
         "correct": 2,
         "explanation": (
             r"$$\eta = \frac{A}{Q_1}$$" "\n"
@@ -89,14 +89,14 @@ QUESTIONS = [
     },
     {
         "text": "Как выразить КПД теплового двигателя через теплоту нагревателя Q₁ и теплоту, отданную холодильнику Q₂?",
-        "options": ["η = (Q₁ − Q₂)/Q₁", "η = Q₁/Q₂", "η = (Q₁ + Q₂)/Q₁", "η = Q₂/Q₁"],
+        "options": ["$\\eta = \\dfrac{Q_1 - Q_2}{Q_1}$", "$\\eta = \\dfrac{Q_1}{Q_2}$", "$\\eta = \\dfrac{Q_1 + Q_2}{Q_1}$", "$\\eta = \\dfrac{Q_2}{Q_1}$"],
         "correct": 0,
         "formula": r"$\eta = \frac{Q_1 - Q_2}{Q_1}$",
         "explanation": "Эквивалентная форма КПД (формула — на картинке ниже), так как полезная работа A = Q₁ − Q₂.",
     },
     {
         "text": "Какая формула задаёт среднюю кинетическую энергию поступательного движения молекулы идеального газа при температуре T (k — постоянная Больцмана)?",
-        "options": ["Eₖ = kT/3", "Eₖ = 3kT", "Eₖ = (1/2)kT", "Eₖ = (3/2)kT"],
+        "options": ["$E_k = \\dfrac{kT}{3}$", "$E_k = 3kT$", "$E_k = \\dfrac{1}{2}kT$", "$E_k = \\dfrac{3}{2}kT$"],
         "correct": 3,
         "explanation": (
             r"$$\bar{E}_{\text{к}} = \frac{3}{2}kT$$" "\n"
@@ -105,7 +105,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула — основное уравнение молекулярно-кинетической теории газов, связывающее давление p с концентрацией молекул n и средней кинетической энергией Eₖ?",
-        "options": ["p = nEₖ", "p = n/Eₖ", "p = (3/2)nEₖ", "p = (2/3)nEₖ"],
+        "options": ["$p = nE_k$", "$p = \\dfrac{n}{E_k}$", "$p = \\dfrac{3}{2}nE_k$", "$p = \\dfrac{2}{3}nE_k$"],
         "correct": 3,
         "explanation": (
             r"$$p = \frac{2}{3}n\bar{E}_{\text{к}}$$" "\n"
@@ -114,7 +114,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула связывает давление p идеального газа с его плотностью ρ, температурой T и молярной массой M?",
-        "options": ["p = ρRT·M", "p = ρRT/M", "p = ρM/(RT)", "p = M/(ρRT)"],
+        "options": ["$p = \\rho RT\\cdot M$", "$p = \\dfrac{\\rho RT}{M}$", "$p = \\dfrac{\\rho M}{RT}$", "$p = \\dfrac{M}{\\rho RT}$"],
         "correct": 1,
         "formula": r"$p = \frac{\rho R T}{M}$",
         "explanation": (
@@ -123,7 +123,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт относительную влажность воздуха φ через давление водяного пара p и давление насыщенного пара p₀ при той же температуре?",
-        "options": ["φ = p·p₀·100%", "φ = (p₀/p)·100%", "φ = (p − p₀)·100%", "φ = (p/p₀)·100%"],
+        "options": ["$\\varphi = p\\cdot p_0\\cdot 100\\%$", "$\\varphi = \\dfrac{p_0}{p}\\cdot 100\\%$", "$\\varphi = (p - p_0)\\cdot 100\\%$", "$\\varphi = \\dfrac{p}{p_0}\\cdot 100\\%$"],
         "correct": 3,
         "explanation": (
             r"$$\varphi = \frac{p}{p_0} \cdot 100\%$$" "\n"

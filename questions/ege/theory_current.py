@@ -7,7 +7,7 @@ TITLE = '🔌 Электрический ток'
 QUESTIONS = [
     {
         "text": "Какая формула определяет силу тока I через заряд q, прошедший через сечение проводника за время t?",
-        "options": ["I = q/t", "I = qt", "I = q + t", "I = t/q"],
+        "options": ["$I = \\dfrac{q}{t}$", "$I = qt$", "$I = q + t$", "$I = \\dfrac{t}{q}$"],
         "correct": 0,
         "explanation": (
             r"$$I = \frac{q}{t}$$" "\n"
@@ -16,7 +16,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула — закон Ома для участка цепи, связывающий силу тока I, напряжение U и сопротивление R?",
-        "options": ["U = I + R", "I = UR", "I = U/R", "I = R/U"],
+        "options": ["$U = I + R$", "$I = UR$", "$I = \\dfrac{U}{R}$", "$I = \\dfrac{R}{U}$"],
         "correct": 2,
         "explanation": (
             r"$$I = \frac{U}{R}$$" "\n"
@@ -25,7 +25,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт сопротивление R однородного проводника длиной l, площадью сечения S и удельным сопротивлением ρ?",
-        "options": ["R = ρS/l", "R = l/(ρS)", "R = ρlS", "R = ρl/S"],
+        "options": ["$R = \\dfrac{\\rho S}{l}$", "$R = \\dfrac{l}{\\rho S}$", "$R = \\rho lS$", "$R = \\dfrac{\\rho l}{S}$"],
         "correct": 3,
         "explanation": (
             r"$$R = \frac{\rho l}{S}$$" "\n"
@@ -34,13 +34,13 @@ QUESTIONS = [
     },
     {
         "text": "Как находится общее сопротивление при последовательном соединении резисторов R₁ и R₂?",
-        "options": ["1/R = 1/R₁ + 1/R₂", "R = R₁·R₂", "R = R₁ − R₂", "R = R₁ + R₂"],
+        "options": ["$\\dfrac{1}{R} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2}$", "$R = R_1\\cdot R_2$", "$R = R_1 - R_2$", "$R = R_1 + R_2$"],
         "correct": 3,
         "explanation": "При последовательном соединении сопротивления складываются: <code>R = R₁ + R₂</code>.",
     },
     {
         "text": "Как находится общее сопротивление при параллельном соединении резисторов R₁ и R₂?",
-        "options": ["R = √(R₁R₂)", "1/R = 1/R₁ + 1/R₂", "R = R₁ + R₂", "R = R₁/R₂"],
+        "options": ["$R = \\sqrt{R_1R_2}$", "$\\dfrac{1}{R} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2}$", "$R = R_1 + R_2$", "$R = \\dfrac{R_1}{R_2}$"],
         "correct": 1,
         "explanation": (
             "При параллельном соединении складываются обратные сопротивления:\n"
@@ -49,13 +49,13 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт работу электрического тока A через напряжение U, силу тока I и время t?",
-        "options": ["A = UIt", "A = U/(It)", "A = UI/t", "A = UI + t"],
+        "options": ["$A = UIt$", "$A = \\dfrac{U}{It}$", "$A = \\dfrac{UI}{t}$", "$A = UI + t$"],
         "correct": 0,
         "explanation": "<code>A = UIt</code> — работа тока пропорциональна напряжению, силе тока и времени его протекания.",
     },
     {
         "text": "Какая формула задаёт мощность электрического тока P через напряжение U и силу тока I?",
-        "options": ["P = U/I", "P = UI", "P = I/U", "P = U + I"],
+        "options": ["$P = \\dfrac{U}{I}$", "$P = UI$", "$P = \\dfrac{I}{U}$", "$P = U + I$"],
         "correct": 1,
         "explanation": (
             "$$P = UI$$\n"
@@ -65,19 +65,19 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула выражает мощность тока P через силу тока I и сопротивление R?",
-        "options": ["P = IR²", "P = IR", "P = I/R", "P = I²R"],
+        "options": ["$P = IR^2$", "$P = IR$", "$P = \\dfrac{I}{R}$", "$P = I^2R$"],
         "correct": 3,
         "explanation": "<code>P = I²R</code> — следует из P = UI и закона Ома U = IR.",
     },
     {
         "text": "Какая формула — закон Джоуля-Ленца для количества теплоты Q, выделяемого проводником с сопротивлением R за время t при силе тока I?",
-        "options": ["Q = I²Rt", "Q = IR²t", "Q = IRt", "Q = I²R/t"],
+        "options": ["$Q = I^2Rt$", "$Q = IR^2t$", "$Q = IRt$", "$Q = \\dfrac{I^2R}{t}$"],
         "correct": 0,
         "explanation": "<code>Q = I²Rt</code> — количество теплоты, выделяемое проводником, пропорционально квадрату силы тока, сопротивлению и времени.",
     },
     {
         "text": "Какая формула определяет ЭДС ε источника тока через работу сторонних сил Aст по перемещению заряда q?",
-        "options": ["ε = Aст + q", "ε = Aст/q", "ε = Aст·q", "ε = q/Aст"],
+        "options": ["$\\varepsilon = A_{\\text{ст}} + q$", "$\\varepsilon = \\dfrac{A_{\\text{ст}}}{q}$", "$\\varepsilon = A_{\\text{ст}}\\cdot q$", "$\\varepsilon = \\dfrac{q}{A_{\\text{ст}}}$"],
         "correct": 1,
         "explanation": (
             r"$$\mathcal{E} = \frac{A_{\text{ст}}}{q}$$" "\n"
@@ -86,7 +86,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула — закон Ома для полной цепи с ЭДС ε, внешним сопротивлением R и внутренним сопротивлением r?",
-        "options": ["I = ε/(R + r)", "I = ε/(R − r)", "I = (R + r)/ε", "I = ε·(R + r)"],
+        "options": ["$I = \\dfrac{\\varepsilon}{R + r}$", "$I = \\dfrac{\\varepsilon}{R - r}$", "$I = \\dfrac{R + r}{\\varepsilon}$", "$I = \\varepsilon\\cdot (R + r)$"],
         "correct": 0,
         "explanation": (
             r"$$I = \frac{\mathcal{E}}{R + r}$$" "\n"
@@ -95,7 +95,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт КПД источника тока через напряжение на внешнем участке U и ЭДС ε?",
-        "options": ["η = U + ε", "η = Uε", "η = ε/U", "η = U/ε"],
+        "options": ["$\\eta = U + \\varepsilon$", "$\\eta = U\\varepsilon$", "$\\eta = \\dfrac{\\varepsilon}{U}$", "$\\eta = \\dfrac{U}{\\varepsilon}$"],
         "correct": 3,
         "explanation": (
             r"$$\eta = \frac{U}{\mathcal{E}}$$" "\n"
@@ -104,7 +104,7 @@ QUESTIONS = [
     },
     {
         "text": "Какая формула задаёт количество теплоты Q, выделяемое на резисторе за время t, через напряжение U и сопротивление R?",
-        "options": ["Q = U²t/R", "Q = Ut/R", "Q = U²R/t", "Q = UR/t"],
+        "options": ["$Q = \\dfrac{U^2t}{R}$", "$Q = \\dfrac{Ut}{R}$", "$Q = \\dfrac{U^2R}{t}$", "$Q = \\dfrac{UR}{t}$"],
         "correct": 0,
         "explanation": (
             r"$$Q = \frac{U^2 t}{R}$$" "\n"

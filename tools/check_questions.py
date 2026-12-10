@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import questions as Q  # noqa: E402
+from latex_plain import to_plain  # noqa: E402
 
 CAPTION_LIMIT = 1024   # подпись к фото: длиннее — бот шлёт текст отдельным сообщением
 MESSAGE_LIMIT = 4096
@@ -60,7 +61,7 @@ for track_key, track in Q.TRACKS.items():
                 errors.append(f"{where}: неверный индекс correct")
                 continue
             for o in opts:
-                if len(o) > BUTTON_LIMIT:
+                if len(to_plain(o)) > BUTTON_LIMIT:  # в боте на кнопке — формула обычным текстом
                     errors.append(f"{where}: вариант длиннее {BUTTON_LIMIT} символов: {o[:30]}…")
             for field in ("image", "solution_image"):
                 if q.get(field) and not os.path.exists(q[field]):

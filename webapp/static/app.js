@@ -252,7 +252,7 @@
     const q = s.questions[s.i];
     const n = s.questions.length;
     setTitle(s.title, true);
-    const longOpts = q.options && q.options.some((o) => o.length > 16);
+    const longOpts = q.options && q.options.some((o) => o.replace(/\\[a-zA-Z]+|[{}$^_]/g, "").length > 16);  // длина без разметки формул
     const limited = !q.options && s.exam_left === 0;
     const answerBlock = limited
       ? `<div class="card" style="gap:12px">
