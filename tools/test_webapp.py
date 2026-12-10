@@ -390,6 +390,42 @@ async def check_api():
         if ach.values(301)["cards"] != 10 or ach.build(301)[5]["level"] != 1:
             fail(f"достижение за карточки: {ach.values(301)['cards']}")
 
+        # повтор ошибок по графику (Premium): исправил → через 1, 3, 7 дней; раньше срока не считается
+        qa, qb, qc = list(QUESTION_INDEX)[:3]
+        now = datetime.utcnow()
+
+        def add(qid, correct, days_ago):
+            conn = core.connect()
+            conn.execute("INSERT INTO answers (user_id, section, correct, created_at, question_id) VALUES (401, 'x', ?, ?, ?)",
+                         (int(correct), (now - timedelta(days=days_ago)).isoformat(), qid))
+            conn.commit()
+            conn.close()
+        add(qa, False, 20); add(qa, True, 20)                       # исправил 20 дней назад → повтор просрочен
+        add(qb, False, 10); add(qb, True, 10); add(qb, True, 9.5)   # повтор раньше срока (через полдня) не засчитан
+        add(qc, False, 30); add(qc, True, 30); add(qc, True, 28); add(qc, True, 24); add(qc, True, 16)  # закреплён
+        sched = core.review_schedule(401)
+        if set(sched) != {qa, qb} or sched[qa][0] != 0 or sched[qb][0] != 0:
+            fail(f"график повторов: { {k[:12]: v[0] for k, v in sched.items()} }")
+        if set(core.get_reviews_due(401)) != {qa, qb}:
+            fail("повторы к сроку")
+        add(qa, True, 0)  # повторил сегодня → следующий через 3 дня
+        if core.get_reviews_due(401) != [qb] or core.review_schedule(401)[qa][0] != 1:
+            fail(f"после повтора: {core.get_reviews_due(401)}")
+        add(qb, False, 0)  # ошибся на повторе → снова в ошибки, из графика ушёл
+        if qb not in core.get_mistakes(401) or qb in core.review_schedule(401):
+            fail("ошибка на повторе")
+        h4 = {"X-Init-Data": init_data(401)}
+        me4 = await (await client.get("/api/me", headers=h4)).json()
+        s4 = await (await client.get("/api/session?section=mistakes", headers=h4)).json()
+        if me4["reviews"] is not None or any(q["review"] for q in s4["questions"]):
+            fail("повтор по графику без Premium")
+        core.record_premium_payment(401, "season", 590, "charge-401")
+        add(qa, True, -4)  # «через 4 дня» — проверяем, что повтор qa теперь не к сроку, а qb — свежая ошибка
+        me4 = await (await client.get("/api/me", headers=h4)).json()
+        s4 = await (await client.get("/api/session?section=mistakes", headers=h4)).json()
+        if me4["reviews"] != 0 or [q["id"] for q in s4["questions"]] != [qb]:
+            fail(f"Premium: повторов {me4['reviews']}, в заходе {[q['id'][:12] for q in s4['questions']]}")
+
         # полный вариант: все верные ответы первой части + самооценка второй = 45 → 100
         att = await (await client.post("/api/probnik/start", json={"numbers": list(range(1, 27))}, headers=ht)).json()
         if (await client.post("/api/probnik/start", json={"numbers": [1]}, headers=ht)).status != 409:

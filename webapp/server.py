@@ -238,6 +238,8 @@ async def api_me(request: web.Request) -> web.Response:
         "total": stats["total"],
         "correct": stats["correct"],
         "mistakes": len(core.get_mistakes(uid)),
+        # Premium: сколько исправленных ошибок пора повторить сегодня (без Premium — None)
+        "reviews": len(core.get_reviews_due(uid)) if is_premium(uid) else None,
         "exam_left": exam_left(uid),
         "exam_limit": FREE_EXAM_PER_DAY,
         "weak": [{"title": t, "pct": round(100 * p)} for p, t in weak[:2] if p < 0.75],
@@ -286,10 +288,15 @@ async def api_session(request: web.Request) -> web.Response:
     """Набор вопросов для захода: номер (track+section) или работа над ошибками (section=mistakes)."""
     uid = current_user(request)["id"]
     mode = "exam" if request.query.get("mode") == "exam" else "quiz"
+    reviews: list[str] = []
     if request.query.get("section") == "mistakes":
         qids = core.get_mistakes(uid)
         if FREE_MISTAKES is not None and not is_premium(uid):
             qids = qids[:FREE_MISTAKES]
+        if is_premium(uid):
+            # Premium: после свежих ошибок — исправленные, которым подошёл срок повтора (1, 3, 7 дней)
+            reviews = core.get_reviews_due(uid)
+            qids = qids + reviews
         total, done, fresh = len(qids), 0, []
         title = "Работа над ошибками"
     else:
@@ -308,7 +315,7 @@ async def api_session(request: web.Request) -> web.Response:
         title = plain(f"{track['title']} {label}" if section.get("group") else section["title"])
     return web.json_response({"title": title, "mode": mode, "exam_left": exam_left(uid), "exam_limit": FREE_EXAM_PER_DAY,
                               "total": total, "done": done, "fresh": fresh,
-                              "questions": [question_payload(i, mode) for i in qids]})
+                              "questions": [{**question_payload(i, mode), "review": i in reviews} for i in qids]})
 
 
 async def api_answer(request: web.Request) -> web.Response:

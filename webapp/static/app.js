@@ -90,6 +90,15 @@
   // ЕГЭ или ОГЭ — для карточек формул и задачи дня (запоминаем последний выбор)
   const prefExam = () => localStorage.getItem("exam") || (state.track === "oge" ? "oge" : "ege");
 
+  // Подпись «Работы над ошибками»: свежие ошибки и (в Premium) исправленные, которые пора повторить
+  function mistakesLine(me) {
+    const parts = [];
+    if (me.mistakes) parts.push(`${me.mistakes} вопр. ждут разбора`);
+    if (me.reviews) parts.push(`повторить сегодня: ${me.reviews}`);
+    if (parts.length) return parts.join(" · ");
+    return me.premium ? "Ошибок нет, повторять сегодня нечего" : "Ошибок нет — отлично!";
+  }
+
   // ───── Главная
   async function showHome() {
     stopTimer(); state.prob = null;
@@ -119,7 +128,7 @@
       </button>
       <button class="menu-btn" data-go="mistakes">
         <span class="ico" style="background:#ffedd5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
-        <span><span class="t">Работа над ошибками</span><span class="s" style="display:block">${me.mistakes ? me.mistakes + " вопр. ждут повтора" : "Ошибок нет — отлично!"}</span></span>
+        <span><span class="t">Работа над ошибками</span><span class="s" style="display:block">${mistakesLine(me)}</span></span>
       </button>
       <button class="menu-btn" data-go="cards">
         <span class="ico" style="background:#ccfbf1">${CARD_ICON}</span>
@@ -143,7 +152,7 @@
     $screen.querySelector('[data-go="cards"]').onclick = showCards;
     $screen.querySelector('[data-go="ach"]').onclick = showAchievements;
     showDailyCard();
-    $screen.querySelector('[data-go="mistakes"]').onclick = () => (me.mistakes ? startSession("mistakes") : null);
+    $screen.querySelector('[data-go="mistakes"]').onclick = () => (me.mistakes || me.reviews ? startSession("mistakes") : null);
   }
 
   // ───── Задача дня: одна на всех, своя для ЕГЭ и ОГЭ, новая в полночь по Москве
@@ -256,7 +265,7 @@
     render(`
       ${s.key === "daily" ? "" : `<div class="progress"><div class="bar"><i style="width:${(100 * s.i) / n}%"></i></div><span>${s.i + 1} из ${n}</span></div>`}
       <div class="card">
-        ${s.key === "mistakes" ? `<div class="q-origin">${esc(q.origin)}</div>` : ""}
+        ${s.key === "mistakes" ? `<div class="q-origin">${q.review ? '<span class="pill y">повтор</span> ' : ""}${esc(q.origin)}</div>` : ""}
         ${q.image ? `<img class="q-img" src="${esc(q.image)}" alt="Рисунок к задаче">` : ""}
         <div class="q-text">${rich(q.text)}</div>
       </div>
@@ -355,6 +364,9 @@
         <div class="big">${s.right} из ${n}</div>
         <div class="muted" style="text-align:center">${pct >= 80 ? "Отлично! Так держать." : pct >= 50 ? "Неплохо — ещё немного практики." : "Есть над чем поработать — ошибки попадут в «Работу над ошибками»."}</div>
         ${progress}
+        ${s.key === "mistakes" ? `<div class="muted" style="text-align:center;font-size:13px">${state.me && state.me.premium
+          ? "Исправленные ошибки напомним повторить через 1, 3 и 7 дней — так они запомнятся надолго."
+          : "С Premium исправленные ошибки напоминаем повторить через 1, 3 и 7 дней — так они запомнятся надолго."}</div>` : ""}
       </div>
       <div class="btns">
         <button class="btn ghost" id="again">${againText}</button>

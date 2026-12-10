@@ -538,6 +538,50 @@ def get_mistakes(user_id: int) -> list[str]:
     return [qid for qid, correct in latest.items() if not correct and qid in QUESTION_INDEX]
 
 
+# Повтор исправленных ошибок по графику (Premium): после исправления — через 1, 3 и 7 дней.
+REVIEW_INTERVALS = [1, 3, 7]
+
+
+def review_schedule(user_id: int) -> dict[str, tuple[int, datetime]]:
+    """Исправленные ошибки, которые ещё не закреплены: {id вопроса: (сколько повторов уже было, когда следующий)}.
+
+    Считается по истории ответов: после последней ошибки первый верный ответ — исправление,
+    дальше верный ответ засчитывается повтором, только если дан не раньше срока (1, 3, 7 дней от
+    предыдущего засчитанного). После трёх повторов вопрос закреплён и из графика уходит.
+    Ошибка на повторе возвращает вопрос в «Работу над ошибками» — и всё начинается сначала."""
+    conn = connect()
+    rows = conn.execute(
+        "SELECT question_id, correct, created_at FROM answers WHERE user_id = ? AND question_id IS NOT NULL ORDER BY id",
+        (user_id,),
+    ).fetchall()
+    conn.close()
+    state: dict[str, list] = {}  # qid → [было ли ошибок, повторов, время последнего засчитанного верного] или None
+    for qid, correct, created in rows:
+        if not correct:
+            state[qid] = [True, -1, None]  # -1: ещё не исправлено
+            continue
+        st = state.get(qid)
+        if not st:
+            continue  # верно без ошибок раньше — в график не попадает
+        t = datetime.fromisoformat(created)
+        if st[1] == -1:
+            st[1], st[2] = 0, t
+        elif st[1] < len(REVIEW_INTERVALS) and t >= st[2] + timedelta(days=REVIEW_INTERVALS[st[1]]):
+            st[1], st[2] = st[1] + 1, t
+    return {
+        qid: (st[1], st[2] + timedelta(days=REVIEW_INTERVALS[st[1]]))
+        for qid, st in state.items()
+        if st[1] >= 0 and st[1] < len(REVIEW_INTERVALS) and qid in QUESTION_INDEX
+    }
+
+
+def get_reviews_due(user_id: int, now: datetime | None = None) -> list[str]:
+    """Исправленные ошибки, которые пора повторить (самые давние сроки первыми)."""
+    now = now or datetime.utcnow()
+    sched = review_schedule(user_id)
+    return [qid for qid, (_, due) in sorted(sched.items(), key=lambda x: x[1][1]) if due <= now]
+
+
 def get_admin_stats() -> dict:
     now = datetime.utcnow()
     today_start = now.strftime("%Y-%m-%d")
