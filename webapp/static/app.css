@@ -158,3 +158,8 @@ main > * { flex-shrink: 0; }
 .medals { display: flex; gap: 4px; flex-shrink: 0; }
 .medal { width: 12px; height: 12px; border-radius: 50%; display: block; }
 .ach-list.locked .ach-body b { color: var(--muted); }
+/* мой план */
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; }
+.plan-all { padding: 4px 14px; gap: 0; }
+.plan-row { border: 0; background: none; font: inherit; color: inherit; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; font-weight: 700; width: 100%; }
+.plan-row:last-child { border-bottom: 0; }

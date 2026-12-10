@@ -426,6 +426,48 @@ async def check_api():
         if me4["reviews"] != 0 or [q["id"] for q in s4["questions"]] != [qb]:
             fail(f"Premium: повторов {me4['reviews']}, в заходе {[q['id'][:12] for q in s4['questions']]}")
 
+        # мой план (Premium): слабые номера по потерям баллов, потом непроверенные первой части; план на день
+        def add5(section, pattern):
+            conn = core.connect()
+            for c in pattern:
+                conn.execute("INSERT INTO answers (user_id, section, correct, created_at) VALUES (501, ?, ?, ?)",
+                             (section, c, datetime.utcnow().isoformat()))
+            conn.commit()
+            conn.close()
+        add5("ege:task05", [0] * 10)          # 2 балла × 100% ошибок = потери 2
+        add5("ege:task26", [1, 0, 0, 0])      # 4 балла × 75% = 3
+        add5("ege:task01", [1] * 10)          # сильный — в план не идёт
+        h5 = {"X-Init-Data": init_data(501)}
+        p_free = await (await client.get("/api/plan?exam=ege", headers=h5)).json()
+        if p_free != {"premium": False, "exam": "ege", "weak": 2}:
+            fail(f"план без Premium: {p_free}")
+        core.record_premium_payment(501, "month", 149, "charge-501")
+        p = await (await client.get("/api/plan?exam=ege", headers=h5)).json()
+        if [t["key"] for t in p["today"]] != ["task26", "task05", "task02"]:
+            fail(f"план на сегодня: {[t['key'] for t in p['today']]}")
+        t05 = next(t for t in p["today"] if t["key"] == "task05")
+        if t05["done"] != 5 or p["completed"] != 1 or p["lost"] != 5:
+            fail(f"план: сделано {t05['done']}, выполнено {p['completed']}, потери {p['lost']}")
+        add5("ege:task05", [1] * 20)          # номер подтянут — но план на сегодня не меняется
+        p = await (await client.get("/api/plan?exam=ege", headers=h5)).json()
+        if [t["key"] for t in p["today"]] != ["task26", "task05", "task02"] or t05["status"] != "weak" \
+                or next(s for s in p["numbers"] if s["key"] == "task05")["status"] != "strong":
+            fail("план на день сменился или статус номера не обновился")
+        # ответ из «Хард марафона» засчитывается в свой номер (по вопросу, а не по разделу)
+        from webapp import plan as plan_mod
+        hard_q = next(q["id"] for q in TRACKS["ege"]["sections"]["hard"]["questions"] if QUESTION_INDEX[q["id"]][1] == "task03")
+        conn = core.connect()
+        conn.execute("INSERT INTO answers (user_id, section, correct, created_at, question_id) VALUES (501, 'ege:hard', 0, ?, ?)",
+                     (datetime.utcnow().isoformat(), hard_q))
+        conn.commit()
+        conn.close()
+        if next(s for s in plan_mod.numbers_state(501, "ege") if s["key"] == "task03")["answered"] != 1 \
+                or plan_mod.done_today(501, "ege").get("task03") != 1:
+            fail("ответ из «Хард марафона» не засчитан в номер")
+        po = await (await client.get("/api/plan?exam=oge", headers=h5)).json()
+        if [t["key"] for t in po["today"]] != ["task01", "task02", "task03"] or po["lost"] is not None:
+            fail(f"план ОГЭ новичка: {[t['key'] for t in po['today']]}")
+
         # полный вариант: все верные ответы первой части + самооценка второй = 45 → 100
         att = await (await client.post("/api/probnik/start", json={"numbers": list(range(1, 27))}, headers=ht)).json()
         if (await client.post("/api/probnik/start", json={"numbers": [1]}, headers=ht)).status != 409:

@@ -118,6 +118,10 @@
         <div class="sub">${sub}</div>
       </div>
       <div id="daily"></div>
+      <button class="menu-btn" data-go="plan">
+        <span class="ico" style="background:#ffe4e6">${PLAN_ICON}</span>
+        <span><span class="t">Мой план</span>${me.premium ? "" : '<span class="badge">Premium</span>'}<span class="s" style="display:block">Три слабых номера на сегодня — по 5 задач</span></span>
+      </button>
       <button class="menu-btn" data-go="quiz">
         <span class="ico" style="background:var(--blue-soft)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b6cf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg></span>
         <span><span class="t">Квиз</span><span class="s" style="display:block">4 варианта — быстро потренироваться</span></span>
@@ -151,6 +155,7 @@
     $screen.querySelector('[data-go="exam"]').onclick = () => { state.mode = "exam"; showSections(); };
     $screen.querySelector('[data-go="cards"]').onclick = showCards;
     $screen.querySelector('[data-go="ach"]').onclick = showAchievements;
+    $screen.querySelector('[data-go="plan"]').onclick = showPlan;
     showDailyCard();
     $screen.querySelector('[data-go="mistakes"]').onclick = () => (me.mistakes || me.reviews ? startSession("mistakes") : null);
   }
@@ -538,6 +543,47 @@
       }).join("")}</div>`);
   }
 
+  // ───── Мой план (Premium): три самых «дорогих» слабых номера на сегодня, по 5 задач
+  const PLAN_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#be123c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l4-4 3 3 5-6"/></svg>';
+  const PLAN_STATUS = { weak: ["слабый", "r"], mid: ["средний", "y"], strong: ["сильный", "g"], new: ["не проверен", ""] };
+  const planPill = (s) => `<span class="pill ${PLAN_STATUS[s.status][1]}">${s.pct == null ? PLAN_STATUS[s.status][0] : s.pct + "%"}</span>`;
+
+  async function showPlan() {
+    stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-plan";
+    setTab("home"); setTitle("Мой план", true);
+    render('<div class="loading">Загрузка…</div>');
+    const exam = prefExam();
+    let d;
+    try { d = await api("/api/plan?exam=" + exam); } catch (e) { return fail(e); }
+    const tabs = `<div class="ttabs">${[["ege", "ЕГЭ"], ["oge", "ОГЭ"]].map(([k, t]) => `<button data-exam="${k}" class="${k === exam ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    if (!d.premium) {
+      render(`${tabs}
+        <div class="hero violet"><div class="big">Мой план</div><div class="sub">Каждый день — три номера, где ты теряешь больше всего баллов, по 5 задач в каждом</div></div>
+        <div class="card">
+          <div class="h2">${d.weak ? `Слабых номеров сейчас: ${d.weak}` : "Найдём твои слабые номера"}</div>
+          <div class="muted">План смотрит на последние ответы в каждом номере и учитывает, сколько баллов номер стоит на экзамене. Решил — номер становится сильным и уходит из плана.</div>
+          <button class="btn violet" id="toprem">Открыть в Premium</button>
+        </div>`);
+      document.getElementById("toprem").onclick = showPremium;
+    } else {
+      const sub = d.lost != null && d.unchecked < d.numbers.length
+        ? `Сейчас по проверенным номерам теряешь около ${d.lost} перв. баллов из 45`
+        : "Номера, где ты теряешь больше всего баллов";
+      render(`${tabs}
+        <div class="hero violet"><div class="big">Сегодня: ${d.completed} из ${d.today.length}</div><div class="sub">${sub}</div></div>
+        ${d.today.length ? d.today.map((t) => `<div class="card plan-item">
+            <div class="plan-head"><b>${esc(t.title)}</b>${planPill(t)}</div>
+            <div class="muted" style="font-size:13px">${t.answered >= 3 ? `Верно ${t.pct}% в последних ${t.answered} ответах` : "Ещё не проверен — реши несколько задач"}${d.exam === "ege" ? ` · ${t.max} ${t.max === 1 ? "балл" : t.max < 5 ? "балла" : "баллов"} на экзамене` : ""}</div>
+            <div class="progress"><div class="bar"><i style="width:${(100 * t.done) / t.goal}%"></i></div><span>${t.done} / ${t.goal}</span></div>
+            <button class="btn ${t.done >= t.goal ? "ghost" : ""}" data-sec="${t.key}">${t.done >= t.goal ? "Готово — ещё задачи" : "Решать"}</button>
+          </div>`).join("") : '<div class="card"><div class="h2">Все номера сильные</div><div class="muted">Слабых номеров нет — реши пробник, чтобы проверить себя на время.</div></div>'}
+        <div class="group-title">Все номера</div>
+        <div class="card plan-all">${d.numbers.map((s) => `<button class="plan-row" data-sec="${s.key}"><span>${esc(s.title)}</span>${planPill(s)}</button>`).join("")}</div>`);
+      $screen.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => { state.track = exam; state.mode = "quiz"; startSession(b.dataset.sec); }));
+    }
+    $screen.querySelectorAll("[data-exam]").forEach((b) => (b.onclick = () => { localStorage.setItem("exam", b.dataset.exam); showPlan(); }));
+  }
+
   // ───── Premium: что входит, статус, оплата звёздами
   function showPremium() {
     stopTimer(); state.prob = null;
@@ -552,6 +598,7 @@
       ["Свой вариант из любых номеров", "—", "да"],
       ["Статистика и прогноз балла", "кратко", "подробно"],
       ["Достижения", "—", "да"],
+      ["Мой план по слабым номерам", "—", "да"],
     ];
     render(`
       <div class="hero violet">
@@ -918,7 +965,7 @@
   function goBack() {
     if (state.cardsScreen === "run") return state.run.deck === "all" ? showCards() : showCards().then(() => showDeck(state.run.deck));
     if (state.cardsScreen === "deck") return showCards();
-    if (state.cardsScreen === "list" || state.cardsScreen === "list-ach") return showHome();
+    if (state.cardsScreen === "list" || state.cardsScreen === "list-ach" || state.cardsScreen === "list-plan") return showHome();
     if (state.prob) {
       if (!state.prob.a.finished) saveProbAnswer();
       return showProbnik();
@@ -958,6 +1005,8 @@
     showCards();
   } else if (start === "achievements") {
     showAchievements();
+  } else if (start === "plan") {
+    showPlan();
   } else {
     showHome();
   }
