@@ -141,3 +141,8 @@ main > * { flex-shrink: 0; }
 .cl-name { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cl-tex .katex-display { margin: 4px 0 0; text-align: left; overflow-x: auto; overflow-y: hidden; }
 .cl-tex .katex-display > .katex { text-align: left; }
+/* задача дня */
+.daily { border: 0; text-align: left; width: 100%; font: inherit; color: inherit; gap: 6px; border-left: 5px solid var(--violet); }
+.daily-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.daily-t { font-size: 13px; font-weight: 800; color: var(--violet); text-transform: uppercase; letter-spacing: .03em; }
+.daily-o { font-size: 17px; font-weight: 800; }

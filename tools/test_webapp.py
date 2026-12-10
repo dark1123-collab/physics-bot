@@ -349,6 +349,31 @@ async def check_api():
         if (await client.post("/api/cards/mark", json={"id": "nope", "known": True}, headers=hc)).status != 404:
             fail("отметка несуществующей карточки")
 
+        # задача дня: одна на всех, из первой части, ответ через /api/answer засчитывается
+        from webapp import daily
+        hd1, hd2 = {"X-Init-Data": init_data(301)}, {"X-Init-Data": init_data(302)}
+        d1 = await (await client.get("/api/daily?exam=ege", headers=hd1)).json()
+        d2 = await (await client.get("/api/daily?exam=ege", headers=hd2)).json()
+        do = await (await client.get("/api/daily?exam=oge", headers=hd1)).json()
+        qid = d1["question"]["id"]
+        if qid != d2["question"]["id"] or d1["done"] or not d1["question"]["options"] or not do["question"]["id"].startswith("oge"):
+            fail(f"задача дня: {qid}, {d2['question']['id']}, {do['question']['id']}")
+        if TRACKS["ege"]["sections"][QUESTION_INDEX[qid][1]].get("group") != "part1":
+            fail("задача дня не из первой части")
+        right = QUESTION_INDEX[qid][2]["correct"]
+        await client.post("/api/answer", json={"id": qid, "choice": right}, headers=hd1)
+        await client.post("/api/answer", json={"id": qid, "choice": (right + 1) % 4}, headers=hd1)  # второй раз не считается
+        await client.post("/api/answer", json={"id": qid, "choice": (right + 1) % 4}, headers=hd2)
+        d1 = await (await client.get("/api/daily?exam=ege", headers=hd1)).json()
+        if d1["done"] != {"correct": True} or d1["solvers"] != 2 or d1["correct_pct"] != 50:
+            fail(f"задача дня после ответов: {d1['done']}, {d1['solvers']}, {d1['correct_pct']}")
+        days = {daily.daily_qid("ege", daily.today_msk() + timedelta(days=k)) for k in range(10)}
+        if len(days) < 8:
+            fail(f"задача дня повторяется: {len(days)} разных за 10 дней")
+        if daily.today_msk(datetime(2026, 12, 10, 21, 30)) != datetime(2026, 12, 10, 21, 0) \
+                or daily.today_msk(datetime(2026, 12, 10, 20, 30)) != datetime(2026, 12, 9, 21, 0):
+            fail("задача дня: смена в полночь по Москве")
+
         # полный вариант: все верные ответы первой части + самооценка второй = 45 → 100
         att = await (await client.post("/api/probnik/start", json={"numbers": list(range(1, 27))}, headers=ht)).json()
         if (await client.post("/api/probnik/start", json={"numbers": [1]}, headers=ht)).status != 409:

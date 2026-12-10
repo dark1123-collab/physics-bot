@@ -87,6 +87,9 @@
   function render(html) { $screen.innerHTML = html; $screen.scrollTop = 0; }
   function fail(e) { render(`<div class="empty">Не получилось загрузить. ${esc(e.message || e)}</div>`); }
 
+  // ЕГЭ или ОГЭ — для карточек формул и задачи дня (запоминаем последний выбор)
+  const prefExam = () => localStorage.getItem("exam") || (state.track === "oge" ? "oge" : "ege");
+
   // ───── Главная
   async function showHome() {
     stopTimer(); state.prob = null;
@@ -105,6 +108,7 @@
         <div class="big">${streakLine}</div>
         <div class="sub">${sub}</div>
       </div>
+      <div id="daily"></div>
       <button class="menu-btn" data-go="quiz">
         <span class="ico" style="background:var(--blue-soft)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b6cf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg></span>
         <span><span class="t">Квиз</span><span class="s" style="display:block">4 варианта — быстро потренироваться</span></span>
@@ -133,7 +137,36 @@
     $screen.querySelector('[data-go="quiz"]').onclick = () => { state.mode = "quiz"; showSections(); };
     $screen.querySelector('[data-go="exam"]').onclick = () => { state.mode = "exam"; showSections(); };
     $screen.querySelector('[data-go="cards"]').onclick = showCards;
+    showDailyCard();
     $screen.querySelector('[data-go="mistakes"]').onclick = () => (me.mistakes ? startSession("mistakes") : null);
+  }
+
+  // ───── Задача дня: одна на всех, своя для ЕГЭ и ОГЭ, новая в полночь по Москве
+  async function showDailyCard() {
+    const exam = prefExam();
+    let d;
+    try { d = await api("/api/daily?exam=" + exam); } catch (e) { return; }
+    const box = document.getElementById("daily");
+    if (!box || state.tab !== "home" || state.session) return;
+    state.daily = d;
+    const others = d.solvers ? `Сегодня решали: ${d.solvers}${d.correct_pct != null ? `, верно — ${d.correct_pct}%` : ""}` : "Реши первым!";
+    const status = d.done
+      ? `<span class="pill ${d.done.correct ? "g" : "r"}">${d.done.correct ? "решена" : "ошибка"}</span>`
+      : '<span class="pill y">новая</span>';
+    box.outerHTML = `<button class="card daily" id="daily">
+        <div class="daily-head"><span class="daily-t">Задача дня · ${exam === "oge" ? "ОГЭ" : "ЕГЭ"}</span>${status}</div>
+        <div class="daily-o">${esc(d.origin)}</div>
+        <div class="muted" style="font-size:13px">${d.done ? `${others}. Завтра — новая задача` : others}</div>
+      </button>`;
+    document.getElementById("daily").onclick = startDaily;
+  }
+
+  function startDaily() {
+    const d = state.daily;
+    if (!d) return;
+    state.session = { title: "Задача дня", mode: "quiz", key: "daily", questions: [d.question], i: 0, right: 0, count: 0,
+                      newDone: 0, fresh: new Set(), answered: null, total: 0, done: 0 };
+    showQuestion();
   }
 
   // ───── Задания
@@ -175,7 +208,7 @@
         : "Выбираешь из 4 вариантов."} Цвет — доля верных ответов.</div>
       ${body}`);
     $screen.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { state.mode = b.dataset.mode; showSections(); }));
-    $screen.querySelectorAll("[data-track]").forEach((b) => (b.onclick = () => { state.track = b.dataset.track; showSections(); }));
+    $screen.querySelectorAll("[data-track]").forEach((b) => (b.onclick = () => { state.track = b.dataset.track; if (state.track !== "grades_7_9") localStorage.setItem("exam", state.track); showSections(); }));
     $screen.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => startSession(b.dataset.sec)));
   }
 
@@ -216,7 +249,7 @@
            <div class="muted" style="font-size:13px">${esc(q.hint || "")}</div>
          </div>`;
     render(`
-      <div class="progress"><div class="bar"><i style="width:${(100 * s.i) / n}%"></i></div><span>${s.i + 1} из ${n}</span></div>
+      ${s.key === "daily" ? "" : `<div class="progress"><div class="bar"><i style="width:${(100 * s.i) / n}%"></i></div><span>${s.i + 1} из ${n}</span></div>`}
       <div class="card">
         ${s.key === "mistakes" ? `<div class="q-origin">${esc(q.origin)}</div>` : ""}
         ${q.image ? `<img class="q-img" src="${esc(q.image)}" alt="Рисунок к задаче">` : ""}
@@ -278,7 +311,7 @@
       ${hasSol ? '<button class="btn ghost" id="sol">Полное решение</button>' : ""}
       <div class="btns">
         ${last ? "" : '<button class="btn ghost" id="stop">Закончить</button>'}
-        <button class="btn" id="next">${last ? "Итог" : "Дальше"}</button>
+        <button class="btn" id="next">${last ? (s.key === "daily" ? "На главную" : "Итог") : "Дальше"}</button>
       </div>
       <div id="solbox"></div>`;
     if (hasSol) {
@@ -300,6 +333,7 @@
   function showResult() {
     const s = state.session;
     const n = s.count;
+    if (s.key === "daily") return showHome();
     if (!n) return s.key === "mistakes" ? showHome() : showSections();
     const pct = Math.round((100 * s.right) / n);
     setTitle("Итог", true);
@@ -327,7 +361,7 @@
 
   // ───── Карточки формул: колоды по темам, «помню / не помню», «выбери формулу»
   const CARD_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="14" rx="2.5"/><path d="M7 3h11.5A2.5 2.5 0 0 1 21 5.5V17"/><path d="M7 13h6M10 10v6"/></svg>';
-  const cardExam = () => localStorage.getItem("cardExam") || (state.track === "oge" ? "oge" : "ege");
+  const cardExam = prefExam;
 
   async function showCards() {
     stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list";
@@ -345,7 +379,7 @@
         <button class="btn violet" id="all">${d.due ? "Повторить и учить новые" : "Учить новые"}</button>
       </div>
       ${d.decks.map((k) => `<button class="row-btn" data-deck="${k.key}"><span>${esc(k.title)}${k.due ? `<span class="muted" style="display:block;font-weight:600;font-size:13px">повторить: ${k.due}</span>` : ""}</span><span class="pill ${k.learned === k.total ? "g" : k.learned ? "y" : ""}">${k.learned} / ${k.total}</span></button>`).join("")}`);
-    $screen.querySelectorAll("[data-exam]").forEach((b) => (b.onclick = () => { localStorage.setItem("cardExam", b.dataset.exam); showCards(); }));
+    $screen.querySelectorAll("[data-exam]").forEach((b) => (b.onclick = () => { localStorage.setItem("exam", b.dataset.exam); showCards(); }));
     document.getElementById("all").onclick = () => startCards("all", "learn");
     $screen.querySelectorAll("[data-deck]").forEach((b) => (b.onclick = () => showDeck(b.dataset.deck)));
   }
@@ -828,7 +862,7 @@
       if (!state.prob.a.finished) saveProbAnswer();
       return showProbnik();
     }
-    if (state.session) return showSections();
+    if (state.session) return state.session.key === "daily" ? showHome() : showSections();
     showHome();
   }
   $back.onclick = goBack;
