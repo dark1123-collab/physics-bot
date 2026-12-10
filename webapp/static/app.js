@@ -105,6 +105,8 @@
     setTab("home"); setTitle("Физика", false); state.session = null; state.cardsScreen = null;
     try { state.me = await api("/api/me"); } catch (e) { return fail(e); }
     const me = state.me;
+    const meBtn = document.getElementById("me");
+    if (meBtn && !(tgUser() && tgUser().photo_url)) meBtn.innerHTML = avatarHtml(me.name, 34);
     const pct = me.total ? Math.round((100 * me.correct) / me.total) : 0;
     const streakLine = me.streak
       ? `Серия ${me.streak} ${daysWord(me.streak)} подряд`
@@ -584,6 +586,139 @@
     $screen.querySelectorAll("[data-exam]").forEach((b) => (b.onclick = () => { localStorage.setItem("exam", b.dataset.exam); showPlan(); }));
   }
 
+  // ───── Профиль: шапка, цель и дата экзамена, карта номеров, итоги; прогноз и пробники — Premium
+  const tgUser = () => (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+  function avatarHtml(name, size) {
+    const u = tgUser();
+    const letter = esc(((name || (u && u.first_name) || "?").trim()[0] || "?").toUpperCase());
+    const img = u && u.photo_url ? `<img src="${esc(u.photo_url)}" alt="" onerror="this.remove()">` : "";
+    return `<span class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.45)}px">${letter}${img}</span>`;
+  }
+  const NCELL_TAG = { task20m: "мех", task20t: "тепл", task20e: "эл" };
+  const LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const pointsWord = (n) => (n % 100 >= 11 && n % 100 <= 14 ? "баллов" : n % 10 === 1 ? "балл" : n % 10 >= 2 && n % 10 <= 4 ? "балла" : "баллов");
+
+  function scoreChart(hist, goal) {
+    const W = 320, H = 150, L = 28, R = 10, T = 10, B = 22;
+    const P = 22, x = (i) => (hist.length === 1 ? (L + W - R) / 2 : L + P + ((W - L - R - 2 * P) * i) / (hist.length - 1));
+    const y = (v) => T + ((H - T - B) * (100 - v)) / 100;
+    const grid = [0, 50, 100].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e5e9f2"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#556070">${v}</text>`).join("");
+    const goalLine = goal ? `<line x1="${L}" x2="${W - R}" y1="${y(goal)}" y2="${y(goal)}" stroke="#7c3aed" stroke-dasharray="5 4"/><text x="${L + 4}" y="${y(goal) - 5}" font-size="11" fill="#7c3aed">цель ${goal}</text>` : "";
+    const pts = hist.map((h, i) => `${x(i)},${y(h.test)}`).join(" ");
+    const dots = hist.map((h, i) => `<circle cx="${x(i)}" cy="${y(h.test)}" r="4" fill="#3b6cf6"/><text x="${x(i)}" y="${y(h.test) - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">${h.test}</text>`).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Тестовые баллы за пробники">${grid}${goalLine}<polyline points="${pts}" fill="none" stroke="#3b6cf6" stroke-width="2.5" stroke-linejoin="round"/>${dots}</svg>`;
+  }
+
+  async function showProfile(editing) {
+    stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-profile";
+    setTab("home"); setTitle("Профиль", true);
+    const exam = prefExam();
+    let d;
+    try { d = await api("/api/profile?exam=" + exam); } catch (e) { return fail(e); }
+    const meBtn = document.getElementById("me");
+    if (meBtn && !(tgUser() && tgUser().photo_url)) meBtn.innerHTML = avatarHtml(d.name, 34);
+    const examName = exam === "ege" ? "ЕГЭ" : "ОГЭ";
+    const tabs = `<div class="ttabs">${[["ege", "ЕГЭ"], ["oge", "ОГЭ"]].map(([k, t]) => `<button data-exam="${k}" class="${k === exam ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    const status = d.premium
+      ? `<span class="pill g">Premium${d.premium_until ? " до " + esc(d.premium_until) : ""}</span>${d.subscribed ? '<div class="muted" style="font-size:13px">Подписка продлевается каждый месяц</div>' : ""}`
+      : '<span class="pill">Бесплатный доступ</span>';
+    const goalText = d.goal == null ? "" : exam === "ege" ? `${d.goal} ${pointsWord(d.goal)}` : `оценка «${d.goal}»`;
+    const countdown = d.days_left == null
+      ? "Укажи дату экзамена — будем считать дни"
+      : d.days_left > 0 ? `До ${examName} ${d.days_left} ${daysWord(d.days_left)}` : d.days_left === 0 ? `${examName} сегодня — удачи!` : `${examName} уже прошёл`;
+    let fc;
+    const f = d.forecast;
+    if (!d.premium) {
+      fc = `<button class="locked" id="fclock">${LOCK}<span>Прогноз балла по твоим номерам — в Premium</span></button>`;
+    } else if (!f.checked) {
+      fc = '<div class="muted">Прогноз появится, когда решишь по 3 задачи хотя бы в нескольких номерах.</div>';
+    } else {
+      const now = exam === "ege" ? f.test : f.grade;
+      const nowText = exam === "ege" ? `≈ ${f.test} ${pointsWord(f.test)}` : `≈ «${f.grade}» (${f.primary} из ${f.max} перв.)`;
+      const gap = d.goal != null && now < d.goal ? (exam === "ege" ? `, до цели не хватает ${d.goal - now}` : "") : d.goal != null ? " — цель достигнута!" : "";
+      const bar = exam === "ege" && d.goal ? `<div class="progress"><div class="bar"><i style="width:${Math.min(100, (100 * f.test) / d.goal)}%"></i></div><span>${f.test} / ${d.goal}</span></div>` : "";
+      fc = `<div><b>Прогноз сейчас: ${nowText}</b>${gap}</div>${bar}
+        <div class="muted" style="font-size:13px">Посчитано по ${f.checked} проверенным номерам из ${f.numbers}. Непроверенные пока дают ноль — реши в них по 3 задачи, и прогноз станет точнее.</div>`;
+    }
+    const lo = d.goal_range[0], hi = d.goal_range[1];
+    const goalInput = exam === "ege"
+      ? `<input id="pgoal" type="number" inputmode="numeric" min="${lo}" max="${hi}" placeholder="например, 80" value="${d.goal == null ? "" : d.goal}">`
+      : `<div class="btns" id="pgrades">${[3, 4, 5].map((g) => `<button class="btn ${d.goal === g ? "" : "ghost"}" data-g="${g}">«${g}»</button>`).join("")}</div>`;
+    const goalCard = editing
+      ? `<div class="card">
+          <div class="h2">Цель и дата экзамена</div>
+          <label class="pf-label">Дата ${examName}<input id="pdate" type="date" value="${d.date || ""}"></label>
+          <label class="pf-label">${exam === "ege" ? `Цель, тестовые баллы (${lo}–${hi})` : "Цель — оценка"}${goalInput}</label>
+          <div class="btns"><button class="btn ghost" id="pcancel">Отмена</button><button class="btn" id="psave">Сохранить</button></div>
+        </div>`
+      : `<div class="card">
+          <div class="plan-head"><b>${countdown}</b><button class="linkbtn" id="pedit">${d.goal == null && !d.date ? "Указать" : "Изменить"}</button></div>
+          <div>${d.goal == null ? '<span class="muted">Цель не задана</span>' : `Цель: <b>${goalText}</b>`}</div>
+          ${fc}
+        </div>`;
+    const cells = d.numbers.map((s) => `<button class="ncell ${PLAN_STATUS[s.status][1] || "n"}" data-sec="${s.key}" title="${esc(s.title)}"><b>${s.n}</b><span>${NCELL_TAG[s.key] || (s.pct == null ? "" : s.pct + "%")}</span></button>`).join("");
+    let hist;
+    if (exam === "oge") hist = "";
+    else if (!d.premium) hist = `<div class="group-title">Пробники</div><button class="locked" id="hlock">${LOCK}<span>${d.history_count ? `График баллов за ${d.history_count} пробн. — в Premium` : "График баллов за пробники — в Premium"}</span></button>`;
+    else if (!d.history.length) hist = '<div class="group-title">Пробники</div><div class="card"><div class="muted">Реши полный вариант в Пробнике — здесь появится график тестовых баллов.</div><button class="btn ghost" id="toprob">Открыть Пробник</button></div>';
+    else hist = `<div class="group-title">Пробники</div><div class="card">${scoreChart(d.history, d.goal)}
+        ${d.history.slice().reverse().slice(0, 5).map((h) => `<div class="plan-head" style="font-size:14px"><span>${esc(h.title)} <span class="muted">· ${h.date.split("-").reverse().join(".")}</span></span><span class="pill ${h.test >= 70 ? "g" : h.test >= 36 ? "y" : "r"}">${h.test}</span></div>`).join("")}</div>`;
+    render(`${tabs}
+      <div class="card pf-head">
+        ${avatarHtml(d.name, 56)}
+        <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:0"><div class="h2">${esc(d.name || "Ученик")}</div>${status}</div>
+      </div>
+      ${goalCard}
+      <div class="group-title">Номера ${examName}</div>
+      <div class="card">
+        <div class="nmap">${cells}</div>
+        <div class="nlegend"><span><i class="r"></i>слабый</span><span><i class="y"></i>средний</span><span><i class="g"></i>сильный</span><span><i class="n"></i>не решал</span></div>
+      </div>
+      <div class="card">
+        <div class="stats">
+          <div><b>${d.total}</b><span>решено</span></div>
+          <div><b style="color:var(--ok)">${d.pct == null ? "—" : d.pct + "%"}</b><span>верно</span></div>
+          <div><b>${d.streak}</b><span>${daysWord(d.streak)} подряд</span></div>
+        </div>
+      </div>
+      ${hist}
+      <button class="menu-btn" id="pach">
+        <span class="ico" style="background:#fef3c7">${achIcon("star", "#b45309")}</span>
+        <span><span class="t">Достижения</span><span class="s" style="display:block">Получено ${d.achievements.earned} из ${d.achievements.total}</span></span>
+      </button>
+      <button class="menu-btn" id="pcards">
+        <span class="ico" style="background:#ccfbf1">${CARD_ICON}</span>
+        <span><span class="t">Карточки формул</span><span class="s" style="display:block">Выучено ${d.cards.learned} из ${d.cards.total}</span></span>
+      </button>
+      ${d.premium ? "" : '<button class="btn violet" id="toprem">Открыть Premium</button>'}`);
+    $screen.querySelectorAll("[data-exam]").forEach((b) => (b.onclick = () => { localStorage.setItem("exam", b.dataset.exam); showProfile(); }));
+    $screen.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => { state.track = exam; state.mode = "quiz"; startSession(b.dataset.sec); }));
+    document.getElementById("pach").onclick = showAchievements;
+    document.getElementById("pcards").onclick = showCards;
+    ["fclock", "hlock", "toprem"].forEach((id) => { const b = document.getElementById(id); if (b) b.onclick = showPremium; });
+    const tp = document.getElementById("toprob"); if (tp) tp.onclick = showProbnik;
+    const pe = document.getElementById("pedit"); if (pe) pe.onclick = () => showProfile(true);
+    if (editing) {
+      let grade = d.goal;
+      document.querySelectorAll("#pgrades [data-g]").forEach((b) => (b.onclick = () => {
+        grade = +b.dataset.g;
+        document.querySelectorAll("#pgrades [data-g]").forEach((x) => x.classList.toggle("ghost", x !== b));
+      }));
+      document.getElementById("pcancel").onclick = () => showProfile();
+      document.getElementById("psave").onclick = async () => {
+        const date = document.getElementById("pdate").value || null;
+        let goal = grade;
+        if (exam === "ege") {
+          const v = document.getElementById("pgoal").value.trim();
+          goal = v ? +v : null;
+          if (goal != null && (!Number.isInteger(goal) || goal < lo || goal > hi)) { alert(`Цель — от ${lo} до ${hi} баллов`); return; }
+        }
+        try { await api("/api/profile", { exam, goal, date }); } catch (e) { alert(e.message || e); return; }
+        showProfile();
+      };
+    }
+  }
+
   // ───── Premium: что входит, статус, оплата звёздами
   function showPremium() {
     stopTimer(); state.prob = null;
@@ -965,7 +1100,7 @@
   function goBack() {
     if (state.cardsScreen === "run") return state.run.deck === "all" ? showCards() : showCards().then(() => showDeck(state.run.deck));
     if (state.cardsScreen === "deck") return showCards();
-    if (state.cardsScreen === "list" || state.cardsScreen === "list-ach" || state.cardsScreen === "list-plan") return showHome();
+    if (["list", "list-ach", "list-plan", "list-profile"].includes(state.cardsScreen)) return showHome();
     if (state.prob) {
       if (!state.prob.a.finished) saveProbAnswer();
       return showProbnik();
@@ -974,6 +1109,14 @@
     showHome();
   }
   $back.onclick = goBack;
+  const $me = document.getElementById("me");
+  if ($me) {
+    $me.innerHTML = avatarHtml("", 34);
+    $me.onclick = () => {
+      if (state.prob && !state.prob.a.finished) saveProbAnswer();
+      showProfile();
+    };
+  }
   if (tg && tg.BackButton) tg.BackButton.onClick(goBack);
   document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
     if (state.prob && !state.prob.a.finished) saveProbAnswer();
@@ -1007,6 +1150,8 @@
     showAchievements();
   } else if (start === "plan") {
     showPlan();
+  } else if (start === "profile") {
+    showProfile();
   } else {
     showHome();
   }

@@ -163,3 +163,22 @@ main > * { flex-shrink: 0; }
 .plan-all { padding: 4px 14px; gap: 0; }
 .plan-row { border: 0; background: none; font: inherit; color: inherit; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; font-weight: 700; width: 100%; }
 .plan-row:last-child { border-bottom: 0; }
+/* профиль */
+.avatar { position: relative; border-radius: 50%; background: var(--blue-soft); color: var(--blue); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pf-head { flex-direction: row; align-items: center; gap: 14px; }
+.pf-label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.pf-label input { height: 48px; border-radius: 14px; border: 2px solid #d5dbe7; padding: 0 12px; font-size: 16px; font-weight: 700; background: #f9fafc; color: var(--ink); outline: none; }
+.pf-label input:focus { border-color: var(--violet); }
+.linkbtn { border: 0; background: none; color: var(--blue); font-weight: 800; font-size: 14px; padding: 4px 0; flex-shrink: 0; }
+.locked { border: 2px dashed #d5dbe7; background: var(--card); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; color: #6d28d9; font-weight: 700; font-size: 14px; text-align: left; width: 100%; }
+.locked svg { flex-shrink: 0; }
+.nmap { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.ncell { border: 0; border-radius: 12px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 0; }
+.ncell b { font-size: 16px; font-weight: 800; } .ncell span { font-size: 11px; font-weight: 700; opacity: .85; }
+.ncell.g, .nlegend i.g { background: var(--ok-bg); color: var(--ok); }
+.ncell.y, .nlegend i.y { background: var(--mid-bg); color: var(--mid); }
+.ncell.r, .nlegend i.r { background: var(--bad-bg); color: var(--bad); }
+.ncell.n, .nlegend i.n { background: var(--bg); color: var(--muted); }
+.nlegend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); font-weight: 700; }
+.nlegend span { display: inline-flex; align-items: center; gap: 5px; } .nlegend i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }

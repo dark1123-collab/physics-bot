@@ -22,7 +22,7 @@ from aiohttp import ClientSession, web
 import core
 from formula_render import render_formula
 from webapp import answers as ans
-from webapp import achievements, cards, daily, plan, probnik
+from webapp import achievements, cards, daily, plan, probnik, profile
 from questions import AGGREGATE_SECTIONS, QUESTION_INDEX, TRACKS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -391,6 +391,7 @@ def make_app(token: str | None = None) -> web.Application:
     daily.add_routes(app)
     achievements.add_routes(app)
     plan.add_routes(app)
+    profile.add_routes(app)
     app.router.add_static("/static", STATIC)
     app.router.add_static("/images", os.path.join(ROOT, "images"))
     os.makedirs(os.path.join(ROOT, "formula_cache"), exist_ok=True)

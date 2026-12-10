@@ -457,6 +457,7 @@ async def check_api():
             fail("план на день сменился или статус номера не обновился")
         # ответ из «Хард марафона» засчитывается в свой номер (по вопросу, а не по разделу)
         from webapp import plan as plan_mod
+        from webapp import profile as profile_mod
         hard_q = next(q["id"] for q in TRACKS["ege"]["sections"]["hard"]["questions"] if QUESTION_INDEX[q["id"]][1] == "task03")
         conn = core.connect()
         conn.execute("INSERT INTO answers (user_id, section, correct, created_at, question_id) VALUES (501, 'ege:hard', 0, ?, ?)",
@@ -469,6 +470,35 @@ async def check_api():
         po = await (await client.get("/api/plan?exam=oge", headers=h5)).json()
         if [t["key"] for t in po["today"]] != ["task01", "task02", "task03"] or (po["lost"], po["total"]) != (0, 39):
             fail(f"план ОГЭ новичка: {[t['key'] for t in po['today']]}")
+
+        # профиль: всем — карта номеров и итоги; прогноз и пробники — Premium; цель и дата сохраняются
+        pr = await (await client.get("/api/profile?exam=ege", headers=h5)).json()
+        cells = {c["key"]: c["status"] for c in pr["numbers"]}
+        f = pr["forecast"] or {}
+        st = [x for x in plan_mod.numbers_state(501, "ege") if x["status"] != "new"]
+        want = round(sum(x["max"] * x["pct"] / 100 for x in st))
+        if len(pr["numbers"]) != 26 or (cells["task26"], cells["task01"], cells["task02"]) != ("weak", "strong", "new") \
+                or (f.get("primary"), f.get("test"), f.get("checked")) != (want, answers.test_score(want), len(st)) \
+                or not 0 < want < 10 or pr["history"] != []:
+            fail(f"профиль Premium: {len(pr['numbers'])} номеров, {cells['task26']}/{cells['task01']}/{cells['task02']}, прогноз {f}, ждали {want}, пробники {pr['history']}")
+        bad = await client.post("/api/profile", json={"exam": "ege", "goal": 20}, headers=h5)
+        bad_oge = await client.post("/api/profile", json={"exam": "oge", "goal": 6}, headers=h5)
+        if bad.status != 400 or bad_oge.status != 400:
+            fail("профиль: цель вне диапазона принята")
+        when = (datetime.utcnow() + timedelta(days=100)).date().isoformat()
+        await client.post("/api/profile", json={"exam": "ege", "goal": 80, "date": when}, headers=h5)
+        await client.post("/api/profile", json={"exam": "oge", "goal": 5, "date": None}, headers=h5)
+        pr = await (await client.get("/api/profile?exam=ege", headers=h5)).json()
+        po = await (await client.get("/api/profile?exam=oge", headers=h5)).json()
+        if (pr["goal"], pr["date"]) != (80, when) or not 99 <= pr["days_left"] <= 101 \
+                or (po["goal"], po["date"], len(po["numbers"])) != (5, None, len(plan_mod.numbers_state(501, "oge"))) or "grade" not in po["forecast"]:
+            fail(f"профиль: цель {pr['goal']}, дата {pr['date']}, ОГЭ {po['goal']} / {len(po['numbers'])} номеров")
+        hf = {"X-Init-Data": init_data(502)}
+        pf = await (await client.get("/api/profile?exam=ege", headers=hf)).json()
+        if pf["premium"] or pf["forecast"] is not None or pf["history"] is not None or pf["total"] != 0:
+            fail(f"профиль без Premium: {pf['forecast']}, {pf['history']}")
+        if (profile_mod.oge_grade(9), profile_mod.oge_grade(10), profile_mod.oge_grade(29), profile_mod.oge_grade(30)) != (2, 3, 4, 5):
+            fail("шкала оценок ОГЭ")
 
         # полный вариант: все верные ответы первой части + самооценка второй = 45 → 100
         att = await (await client.post("/api/probnik/start", json={"numbers": list(range(1, 27))}, headers=ht)).json()
