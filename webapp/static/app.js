@@ -567,13 +567,13 @@
       document.getElementById("toprem").onclick = showPremium;
     } else {
       const sub = d.lost != null && d.unchecked < d.numbers.length
-        ? `Сейчас по проверенным номерам теряешь около ${d.lost} перв. баллов из 45`
+        ? `Сейчас по проверенным номерам теряешь около ${d.lost} перв. баллов из ${d.total}`
         : "Номера, где ты теряешь больше всего баллов";
       render(`${tabs}
         <div class="hero violet"><div class="big">Сегодня: ${d.completed} из ${d.today.length}</div><div class="sub">${sub}</div></div>
         ${d.today.length ? d.today.map((t) => `<div class="card plan-item">
             <div class="plan-head"><b>${esc(t.title)}</b>${planPill(t)}</div>
-            <div class="muted" style="font-size:13px">${t.answered >= 3 ? `Верно ${t.pct}% в последних ${t.answered} ответах` : "Ещё не проверен — реши несколько задач"}${d.exam === "ege" ? ` · ${t.max} ${t.max === 1 ? "балл" : t.max < 5 ? "балла" : "баллов"} на экзамене` : ""}</div>
+            <div class="muted" style="font-size:13px">${t.answered >= 3 ? `Верно ${t.pct}% в последних ${t.answered} ответах` : "Ещё не проверен — реши несколько задач"} · ${t.max} ${t.max === 1 ? "балл" : t.max < 5 ? "балла" : "баллов"} на экзамене</div>
             <div class="progress"><div class="bar"><i style="width:${(100 * t.done) / t.goal}%"></i></div><span>${t.done} / ${t.goal}</span></div>
             <button class="btn ${t.done >= t.goal ? "ghost" : ""}" data-sec="${t.key}">${t.done >= t.goal ? "Готово — ещё задачи" : "Решать"}</button>
           </div>`).join("") : '<div class="card"><div class="h2">Все номера сильные</div><div class="muted">Слабых номеров нет — реши пробник, чтобы проверить себя на время.</div></div>'}

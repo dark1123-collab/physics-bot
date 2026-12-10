@@ -98,6 +98,8 @@ def check_exam_parse():
             fail(f"4·10⁻¹⁹ ← «{typed}»: {answers.errors(b, typed)}")
     if (answers.points(0, 2), answers.points(1, 2), answers.points(1, 1), answers.points(2, 2)) != (2, 1, 0, 0):
         fail("баллы за ошибки")
+    if sum(answers.OGE_MAX.values()) != 39 or sorted(answers.OGE_MAX) != list(range(1, 23)):
+        fail("баллы ОГЭ по номерам: 22 задания, всего 39")
     if sum(answers.EGE_MAX.values()) != 45 or answers.test_score(45) != 100 or answers.test_score(8) != 36:
         fail("шкала ЕГЭ")
     for typed, want in {"6": 6.0, " 4,5 ": 4.5, "−2": -2.0, "abc": None, "": None}.items():
@@ -465,7 +467,7 @@ async def check_api():
                 or plan_mod.done_today(501, "ege").get("task03") != 1:
             fail("ответ из «Хард марафона» не засчитан в номер")
         po = await (await client.get("/api/plan?exam=oge", headers=h5)).json()
-        if [t["key"] for t in po["today"]] != ["task01", "task02", "task03"] or po["lost"] is not None:
+        if [t["key"] for t in po["today"]] != ["task01", "task02", "task03"] or (po["lost"], po["total"]) != (0, 39):
             fail(f"план ОГЭ новичка: {[t['key'] for t in po['today']]}")
 
         # полный вариант: все верные ответы первой части + самооценка второй = 45 → 100

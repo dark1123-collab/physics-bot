@@ -39,7 +39,7 @@ def number_of(key: str) -> int:
 
 
 def weight(exam: str, n: int) -> int:
-    return ans.EGE_MAX.get(n, 1) if exam == "ege" else 1
+    return (ans.EGE_MAX if exam == "ege" else ans.OGE_MAX).get(n, 1)
 
 
 def number_key(qid: str | None, section: str, exam: str) -> str | None:
@@ -146,7 +146,7 @@ async def api_plan(request: web.Request) -> web.Response:
         "premium": True, "exam": exam, "weak": weak, "today": today,
         "completed": sum(1 for t in today if t["done"] >= t["goal"]),
         "numbers": sorted(states, key=lambda s: s["n"]),
-        "lost": round(lost) if exam == "ege" else None,
+        "lost": round(lost), "total": 45 if exam == "ege" else 39,
         "unchecked": sum(1 for s in states if s["status"] == "new"),
     })
 
