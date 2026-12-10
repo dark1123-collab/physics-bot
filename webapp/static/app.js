@@ -125,6 +125,10 @@
         <span class="ico" style="background:#ccfbf1">${CARD_ICON}</span>
         <span><span class="t">Карточки формул</span><span class="s" style="display:block">Учи формулы по темам и проверяй себя</span></span>
       </button>
+      <button class="menu-btn" data-go="ach">
+        <span class="ico" style="background:#fef3c7">${achIcon("star", "#b45309")}</span>
+        <span><span class="t">Достижения</span>${me.premium ? "" : '<span class="badge">Premium</span>'}<span class="s" style="display:block">Награды за серию, точность, пробники и формулы</span></span>
+      </button>
       <div class="card">
         <div class="h2">Статистика</div>
         <div class="stats">
@@ -137,6 +141,7 @@
     $screen.querySelector('[data-go="quiz"]').onclick = () => { state.mode = "quiz"; showSections(); };
     $screen.querySelector('[data-go="exam"]').onclick = () => { state.mode = "exam"; showSections(); };
     $screen.querySelector('[data-go="cards"]').onclick = showCards;
+    $screen.querySelector('[data-go="ach"]').onclick = showAchievements;
     showDailyCard();
     $screen.querySelector('[data-go="mistakes"]').onclick = () => (me.mistakes ? startSession("mistakes") : null);
   }
@@ -478,6 +483,49 @@
     document.getElementById("tolist").onclick = showCards;
   }
 
+  // ───── Достижения (Premium): три ступени — бронза, серебро, золото
+  const ACH_SVG = {
+    fire: '<path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/>',
+    check: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/>',
+    pen: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13 7l4 4"/>',
+    grid: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+    cards: '<rect x="3" y="6" width="14" height="14" rx="2.5"/><path d="M7 3h11.5A2.5 2.5 0 0 1 21 5.5V17"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  };
+  const MEDAL = ["#cd7f32", "#9aa5b4", "#e5a50a"];
+  const achIcon = (name, color) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ACH_SVG[name] || ACH_SVG.star}</svg>`;
+  const medals = (n, level) => Array.from({ length: n }, (_, k) => `<i class="medal" style="background:${k < level ? MEDAL[n === 1 ? 2 : k] : "var(--line)"}"></i>`).join("");
+
+  async function showAchievements() {
+    stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-ach";
+    setTab("home"); setTitle("Достижения", true);
+    render('<div class="loading">Загрузка…</div>');
+    let d;
+    try { d = await api("/api/achievements"); } catch (e) { return fail(e); }
+    const head = `<div class="hero violet"><div class="big">${d.earned} из ${d.total}</div><div class="sub">${d.premium ? "наград за занятия: серия, точность, пробники, формулы" : d.earned ? "наград ты уже заработал — открой их в Premium" : "Получай награды за серию, точность, пробники и формулы. Всё, что заработаешь, сохранится"}</div></div>`;
+    if (!d.premium) {
+      render(`${head}
+        <div class="card ach-list locked">${d.items.map((i) => `<div class="ach"><span class="ach-ico">${achIcon(i.icon, "#94a3b8")}</span><span class="ach-body"><b>${esc(i.title)}</b></span><span class="medals">${medals(i.tiers, 0)}</span></div>`).join("")}</div>
+        <button class="btn violet" id="toprem">Открыть в Premium</button>`);
+      document.getElementById("toprem").onclick = showPremium;
+      return;
+    }
+    render(`${head}
+      <div class="card ach-list">${d.items.map((i) => {
+        const max = i.level === i.tiers.length;
+        const from = i.level ? i.tiers[i.level - 1] : 0;
+        const pct = max ? 100 : Math.max(0, Math.min(100, (100 * (i.value - from)) / (i.next - from)));
+        const color = i.level ? MEDAL[i.tiers.length === 1 ? 2 : i.level - 1] : "#94a3b8";
+        return `<div class="ach"><span class="ach-ico">${achIcon(i.icon, color)}</span>
+          <span class="ach-body"><b>${esc(i.title)}</b><span class="muted">${max ? `Все ступени пройдены · ${esc(i.label)}: ${i.value}` : `${esc(i.label)}: ${i.value} из ${i.next}`}</span>
+          ${max ? "" : `<span class="bar"><i style="width:${pct}%"></i></span>`}</span>
+          <span class="medals">${medals(i.tiers.length, i.level)}</span></div>`;
+      }).join("")}</div>`);
+  }
+
   // ───── Premium: что входит, статус, оплата звёздами
   function showPremium() {
     stopTimer(); state.prob = null;
@@ -491,6 +539,7 @@
       ["Пробник: варианты ФИПИ на время", "1 вариант", "все"],
       ["Свой вариант из любых номеров", "—", "да"],
       ["Статистика и прогноз балла", "кратко", "подробно"],
+      ["Достижения", "—", "да"],
     ];
     render(`
       <div class="hero violet">
@@ -857,7 +906,7 @@
   function goBack() {
     if (state.cardsScreen === "run") return state.run.deck === "all" ? showCards() : showCards().then(() => showDeck(state.run.deck));
     if (state.cardsScreen === "deck") return showCards();
-    if (state.cardsScreen === "list") return showHome();
+    if (state.cardsScreen === "list" || state.cardsScreen === "list-ach") return showHome();
     if (state.prob) {
       if (!state.prob.a.finished) saveProbAnswer();
       return showProbnik();
@@ -895,6 +944,8 @@
     showPremium();
   } else if (start === "cards") {
     showCards();
+  } else if (start === "achievements") {
+    showAchievements();
   } else {
     showHome();
   }

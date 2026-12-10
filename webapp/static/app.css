@@ -146,3 +146,15 @@ main > * { flex-shrink: 0; }
 .daily-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .daily-t { font-size: 13px; font-weight: 800; color: var(--violet); text-transform: uppercase; letter-spacing: .03em; }
 .daily-o { font-size: 17px; font-weight: 800; }
+/* достижения */
+.ach-list { padding: 4px 14px; gap: 0; }
+.ach { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ach:last-child { border-bottom: 0; }
+.ach-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--bg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ach-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 15px; }
+.ach-body .muted { font-size: 13px; }
+.ach-body .bar { height: 6px; flex: none; }
+.ach-body .bar i { height: 6px; }
+.medals { display: flex; gap: 4px; flex-shrink: 0; }
+.medal { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.ach-list.locked .ach-body b { color: var(--muted); }

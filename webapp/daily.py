@@ -7,6 +7,7 @@
 GET /api/daily?exam=ege|oge
 """
 import hashlib
+from functools import lru_cache
 from datetime import datetime, timedelta
 
 from aiohttp import web
@@ -23,10 +24,15 @@ def today_msk(now: datetime | None = None) -> datetime:
     return datetime.combine((now + MSK).date(), datetime.min.time()) - MSK
 
 
-def daily_qid(exam: str, day: datetime) -> str:
+@lru_cache(maxsize=None)
+def _pools(exam: str) -> tuple:
     sections = [s for s in TRACKS[exam]["sections"].values() if s.get("group") == "part1"]
-    pools = [sorted(q["id"] for q in s["questions"] if q.get("id") in QUESTION_INDEX) for s in sections]
-    pools = [p for p in pools if p]
+    pools = [tuple(sorted(q["id"] for q in s["questions"] if q.get("id") in QUESTION_INDEX)) for s in sections]
+    return tuple(p for p in pools if p)
+
+
+def daily_qid(exam: str, day: datetime) -> str:
+    pools = _pools(exam)
     h = int(hashlib.sha256(f"{exam}:{(day + MSK).date().isoformat()}".encode()).hexdigest(), 16)
     pool = pools[h % len(pools)]
     return pool[(h // len(pools)) % len(pool)]

@@ -374,6 +374,22 @@ async def check_api():
                 or daily.today_msk(datetime(2026, 12, 10, 20, 30)) != datetime(2026, 12, 9, 21, 0):
             fail("задача дня: смена в полночь по Москве")
 
+        # достижения: без Premium — только счёт, с Premium — прогресс; задача дня и ответы засчитаны
+        a_free = await (await client.get("/api/achievements", headers=hd1)).json()
+        if a_free["premium"] or "value" in a_free["items"][0] or a_free["total"] != 25 or a_free["earned"] != 0:
+            fail(f"достижения без Premium: {a_free['earned']}/{a_free['total']}")
+        core.record_premium_payment(301, "season", 590, "charge-301")
+        vals = {i["key"]: i for i in (await (await client.get("/api/achievements", headers=hd1)).json())["items"]}
+        if vals["daily"]["value"] != 1 or vals["solved"]["value"] != 2 or vals["run"]["value"] != 1 \
+                or vals["daily"]["next"] != 3 or vals["probnik_best"]["tiers"] != [80]:
+            fail(f"достижения: { {k: v['value'] for k, v in vals.items()} }")
+        from webapp import achievements as ach
+        for _ in range(core.CARD_LEARNED_BOX):
+            for cid in list(__import__("questions.formula_cards", fromlist=["CARDS"]).CARDS)[:10]:
+                core.mark_card(301, cid, True)
+        if ach.values(301)["cards"] != 10 or ach.build(301)[5]["level"] != 1:
+            fail(f"достижение за карточки: {ach.values(301)['cards']}")
+
         # полный вариант: все верные ответы первой части + самооценка второй = 45 → 100
         att = await (await client.post("/api/probnik/start", json={"numbers": list(range(1, 27))}, headers=ht)).json()
         if (await client.post("/api/probnik/start", json={"numbers": [1]}, headers=ht)).status != 409:
