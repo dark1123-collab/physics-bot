@@ -354,8 +354,21 @@ async def no_cache_html(request: web.Request, handler):
     return resp
 
 
-async def index(request: web.Request) -> web.FileResponse:
-    return web.FileResponse(os.path.join(STATIC, "index.html"))
+def asset_version(name: str) -> str:
+    """Короткий хэш содержимого файла — меняется с каждой правкой, поэтому кэш Telegram не держит старое."""
+    with open(os.path.join(STATIC, name), "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()[:10]
+
+
+def index_html() -> str:
+    with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    return re.sub(r"/static/(app\.(?:js|css))\?v=\w+", lambda m: f"/static/{m[1]}?v={asset_version(m[1])}", html)
+
+
+async def index(request: web.Request) -> web.Response:
+    # статика кэшируется на 7 дней (nginx), поэтому ссылки на app.js / app.css — с версией по содержимому
+    return web.Response(text=index_html(), content_type="text/html")
 
 
 def make_app(token: str | None = None) -> web.Application:
