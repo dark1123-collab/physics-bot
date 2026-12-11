@@ -298,3 +298,215 @@ if want("t21_p_n_1234"):
     label_pt(ax, 5, 5, "3", dx=0.3, dy=-0.2, va="top")
     label_pt(ax, 5, 7, "4", dx=-0.3, dy=-0.1, ha="right", va="top")
     save(fig, out("t21_p_n_1234"))
+
+
+# ═════════════ Основная волна, Юг ═════════════
+
+# №5: x(t) тел A (прямая x = −10 + 5t) и B (парабола x = (t − 1)(t − 5)); сетка 1 с × 5 м
+if want("t5_x_t_A_B_parabola"):
+    p = Plot((0, 10), (-20, 25), size=(5.8, 5.6), grid_x=rng(0, 10, 1), grid_y=rng(-20, 25, 5), aspect="auto")
+    p.axes("t, с", "x, м", origin=None, yneg=-20)
+    p.xticks([2, 4, 6, 8, 10])
+    p.yticks(rng(-20, 25, 5), [str(v).replace("-", "−") for v in range(-20, 30, 5)])
+    p.line([(0, -10), (7, 25)])
+    p.curve(lambda t: (t - 1) * (t - 5), 0, 8)
+    p.text(3.4, 11, "A", color=ACCENT, weight="bold", ha="center", va="center")
+    p.text(7.6, 9, "B", color=ACCENT, weight="bold", ha="center", va="center")
+    p.finish(out("t5_x_t_A_B_parabola"))
+
+# №6: траектория камня, брошенного под углом α: v₀, высота h, дальность L, g вниз
+if want("t6_stone_angle_trajectory"):
+    fig, ax = scheme((6.2, 3.6), (-0.8, 7.2), (-1.0, 3.6))
+    ax.annotate("", xy=(6.9, 0), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=16))
+    ax.annotate("", xy=(0, 3.4), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=16))
+    ax.text(6.9, -0.12, "$x$", ha="center", va="top")
+    ax.text(-0.15, 3.4, "$y$", ha="right", va="center")
+    ax.text(-0.12, -0.12, "0", ha="right", va="top", fontsize=FONT - 1)
+    xs = [5.0 * i / 200 for i in range(201)]
+    ax.plot(xs, [4 * 2.4 * x * (5 - x) / 25 for x in xs], color=ACCENT, lw=LW + 0.6)
+    ax.plot([0, 2.5], [2.4, 2.4], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+    ax.plot([2.5, 2.5], [0, 2.4], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+    ax.annotate("", xy=(-0.35, 2.4), xytext=(-0.35, 0), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
+    ax.text(-0.5, 1.2, "$h$", ha="right", va="center")
+    ax.annotate("", xy=(5.0, -0.45), xytext=(0, -0.45), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
+    ax.plot([5.0, 5.0], [0, -0.6], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+    ax.text(2.5, -0.55, "$L$", ha="center", va="top")
+    ax.annotate("", xy=(0.38, 1.4), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=2.0, mutation_scale=16))
+    ax.text(0.45, 1.35, r"$\vec v_0$", ha="left", va="center")
+    from matplotlib.patches import Arc
+    ax.add_patch(Arc((0, 0), 0.9, 0.9, theta1=0, theta2=75, color=INK, lw=1.2))
+    ax.text(0.55, 0.3, r"$\alpha$", ha="left", va="center")
+    ax.annotate("", xy=(6.2, 1.9), xytext=(6.2, 3.1), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.8, mutation_scale=16))
+    ax.text(5.95, 2.6, r"$\vec g$", ha="right", va="center")
+    ax.plot(0, 0, "o", color=INK, ms=5, zorder=6)
+    save(fig, out("t6_stone_angle_trajectory"))
+
+# №7: V–T: 1 (300 К; 1 л) → 2 (300 К; 4 л) — вертикальный отрезок
+if want("t7_VT_isotherm_1_4"):
+    p = Plot((0, 500), (0, 5), size=(4.6, 4.2), aspect="auto")
+    p.axes("T, К", "V, л")
+    p.xticks([300])
+    p.yticks([1, 4])
+    p.guide(300, 1)
+    p.guide(300, 4, to_x=False)
+    p.line([(300, 1), (300, 4)])
+    p.arrow_mid((300, 1), (300, 4))
+    p.point(300, 1, "1", dx=18, dy=0, va="center")
+    p.point(300, 4, "2", dx=18, dy=0, va="center")
+    p.finish(out("t7_VT_isotherm_1_4"))
+
+# №8: p–V: 1 (по прямой через 0) вверх, 2 — изобара вправо, 3 (по прямой через 0) вниз, 4 — изобара влево
+if want("t8_pV_cycle_4_processes"):
+    fig, ax = scheme((4.8, 3.8), (-0.6, 5.0), (-0.6, 3.6))
+    mini_axes(ax, "$V$", "$p$", w=4.0, h=2.7)
+    A, B, C, D = (0.45, 1.05), (0.9, 2.1), (3.6, 2.1), (1.8, 1.05)
+    ax.plot([0, A[0]], [0, A[1]], color=ACCENT, lw=1.2, ls=(0, (4, 4)))
+    ax.plot([0, D[0]], [0, D[1]], color=ACCENT, lw=1.2, ls=(0, (4, 4)))
+    ax.plot(*zip(A, B, C, D, A), color=ACCENT, lw=LW + 0.6, solid_joinstyle="round", zorder=3)
+    for p0, p1, n, dx, dy in ((A, B, "1", -0.3, 0.05), (B, C, "2", 0, 0.2), (C, D, "3", 0.2, -0.22), (D, A, "4", -0.15, -0.25)):
+        mid(ax, p0, p1)
+        mx, my = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
+        ax.text(mx + dx, my + dy, n, ha="center", va="center", color=ACCENT, weight="bold")
+    for pt in (A, B, C, D):
+        ax.plot(*pt, "o", color=ACCENT, ms=6, zorder=5)
+    save(fig, out("t8_pV_cycle_4_processes"))
+
+# №11: q(t) — прямая из начала координат, 1 Кл за 1 с; сетка 1 с × 1 Кл
+if want("t11_q_t_1A"):
+    p = Plot((0, 4), (0, 4), size=(4.4, 4.0), grid_x=rng(0, 4, 1), grid_y=rng(0, 4, 1), aspect="auto")
+    p.axes("t, с", "q, Кл")
+    p.xticks([1, 2, 3, 4])
+    p.yticks([1, 2, 3])
+    p.line([(0, 0), (3.4, 3.4)])
+    p.finish(out("t11_q_t_1A"))
+
+# №14: проводник АБ на проволочках, реостат, южный полюс магнита справа от проводника (как в оригинале)
+if want("t14_conductor_magnet_S"):
+    import devices as dv
+    fig, ax = dv.canvas_px(1687, 525)
+    D_, GR = dv.DARK, "#6b7880"
+    ax.plot([612, 848], [182, 38], color=GR, lw=2.4, zorder=1)
+    for i in range(13):
+        t = (i + 0.3) / 13
+        x_, y_ = 612 + 236 * t, 182 - 144 * t
+        ax.plot([x_, x_ + 6], [y_, y_ - 20], color=GR, lw=2.2, zorder=1)
+    ax.plot([644, 644], [163, 458], color=GR, lw=2.2, zorder=2)
+    ax.plot([821, 821], [55, 345], color=GR, lw=2.2, zorder=2)
+    for p_ in ((644, 187), (821, 82)):
+        ax.add_patch(Circle(p_, 7, fc=D_, ec="none", zorder=4))
+    yd = lambda x: 187 - (x - 868) * 105 / 179  # noqa: E731
+    ax.plot([644, 868, 932], [187, 187, yd(932)], color=D_, lw=2.2, zorder=3)
+    ax.plot([945, 1047, 980, 980, 932, 932], [yd(945), 82, 82, 33, 33, 52], color=D_, lw=2.2, zorder=3)
+    ax.annotate("", xy=(932, 70), xytext=(932, 50), arrowprops=dict(arrowstyle="-|>", color=D_, lw=2.2,
+                                                                     mutation_scale=18, shrinkA=0, shrinkB=0), zorder=3)
+    ax.plot([932, 932], [110, 190], color=D_, lw=2.2, zorder=3)
+    ax.plot([945, 945], [128, 157], color=D_, lw=5, zorder=3)
+    ax.text(906, 187, "+", ha="center", va="center", fontsize=FONT + 6, color=D_)
+    ax.text(972, 153, "−", ha="center", va="center", fontsize=FONT + 6, color=D_)
+    ax.plot([821, 909], [82, 82], color=D_, lw=2.2, zorder=3)
+    ax.add_patch(FancyBboxPatch((909, 70), 46, 25, boxstyle="round,pad=0,rounding_size=2", fc="#cfd4d6", ec=D_,
+                                lw=2.2, zorder=4))
+    ax.plot([644, 825], [458, 348], color=D_, lw=12 * 72 / 150, solid_capstyle="round", zorder=4)
+    ax.plot([644, 825], [458, 348], color="#d0d5d8", lw=7 * 72 / 150, solid_capstyle="round", zorder=5)
+    ax.text(617, 475, "А", ha="center", va="center", fontsize=FONT + 8, color=D_)
+    ax.text(852, 330, "Б", ha="center", va="center", fontsize=FONT + 8, color=D_)
+    NB, SR = "#2f8cff", "#ef5350"
+    dx_, dy_ = 75, -45
+    for x0_, x1_, fc in ((791, 901, SR), (901, 1012, NB)):
+        ax.add_patch(Polygon([(x0_, 417), (x1_, 417), (x1_ + dx_, 417 + dy_), (x0_ + dx_, 417 + dy_)], fc=fc, ec=D_,
+                             lw=2.2, joinstyle="round", zorder=5))
+        ax.add_patch(Rectangle((x0_, 417), x1_ - x0_, 82, fc=fc, ec=D_, lw=2.2, zorder=5))
+    ax.add_patch(Polygon([(1012, 417), (1012 + dx_, 417 + dy_), (1012 + dx_, 499 + dy_), (1012, 499)], fc=NB, ec=D_,
+                         lw=2.2, joinstyle="round", zorder=5))
+    ax.text(846, 460, "$S$", ha="center", va="center", fontsize=FONT + 9, color="white", zorder=6)
+    ax.text(956, 460, "$N$", ha="center", va="center", fontsize=FONT + 9, color="white", zorder=6)
+    save(fig, out("t14_conductor_magnet_S"))
+
+# №20: пять проволок — 1) медь тонкая короткая, 2) алюминий толстая короткая, 3) медь толстая длинная,
+# 4) медь тонкая длинная, 5) сталь толстая длинная
+if want("t20_wires_5"):
+    fig, ax = scheme((7.6, 3.0), (-0.2, 10.4), (-0.6, 3.4))
+
+    def wire_(x, y, length, d, fc, num, mat):
+        ax.add_patch(FancyBboxPatch((x, y - d / 2), length, d, boxstyle=f"round,pad=0,rounding_size={d / 2}",
+                                    fc=fc, ec=INK, lw=1.4, zorder=3))
+        from matplotlib.patches import Ellipse
+        ax.add_patch(Ellipse((x + d * 0.25, y), d * 0.35, d, fc=fc, ec=INK, lw=1.2, zorder=4))
+        ax.text(x - 0.2, y + 0.1, f"{num})", ha="right", va="center")
+        ax.text(x, y - d / 2 - 0.12, mat, ha="left", va="top")
+
+    wire_(0.6, 2.8, 1.2, 0.2, "#cfd4d6", 1, "медь")
+    wire_(0.6, 1.2, 1.2, 0.55, "#f2f4f3", 2, "алюминий")
+    wire_(4.0, 2.65, 2.4, 0.55, "#cfd4d6", 3, "медь")
+    wire_(4.0, 1.2, 2.4, 0.2, "#cfd4d6", 4, "медь")
+    wire_(7.7, 2.65, 2.4, 0.55, "#6b7880", 5, "сталь")
+    save(fig, out("t20_wires_5"))
+
+# №21: p–V на сетке: 1 (1; 8) → 2 (1; 6) изохора, 2 → 3 (6; 1) изотерма pV = 6, 3 → 4 (8; 1) изобара
+if want("t21_pV_isochor_isotherm_isobar"):
+    p = Plot((0, 8), (0, 8), size=(4.6, 4.4), grid_x=rng(0, 8, 1), grid_y=rng(0, 8, 1), aspect="auto")
+    p.axes("V", "p")
+    p.line([(1, 8), (1, 6)])
+    p.curve(lambda v: 6 / v, 1, 6)
+    p.line([(6, 1), (8, 1)])
+    p.arrow_mid((1, 8), (1, 6))
+    p.arrow_mid((2.45, 6 / 2.45), (2.5, 2.4), frac=0.0)
+    p.arrow_mid((6, 1), (8, 1))
+    for (x, y, s) in ((1, 8, "1"), (1, 6, "2"), (6, 1, "3"), (8, 1, "4")):
+        p.ax.plot(x, y, "o", color=ACCENT, ms=7, zorder=5)
+        p.ax.text(x + 0.25, y + 0.25, s, color=ACCENT, weight="bold", ha="left", va="bottom", zorder=6)
+    p.finish(out("t21_pV_isochor_isotherm_isobar"))
+
+# №22: U-образная трубка: слева столб жидкости ρ₁ над водой, справа вода ρ₂; размеры H, b, h от дна
+if want("t22_U_tube_H_b_h"):
+    fig, ax = scheme((4.6, 4.2), (-2.4, 3.6), (-0.5, 4.6))
+    from matplotlib.patches import Arc, Wedge
+    ri, ro, yb = 0.5, 1.0, 1.0  # радиусы изгиба и высота его центра; дно трубки — y = 0
+    H, b, h = 3.0, 1.0, 2.4
+    WAT, OIL = "#b9d7f5", "#fbe3a8"
+    ax.add_patch(Wedge((0, yb), ro, 180, 360, width=ro - ri, fc=WAT, ec="none"))
+    ax.add_patch(Rectangle((-ro, b), ro - ri, H - b, fc=OIL, ec="none"))
+    ax.add_patch(Rectangle((ri, yb), ro - ri, h - yb, fc=WAT, ec="none"))
+    ax.add_patch(Arc((0, yb), 2 * ro, 2 * ro, theta1=180, theta2=360, color=INK, lw=1.6))
+    ax.add_patch(Arc((0, yb), 2 * ri, 2 * ri, theta1=180, theta2=360, color=INK, lw=1.6))
+    for x in (-ro, -ri, ri, ro):
+        ax.plot([x, x], [yb, 4.4], color=INK, lw=1.6)
+    ax.plot([-ro, -ri], [b, b], color=INK, lw=1.4)
+    ax.plot([-ro, -ri], [H, H], color=INK, lw=1.4)
+    ax.plot([ri, ro], [h, h], color=INK, lw=1.4)
+    ax.plot([-2.2, 2.6], [0, 0], color=INK, lw=1.6)
+    for i in range(19):
+        x = -2.0 + 0.25 * i
+        ax.plot([x, x - 0.15], [0, -0.2], color=INK, lw=1.1)
+    ax.plot([-2.0, -ro], [H, H], color=INK, lw=1.0)
+    ax.plot([-1.5, -ro], [b, b], color=INK, lw=1.0)
+    ax.plot([ro, 2.0], [h, h], color=INK, lw=1.0)
+    for x0, y1, lab, side in ((-1.85, H, "$H$", "left"), (-1.35, b, "$b$", "left"), (1.8, h, "$h$", "right")):
+        ax.annotate("", xy=(x0, y1), xytext=(x0, 0), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
+        ax.text(x0 - 0.12 if side == "left" else x0 + 0.12, y1 / 2, lab, ha="right" if side == "left" else "left", va="center")
+    ax.text(-ri + 0.08, (H + b) / 2 + 0.6, r"$\rho_1$", ha="left", va="center")
+    ax.text(ro + 0.1, h - 0.55, r"$\rho_2$", ha="left", va="center")
+    save(fig, out("t22_U_tube_H_b_h"))
+
+# №25: точечный источник S на оси, две половинки собирающей линзы раздвинуты на r; d — до линзы
+if want("t25_split_lens_r"):
+    fig, ax = scheme((5.6, 4.0), (-0.6, 6.0), (-2.6, 2.6))
+    ax.plot([-0.3, 5.6], [0, 0], color=INK, lw=1.4)
+    xl, r2, hl = 2.2, 0.5, 1.9
+    import numpy as np
+    for s in (1, -1):
+        ys = np.linspace(0, hl, 60)
+        bulge = 0.28 * np.sqrt(1 - (ys / hl) ** 2)
+        pts = [(xl - b_, s * (r2 + y)) for y, b_ in zip(ys, bulge)] + \
+              [(xl + b_, s * (r2 + y)) for y, b_ in zip(ys[::-1], bulge[::-1])]
+        ax.add_patch(Polygon(pts, closed=True, fc="#dbeafe", ec="#3b82f6", lw=1.4))
+        ax.plot([xl - 0.28, 3.6], [s * r2, s * r2], color=MUTED, lw=1.0, ls=(0, (4, 4)))
+    ax.annotate("", xy=(3.4, r2), xytext=(3.4, -r2), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
+    ax.text(3.5, 0.18, "$r$", ha="left", va="bottom")
+    ax.plot(0.3, 0, marker=(8, 2, 0), color=INK, ms=11, mew=1.6, zorder=6)
+    ax.plot(0.3, 0, "o", color=ACCENT, ms=5, zorder=7)
+    ax.text(0.3, 0.2, "$S$", ha="center", va="bottom")
+    ax.plot([0.3, 0.3], [0, -2.3], color=MUTED, lw=1.0, ls=(0, (4, 4)))
+    ax.annotate("", xy=(xl, -2.3), xytext=(0.3, -2.3), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
+    ax.text((0.3 + xl) / 2, -2.2, "$d$", ha="center", va="bottom")
+    save(fig, out("t25_split_lens_r"))
