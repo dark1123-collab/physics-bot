@@ -832,3 +832,200 @@ if want("t25_stick_parallel_axis"):
     ax.annotate("", xy=(xl, -0.6), xytext=(xa, -0.6), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
     ax.text((xa + xl) / 2, -0.68, "$a$", ha="center", va="top", color=MUTED)
     save(fig, out("t25_stick_parallel_axis"))
+
+
+# ═════════════ Резервная волна №1, Дальний Восток ═════════════
+from matplotlib.patches import Arc  # noqa: E402
+from kit import circ_on  # noqa: E402
+from style import badge  # noqa: E402
+
+
+def coil_v17(ax, x, y1, y2, n=4, lw=LW):
+    """Вертикальная катушка: полуокружности выпуклостью вправо."""
+    h = (y2 - y1) / n
+    for i in range(n):
+        ax.add_patch(Arc((x, y1 + h * (i + 0.5)), h * 1.3, h, theta1=-90, theta2=90, color=INK, lw=lw, zorder=3))
+
+
+def cap_v17(ax, x, y, w=0.5, gap=0.14):
+    """Конденсатор в вертикальном проводе (пластины горизонтальны)."""
+    for dy in (-gap / 2, gap / 2):
+        ax.plot([x - w / 2, x + w / 2], [y + dy] * 2, color=INK, lw=LW + 0.8, zorder=3)
+
+
+# №1: vₓ(t): (0;4) (0,5;0) (1;6) (1,5;2) (2,5;2) (3;−6); сетка 0,5 с × 2 м/с
+if want("t1_vx_t_a_1_15"):
+    p = Plot((0, 3), (-6, 6), size=(4.6, 4.6), grid_x=rng(0, 3, 0.5), grid_y=rng(-6, 6, 2), aspect="auto")
+    p.axes("t, с", "vₓ, м/с", origin="0", yneg=-6)
+    p.xticks([1, 2, 3])
+    p.yticks([-6, -4, -2, 2, 4, 6], ["−6", "−4", "−2", "2", "4", "6"])
+    p.line([(0, 4), (0.5, 0), (1, 6), (1.5, 2), (2.5, 2), (3, -6)])
+    p.finish(out("t1_vx_t_a_1_15"))
+
+# №9: t(Q) двух тел: 2 — (0;1) (2;4) (4;4) (6,6;5,15); 1 — (0;1) (2;2) (5;2) (6,9;4,4); сетка 6 × 5 клеток
+if want("t9_tQ_two_bodies_melting"):
+    p = Plot((0, 7), (0, 5.6), size=(4.6, 3.8), grid_x=rng(0, 6, 1), grid_y=rng(0, 5, 1), aspect="auto")
+    p.axes("Q", "t")
+    p.xticks([])
+    p.yticks([])
+    p.line([(0, 1), (2, 4), (4, 4), (6.6, 5.15)])
+    p.line([(0, 1), (2, 2), (5, 2), (6.9, 4.4)])
+    p.text(5.9, 5.15, "2", color=ACCENT, weight="bold", ha="center", va="bottom")
+    p.text(6.85, 3.6, "1", color=ACCENT, weight="bold", ha="left", va="center")
+    p.finish(out("t9_tQ_two_bodies_melting"))
+
+# №10: p–V: 1 → 2 (вправо, p = const), 2 → 3 (вверх, V = const)
+if want("t10_pV_isobar_right_isochor_up"):
+    fig, ax = scheme((4.4, 3.6), (-0.6, 4.0), (-0.6, 3.6))
+    mini_axes(ax, "$V$", "$p$", w=3.1, h=2.8)
+    P1, P2, P3 = (0.7, 1.05), (2.4, 1.05), (2.4, 2.7)
+    ax.plot(*zip(P1, P2, P3), color=ACCENT, lw=LW + 0.6, solid_joinstyle="round", zorder=3)
+    mid(ax, P1, P2)
+    mid(ax, P2, P3)
+    label_pt(ax, *P1, "1", dx=-0.05, dy=-0.15, ha="center", va="top")
+    label_pt(ax, *P2, "2", dx=0.12, dy=-0.15, va="top")
+    label_pt(ax, *P3, "3", dx=0.12, dy=0.0, va="center")
+    save(fig, out("t10_pV_isobar_right_isochor_up"))
+
+# №13: два контура (C, L) и (C/2, L/2) с общей верхней шиной; ключ К: 1 — к первому, 2 — ко второму
+if want("t13_key_LC_halves"):
+    fig, ax = scheme((5.0, 4.2), (-1.0, 5.0), (-0.5, 3.9))
+    c = circ_on(ax)
+
+    def block(x0, lab_c, lab_l):
+        c.wire((x0, 2.3), (x0 + 1.0, 2.3))
+        c.wire((x0, 2.3), (x0, 1.66))
+        c.wire((x0, 1.54), (x0, 0.9))
+        cap_v17(ax, x0, 1.6)
+        c.wire((x0 + 1.0, 2.3), (x0 + 1.0, 1.95))
+        coil_v17(ax, x0 + 1.0, 1.25, 1.95)
+        c.wire((x0 + 1.0, 1.25), (x0 + 1.0, 0.9))
+        c.wire((x0, 0.9), (x0 + 1.0, 0.9))
+        c.wire((x0 + 0.5, 0.9), (x0 + 0.5, 0.55))
+        c.wire((x0 + 0.5, 2.3), (x0 + 0.5, 2.7))
+        ax.text(x0 - 0.35, 1.6, lab_c, ha="right", va="center", fontsize=FONT + 2)
+        ax.text(x0 + 1.32, 1.6, lab_l, ha="left", va="center", fontsize=FONT + 2)
+
+    block(0.0, "$C$", "$L$")
+    block(2.7, r"$\dfrac{C}{2}$", r"$\dfrac{L}{2}$")
+    c.wire((0.5, 2.7), (3.2, 2.7))
+    dot(ax, 1.85, 2.7)
+    c.wire((1.85, 2.7), (1.85, 3.3), (4.55, 3.3), (4.55, -0.1), (1.85, -0.1), (1.85, 0.15))
+    dot(ax, 1.85, 0.15)
+    for x_ in (0.5, 3.2):
+        dot(ax, x_, 0.55)
+    c.wire((1.85, 0.15), (0.55, 0.52))
+    ax.text(1.15, 0.5, "К", ha="center", va="bottom", fontsize=FONT)
+    badge(ax, 0.1, 0.45, "1", r=0.17)
+    badge(ax, 3.6, 0.45, "2", r=0.17)
+    save(fig, out("t13_key_LC_halves"))
+
+# №15: источник ℰ, r слева, амперметр сверху, вольтметр параллельно, ключ К: 1 — к R₁, 2 — к R₂
+if want("t15_key_R1_R2_AV"):
+    fig, ax = scheme((5.0, 2.9), (-1.0, 4.7), (-0.4, 2.5))
+    c = circ_on(ax)
+    c.wire((0, 0), (0, 0.92))
+    c.wire((0, 1.08), (0, 2.0), (0.7, 2.0))
+    c.battery(0, 1.0, vertical=True)
+    ax.text(-0.45, 1.25, r"$\mathcal{E}, r$", ha="right", va="center", fontsize=FONT + 1)
+    c.meter(1.0, 2.0, "A", r=0.3)
+    c.wire((1.3, 2.0), (3.95, 2.0))
+    dot(ax, 2.0, 2.0)
+    dot(ax, 2.0, 0)
+    c.wire((2.0, 2.0), (2.0, 1.32))
+    c.meter(2.0, 1.0, "V", r=0.3)
+    c.wire((2.0, 0.7), (2.0, 0))
+    ax.plot([3.95, 3.35], [2.0, 1.55], color=INK, lw=LW)
+    ax.text(4.05, 2.0, "К", ha="left", va="center", fontsize=FONT)
+    for x_, s in ((3.3, "1"), (3.9, "2")):
+        dot(ax, x_, 1.52, r=0.05)
+        ax.text(x_ + (-0.12 if s == "1" else 0.12), 1.45, s, ha="right" if s == "1" else "left", va="top", fontsize=FONT)
+        c.wire((x_, 1.52), (x_, 1.2))
+        c.resistor(x_, 0.85, w=0.7, h=0.28, vertical=True)
+        c.wire((x_, 0.5), (x_, 0))
+    ax.text(3.08, 0.85, "$R_1$", ha="right", va="center", fontsize=FONT + 1)
+    ax.text(4.12, 0.85, "$R_2$", ha="left", va="center", fontsize=FONT + 1)
+    c.wire((0, 0), (3.9, 0))
+    save(fig, out("t15_key_R1_R2_AV"))
+
+# №21: V–T: 1 (3T₀; V₀) → 2 (T₀; V₀) → 3 (2T₀; 2V₀) по прямой через 0 → 4 (2T₀; 3V₀)
+if want("t21_VT_1234_isochor_isobar_isotherm"):
+    p = Plot((0, 3.6), (0, 3.4), size=(4.4, 4.2), grid_x=rng(0, 3.5, 0.5), grid_y=rng(0, 3.0, 0.5), aspect="auto")
+    p.axes("T", "V")
+    p.xticks([1, 2, 3], ["T₀", "2T₀", "3T₀"])
+    p.yticks([1, 2, 3], ["V₀", "2V₀", "3V₀"])
+    p.line([(0, 0), (3, 3)], dashed=True, lw=1.1, color=MUTED, zorder=1)
+    p.line([(3, 1), (1, 1), (2, 2), (2, 3)])
+    p.arrow_mid((3, 1), (1, 1))
+    p.arrow_mid((1, 1), (2, 2))
+    p.arrow_mid((2, 2), (2, 3))
+    for (x, y, s, dx, dy) in ((3, 1, "1", -0.2, -0.32), (1, 1, "2", -0.2, 0.08), (2, 2, "3", 0.22, -0.3), (2, 3, "4", 0.22, 0.0)):
+        p.ax.plot(x, y, "o", color=ACCENT, ms=7, zorder=5)
+        p.ax.text(x + dx, y + dy, s, color=ACCENT, weight="bold", ha="center", va="bottom", zorder=6)
+    p.finish(out("t21_VT_1234_isochor_isobar_isotherm"))
+
+# №23: источник ℰ, r внизу слева; резистор R и конденсатор C — параллельные ветви
+if want("t23_R_C_parallel_emf"):
+    fig, ax = scheme((4.4, 2.9), (-0.5, 3.9), (-0.8, 2.4))
+    c = circ_on(ax)
+    c.wire((0.72, 0), (0, 0), (0, 2.0), (3.2, 2.0), (3.2, 1.07))
+    c.wire((3.2, 0.93), (3.2, 0), (0.88, 0))
+    c.battery(0.8, 0)
+    ax.text(0.8, -0.42, r"$\mathcal{E}, r$", ha="center", va="top", fontsize=FONT + 1)
+    cap_v17(ax, 3.2, 1.0, w=0.5)
+    ax.text(2.82, 1.0, "$C$", ha="right", va="center", fontsize=FONT + 2)
+    c.wire((1.6, 2.0), (1.6, 1.5))
+    c.resistor(1.6, 1.0, w=1.0, h=0.32, vertical=True)
+    c.wire((1.6, 0.5), (1.6, 0))
+    ax.text(1.32, 1.0, "$R$", ha="right", va="center", fontsize=FONT + 2)
+    dot(ax, 1.6, 2.0)
+    dot(ax, 1.6, 0)
+    save(fig, out("t23_R_C_parallel_emf"))
+
+# №24: два сосуда, соединённые трубкой с перегородкой: 1 — ν, V, T; 2 — 0,5ν, 2V, 4T
+if want("t24_two_vessels_partition"):
+    fig, ax = scheme((6.0, 2.4), (-0.2, 6.6), (-0.2, 2.4))
+    GRV = "#8a979e"
+    for (x0_, w_) in ((0, 1.9), (2.8, 3.6)):
+        ax.add_patch(FancyBboxPatch((x0_, 0), w_, 2.0, boxstyle="round,pad=0,rounding_size=0.12", fc="white", ec=GRV,
+                                    lw=4, zorder=2))
+    ax.add_patch(Rectangle((1.85, 0.88), 1.0, 0.3, fc="white", ec="none", zorder=3))
+    ax.plot([1.9, 2.8], [0.88, 0.88], color=GRV, lw=4, zorder=4)
+    ax.plot([1.9, 2.8], [1.18, 1.18], color=GRV, lw=4, zorder=4)
+    ax.add_patch(FancyBboxPatch((2.27, 0.76), 0.16, 0.54, boxstyle="round,pad=0,rounding_size=0.03", fc="#6b7880",
+                                ec=INK, lw=1.2, zorder=5))
+    ax.text(0.95, 1.75, "Сосуд 1", ha="center", va="center", weight="bold")
+    ax.text(0.95, 1.38, r"$\nu,\ V,\ T$", ha="center", va="center")
+    ax.text(4.6, 1.75, "Сосуд 2", ha="center", va="center", weight="bold")
+    ax.text(4.6, 1.38, r"$0{,}5\nu,\ 2V,\ 4T$", ha="center", va="center")
+    import random
+    rnd = random.Random(7)
+    for _ in range(7):
+        ax.add_patch(Circle((rnd.uniform(0.2, 1.7), rnd.uniform(0.2, 0.75)), 0.06, fc="#7fb2ff", ec="#2f6fd0", lw=1, zorder=3))
+    for _ in range(12):
+        ax.add_patch(Circle((rnd.uniform(3.0, 6.2), rnd.uniform(0.2, 1.05)), 0.06, fc="#86d19a", ec="#1e9e48", lw=1, zorder=3))
+    save(fig, out("t24_two_vessels_partition"))
+
+# №25: груз на пружине колеблется перпендикулярно главной оси, за ним F и линза O
+if want("t25_spring_load_lens"):
+    fig, ax = scheme((5.4, 2.9), (-0.3, 5.6), (-1.6, 1.6))
+    ax.plot([-0.1, 5.4], [0, 0], color=INK, lw=1.4)
+    hatch(ax, 0.8, 2.1, 1.45, down=False, step=0.18)
+    ax.plot([0.8, 2.1], [1.45, 1.45], color=INK, lw=1.4)
+    xs_ = 1.45
+    n_ = 7
+    zz = [(xs_, 1.45), (xs_, 1.35)]
+    for i in range(n_):
+        zz.append((xs_ + (0.13 if i % 2 == 0 else -0.13), 1.35 - (i + 0.5) * 0.9 / n_))
+    zz += [(xs_, 0.45), (xs_, 0.2)]
+    ax.plot(*zip(*zz), color=INK, lw=1.4)
+    ax.add_patch(FancyBboxPatch((1.2, -0.17), 0.5, 0.34, boxstyle="round,pad=0,rounding_size=0.05", fc=ACCENT, ec=INK,
+                                lw=1.4, zorder=4))
+    ax.annotate("", xy=(0.95, 0.2), xytext=(0.95, -0.2), arrowprops=dict(arrowstyle="<|-|>", color=ACCENT, lw=1.4,
+                                                                         mutation_scale=10))
+    xf, xl = 2.6, 4.0
+    ax.plot([xf, xf], [-0.08, 0.08], color=INK, lw=1.4)
+    ax.text(xf, -0.12, "$F$", ha="center", va="top")
+    ax.annotate("", xy=(xl, 1.4), xytext=(xl, -1.4), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.6, mutation_scale=14))
+    ax.text(xl + 0.12, -0.12, "$O$", ha="left", va="top")
+    save(fig, out("t25_spring_load_lens"))
