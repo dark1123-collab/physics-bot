@@ -267,7 +267,7 @@ async def test_section(data: str, rng: random.Random) -> None:
             fail(f"[{context[0]}] текст кнопки ответа не влезет на телефоне: {max(texts, key=len)}")
         if not bot.options_fit_buttons(q_shown["options"]):
             body = " ".join(s.text for s in shown)
-            if not all(o in body for o in q_shown["options"]):
+            if not all(html.escape(o) in body for o in q_shown["options"]):
                 fail(f"[{context[0]}] длинные варианты не напечатаны в тексте вопроса")
         choice = rng.randrange(4)
         index = int(answer_buttons[choice].split(":")[2])
