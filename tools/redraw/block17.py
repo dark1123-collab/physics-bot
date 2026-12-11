@@ -510,3 +510,70 @@ if want("t25_split_lens_r"):
     ax.annotate("", xy=(xl, -2.3), xytext=(0.3, -2.3), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
     ax.text((0.3 + xl) / 2, -2.2, "$d$", ha="center", va="bottom")
     save(fig, out("t25_split_lens_r"))
+
+
+# ═════════════ Основная волна, Дальний Восток ═════════════
+
+# №1: vₓ(t): (0;15) (10;5) (20;20) (30;0) (40;25); сетка 5 с × 5 м/с
+if want("t1_vx_t_a_at_25"):
+    p = Plot((0, 45), (0, 25), size=(5.6, 3.8), grid_x=rng(0, 45, 5), grid_y=rng(0, 25, 5), aspect="auto")
+    p.axes("t, с", "vₓ, м/с")
+    p.xticks([10, 20, 30, 40])
+    p.yticks([10, 20])
+    p.line([(0, 15), (10, 5), (20, 20), (30, 0), (40, 25)])
+    p.finish(out("t1_vx_t_a_at_25"))
+
+# №5: vₓ(t) тела 20 кг: (0;0) (30;4) (60;4) (90;3) (100;0); сетка 10 с × 1 м/с
+if want("t5_vx_t_20kg_100s"):
+    p = Plot((0, 100), (0, 4.5), size=(6.4, 3.8), grid_x=rng(0, 100, 10), grid_y=rng(0, 4, 1), aspect="auto")
+    p.axes("t, с", "vₓ, м/с")
+    p.xticks(rng(10, 100, 10))
+    p.yticks([1, 2, 3, 4])
+    p.line([(0, 0), (30, 4), (60, 4), (90, 3), (100, 0)])
+    p.finish(out("t5_vx_t_20kg_100s"))
+
+# №8: p–V: изобара 1 (10 л) → 2 (50 л) при p = 1,0·10⁵ Па; сетка 10 л × 0,25·10⁵ Па
+if want("t8_pV_isobar_10_50"):
+    p = Plot((0, 50), (0, 1.3), size=(5.0, 3.8), grid_x=rng(10, 50, 10), grid_y=rng(0, 1.0, 0.25), aspect="auto")
+    p.axes("V, л", "p, 10⁵ Па")
+    p.xticks([10, 20, 30, 40, 50])
+    p.yticks([0.5, 1.0], ["0,5", "1,0"])
+    p.line([(10, 1.0), (50, 1.0)])
+    p.arrow_mid((10, 1.0), (50, 1.0))
+    p.point(10, 1.0)
+    p.point(50, 1.0)
+    p.text(10, 1.06, "1", color=ACCENT, weight="bold", ha="center", va="bottom")
+    p.text(50, 1.06, "2", color=ACCENT, weight="bold", ha="center", va="bottom")
+    p.finish(out("t8_pV_isobar_10_50"))
+
+# №21: V–Eк: 1 → 2 вертикально вверх (Eк = const), 2 → 3 по прямой к началу координат
+if want("t21_V_Ek_123"):
+    fig, ax = scheme((4.4, 3.6), (-0.6, 4.0), (-0.6, 3.6))
+    mini_axes(ax, r"$\bar E_\text{к}$", "$V$", w=3.1, h=2.8)
+    P1, P2, P3 = (2.2, 0.85), (2.2, 2.4), (0.85, 0.93)
+    ax.plot([0, P3[0]], [0, P3[1]], color=ACCENT, lw=1.2, ls=(0, (4, 4)))
+    ax.plot(*zip(P1, P2, P3), color=ACCENT, lw=LW + 0.6, solid_joinstyle="round", zorder=3)
+    mid(ax, P1, P2)
+    mid(ax, P2, P3)
+    label_pt(ax, *P1, "1", dx=0.12, dy=-0.05, va="center")
+    label_pt(ax, *P2, "2", dx=-0.05, dy=0.12, ha="center")
+    label_pt(ax, *P3, "3", dx=-0.12, dy=0.05, ha="right")
+    save(fig, out("t21_V_Ek_123"))
+
+# №23: область поля B (на нас), частица со скоростью v влетает в точке A снизу, вылетает в B; AB = d
+if want("t23_B_field_A_B_d"):
+    fig, ax = scheme((4.2, 3.6), (-0.4, 4.4), (-1.6, 2.6))
+    ax.add_patch(Rectangle((0, 0), 4.0, 2.4, fc="none", ec=INK, lw=1.6))
+    ax.add_patch(Circle((2.0, 1.6), 0.2, fc="none", ec=ACCENT, lw=1.6))
+    ax.plot(2.0, 1.6, "o", color=ACCENT, ms=4)
+    ax.text(2.28, 1.6, r"$\vec B$", ha="left", va="center")
+    xa, xb = 0.7, 3.3
+    for x, s in ((xa, "A"), (xb, "B")):
+        ax.plot([x, x], [-0.12, 0.12], color=INK, lw=1.4)
+        ax.text(x + (-0.1 if s == "A" else 0.1), 0.16, f"${s}$", ha="right" if s == "A" else "left", va="bottom")
+    ax.annotate("", xy=(xb, -0.3), xytext=(xa, -0.3), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
+    ax.text((xa + xb) / 2, -0.38, "$d$", ha="center", va="top")
+    ax.plot(xa, -1.35, "o", color=ACCENT, ms=7, zorder=5)
+    ax.annotate("", xy=(xa, -0.75), xytext=(xa, -1.35), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.8, mutation_scale=14))
+    ax.text(xa - 0.12, -1.0, r"$\vec v$", ha="right", va="center")
+    save(fig, out("t23_B_field_A_B_d"))

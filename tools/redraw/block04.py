@@ -141,6 +141,24 @@ ax.add_patch(Arc((0, 0), 2.2, 2.2, theta1=60, theta2=120, color=INK, lw=1.4))
 ax.text(0.3, 1.2, "γ", ha="left", va="bottom", fontsize=FONT + 2)
 finish(fig, ax, "t13_mirror_rotate", (-3.8, 4.4), (-1.3, 4.6))
 
+# То же, падение под 25°, поворот зеркала на 10° (ЕГЭ 2026, основная волна, Дальний Восток)
+fig, ax = canvas((6.2, 4.6))
+hatch(ax, -3.0, 3.0, 0)
+t = math.radians(-10)
+wire(ax, (-3.6 * math.cos(t), -3.6 * math.sin(t)), (3.6 * math.cos(t), 3.6 * math.sin(t)), lw=1.4,
+     ls=(0, (6, 4)))
+ax.add_patch(Arc((0, 0), 6.4, 6.4, theta1=-10, theta2=0, color=INK, lw=1.4))
+ax.text(3.35, -0.35, "10°", ha="left", va="center", fontsize=FONT)
+wire(ax, (0, 0), (0, 4.4), color=MUTED, lw=1.3, ls=(0, (5, 4)))
+L, a = 4.6, math.radians(25)
+ray(ax, (-L * math.sin(a), L * math.cos(a)), (0, 0))
+ray(ax, (0, 0), (L * math.sin(a), L * math.cos(a)), end_arrow=True)
+ax.add_patch(Arc((0, 0), 4.6, 4.6, theta1=90, theta2=115, color=INK, lw=1.4))
+ax.text(-0.55, 2.45, "25°", ha="center", va="bottom", fontsize=FONT)
+ax.add_patch(Arc((0, 0), 2.2, 2.2, theta1=65, theta2=115, color=INK, lw=1.4))
+ax.text(0.25, 1.2, "γ", ha="left", va="bottom", fontsize=FONT + 2)
+finish(fig, ax, "t13_mirror_rotate_25_10", (-3.8, 4.4), (-1.3, 4.6))
+
 
 def lens(ax, h, k=1.0):
     """Собирающая линза (стрелки наружу) высотой 2h, оптическая ось, F и 2F с обеих сторон (F = k)."""
@@ -1290,6 +1308,20 @@ for n, emf, r, R, (x, y) in ((1, "3ℰ", "r", "4R", (0.6, 4.8)), (4, "3ℰ", "2r
                              (3, "ℰ", "r", "4R", (2.6, 0))):
     small_circuit(ax, x, y, n, emf, r, R)
 finish(fig, ax, "t20_internal_r", (-0.4, 7.6), (-0.5, 7.0))
+
+# Одна цепь: источник ℰ, r сверху, амперметр слева, резистор R снизу (как в оригинале)
+fig, ax = canvas((4.0, 2.6))
+c = circ_on(ax)
+x0, y0 = 0.0, 0.0
+c.wire((x0, y0 + 0.58), (x0, y0 + 1.4), (x0 + 1.08, y0 + 1.4))
+c.battery(x0 + 1.15, y0 + 1.4)
+c.wire((x0 + 1.23, y0 + 1.4), (x0 + 2.3, y0 + 1.4), (x0 + 2.3, y0), (x0 + 1.75, y0))
+c.resistor(x0 + 1.15, y0, w=1.2)
+c.wire((x0 + 0.55, y0), (x0, y0), (x0, y0 + 0.18))
+c.meter(x0, y0 + 0.38, "A", r=0.22)
+ax.text(x0 + 1.35, y0 + 1.62, "ℰ, r", ha="left", va="bottom", fontsize=FONT)
+ax.text(x0 + 1.15, y0 + 0.3, "R", ha="center", va="bottom", fontsize=FONT)
+finish(fig, ax, "t20_circuit_emf_r_R", (-0.6, 2.7), (-0.5, 2.1))
 
 
 def depth_vessel(ax, x, y, n, liquid, probe, shape="straight"):
