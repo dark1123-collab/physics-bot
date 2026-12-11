@@ -577,3 +577,130 @@ if want("t23_B_field_A_B_d"):
     ax.annotate("", xy=(xa, -0.75), xytext=(xa, -1.35), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.8, mutation_scale=14))
     ax.text(xa - 0.12, -1.0, r"$\vec v$", ha="right", va="center")
     save(fig, out("t23_B_field_A_B_d"))
+
+
+# ═════════════ Основная волна, Сибирь ═════════════
+
+# №1: vₓ(t): (0;30) (20;10) (40;10); сетка 10 с × 10 м/с
+if want("t1_vx_t_path_30s"):
+    p = Plot((0, 40), (0, 40), size=(4.6, 3.8), grid_x=rng(0, 40, 10), grid_y=rng(0, 40, 10), aspect="auto")
+    p.axes("t, с", "vₓ, м/с")
+    p.xticks([10, 20, 30, 40])
+    p.yticks([10, 20, 30, 40])
+    p.line([(0, 30), (20, 10), (40, 10)])
+    p.finish(out("t1_vx_t_path_30s"))
+
+# №6: мячик брошен с балкона высотой h под углом α; графики А (горизонтальная прямая) и Б (убывающая прямая через ноль)
+if want("t6_balcony_px_py_graphs"):
+    fig, axs = plt.subplots(1, 2, figsize=(7.6, 4.0), gridspec_kw=dict(width_ratios=[1.3, 1.7]))
+    ax = axs[0]
+    ax.axis("off")
+    ax.set_aspect("equal")
+    ax.annotate("", xy=(3.0, 0), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=16))
+    ax.annotate("", xy=(0, 2.6), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=16))
+    ax.text(3.0, -0.12, "$x$", ha="center", va="top")
+    ax.text(-0.15, 2.6, "$y$", ha="right", va="center")
+    ax.text(-0.12, -0.12, "0", ha="right", va="top", fontsize=FONT - 1)
+    ax.plot([0, 2.2], [1.2, 1.2], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+    ax.text(-0.15, 1.2, "$h$", ha="right", va="center")
+    ax.annotate("", xy=(1.0, 1.9), xytext=(0, 1.2), arrowprops=dict(arrowstyle="-|>", color=ACCENT, lw=2.2, mutation_scale=16))
+    ax.plot(0, 1.2, "o", color=ACCENT, ms=6, zorder=5)
+    ax.text(0.4, 1.85, r"$\vec v_0$", ha="center", va="bottom", color=ACCENT)
+    from matplotlib.patches import Arc
+    ax.add_patch(Arc((0, 1.2), 1.0, 1.0, theta1=0, theta2=35, color=INK, lw=1.2))
+    ax.text(0.6, 1.33, r"$\alpha$", ha="left", va="center")
+    ax.set_xlim(-0.6, 3.3)
+    ax.set_ylim(-0.5, 2.9)
+    ax = axs[1]
+    ax.axis("off")
+
+    def graph(y0, letter, fn, below=0.0):
+        ax.annotate("", xy=(3.2, y0), xytext=(-0.05, y0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+        ax.annotate("", xy=(0, y0 + 1.3), xytext=(0, y0 - below), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+        ax.text(3.2, y0 - 0.12, "$t$", ha="center", va="top")
+        ax.text(-0.12, y0 - 0.1, "0", ha="right", va="top", fontsize=FONT - 1)
+        ax.text(-0.75, y0 + 1.1, letter, ha="center", va="center")
+        xs = [2.6 * i / 100 for i in range(101)]
+        ax.plot(xs, [y0 + fn(x) for x in xs], color=ACCENT, lw=LW + 0.6, solid_capstyle="round")
+
+    graph(2.4, "А)", lambda x: 0.8)
+    graph(0, "Б)", lambda x: 0.9 - 0.85 * x, below=1.4)
+    ax.set_xlim(-1.1, 3.5)
+    ax.set_ylim(-1.6, 3.9)
+    ax.set_aspect("equal")
+    save(fig, out("t6_balcony_px_py_graphs"))
+
+# №14: рельсы, замкнутые на резистор, подвижный проводник с силой F, поле B «от нас» (рис. а) и S(t) (рис. б)
+if want("t14_rails_resistor_S_t"):
+    fig, axs = plt.subplots(1, 2, figsize=(8.6, 3.8), gridspec_kw=dict(width_ratios=[1.1, 1.0]))
+    ax = axs[0]
+    ax.axis("off")
+    ax.set_aspect("equal")
+    for y in (0, 2.0):
+        ax.plot([0, 6.0], [y, y], color=INK, lw=2.6)
+    ax.plot([1.4, 1.4], [-0.45, 2.45], color=INK, lw=1.8)
+    ax.annotate("", xy=(2.8, 0.85), xytext=(1.4, 0.85), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+    ax.text(2.0, 1.0, r"$\vec F$", ha="center", va="bottom")
+    ax.add_patch(Circle((3.6, 0.75), 0.33, fc="none", ec=ACCENT, lw=1.6))
+    ax.plot([3.37, 3.83], [0.52, 0.98], color=ACCENT, lw=1.6)
+    ax.plot([3.37, 3.83], [0.98, 0.52], color=ACCENT, lw=1.6)
+    ax.text(4.05, 0.75, r"$\vec B$", ha="left", va="center")
+    ax.plot([5.3, 5.3], [0, 0.5], color=INK, lw=1.6)
+    ax.plot([5.3, 5.3], [1.5, 2.0], color=INK, lw=1.6)
+    ax.add_patch(FancyBboxPatch((5.1, 0.5), 0.4, 1.0, boxstyle="round,pad=0,rounding_size=0.05", fc="#cfd4d6", ec=INK, lw=1.6))
+    ax.text(3.0, -1.0, "Рис. а", ha="center", va="center", weight="bold")
+    ax.set_xlim(-0.2, 6.2)
+    ax.set_ylim(-1.3, 2.7)
+    ax = axs[1]
+    ax.axis("off")
+    sx, sy = 0.075, 3.0  # 1 с → 0,075 ед., 1 м² → 3 ед.
+    ax.annotate("", xy=(48 * sx, 0), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+    ax.annotate("", xy=(0, 1.0 * sy), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+    ax.text(48 * sx, 0.12, "$t$, с", ha="center", va="bottom")
+    ax.text(0.12, 1.0 * sy, "$S$, м²", ha="left", va="center")
+    ax.text(-0.1, -0.1, "0", ha="right", va="top", fontsize=FONT - 1)
+    for t in (10, 20, 30, 40):
+        ax.plot([t * sx] * 2, [-0.06, 0.06], color=INK, lw=1.3)
+        ax.text(t * sx, -0.12, str(t), ha="center", va="top", fontsize=FONT - 1)
+    for s in (0.2, 0.4, 0.6, 0.8):
+        ax.plot([-0.06, 0.06], [s * sy] * 2, color=INK, lw=1.3)
+        ax.text(-0.12, s * sy, f"{s:.1f}".replace(".", ","), ha="right", va="center", fontsize=FONT - 1)
+    pts = [(0, 0.8), (10, 0.8), (30, 0.7), (40, 0.2)]
+    ax.plot([x * sx for x, _ in pts], [y * sy for _, y in pts], color=ACCENT, lw=LW + 0.6, solid_joinstyle="round")
+    for x, y in pts[1:]:
+        ax.plot([x * sx] * 2, [0, y * sy], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+    ax.plot([0, 40 * sx], [0.2 * sy] * 2, color=MUTED, lw=1.1, ls=(0, (4, 4)))
+    ax.text(20 * sx, -0.75, "Рис. б", ha="center", va="center", weight="bold")
+    ax.set_aspect("equal")
+    ax.set_xlim(-0.6, 50 * sx)
+    ax.set_ylim(-1.0, 1.1 * sy)
+    save(fig, out("t14_rails_resistor_S_t"))
+
+# №21: V–T на сетке: 1 (5; 7) → 2 (5; 5) изотерма, 2 → 3 (2; 2) по прямой через 0, 3 → 4 (5,5; 2) изохора
+if want("t21_VT_1234"):
+    p = Plot((0, 7), (0, 7), size=(4.4, 4.2), grid_x=rng(0, 7, 1), grid_y=rng(0, 7, 1), aspect="auto")
+    p.axes("T", "V")
+    p.line([(0, 0), (6, 6)], dashed=True, lw=1.1, color=MUTED, zorder=1)
+    p.line([(5, 7), (5, 5), (2, 2)])
+    p.line([(2, 2), (5.5, 2)])
+    p.arrow_mid((5, 7), (5, 5))
+    p.arrow_mid((5, 5), (2, 2))
+    p.arrow_mid((2, 2), (5.5, 2))
+    for (x, y, s, dx, dy) in ((5, 7, "1", -0.35, -0.4), (5, 5, "2", 0.25, -0.5), (2, 2, "3", -0.5, 0.15), (5.5, 2, "4", 0.0, -0.75)):
+        p.ax.plot(x, y, "o", color=ACCENT, ms=7, zorder=5)
+        p.ax.text(x + dx, y + dy, s, color=ACCENT, weight="bold", ha="center", va="bottom", zorder=6)
+    p.finish(out("t21_VT_1234"))
+
+# №23: квадрат со стороной a, в вершинах: −Q, −Q (сверху), −Q (слева снизу), +Q (справа снизу)
+if want("t23_square_charges"):
+    fig, ax = scheme((3.8, 3.6), (-0.9, 3.9), (-0.8, 3.8))
+    ax.add_patch(Rectangle((0, 0), 3.0, 3.0, fc="none", ec=INK, lw=1.6))
+    for (x, y, s, ha, va) in ((0, 3, "−Q", "right", "bottom"), (3, 3, "−Q", "left", "bottom"),
+                              (0, 0, "−Q", "right", "top"), (3, 0, "+Q", "left", "top")):
+        ax.plot(x, y, "o", color=ACCENT, ms=9, zorder=5)
+        ax.text(x + (-0.12 if ha == "right" else 0.12), y + (0.1 if va == "bottom" else -0.1), f"${s}$", ha=ha, va=va)
+    ax.plot(1.5, 1.5, "o", color=INK, ms=4)
+    ax.text(1.62, 1.5, "O", ha="left", va="center")
+    ax.annotate("", xy=(3.0, -0.45), xytext=(0, -0.45), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
+    ax.text(1.5, -0.52, "40 см", ha="center", va="top")
+    save(fig, out("t23_square_charges"))
