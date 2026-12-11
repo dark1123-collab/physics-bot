@@ -1525,3 +1525,149 @@ if want("t25_square_lens_d1"):
     ax.annotate("", xy=(xl, -1.2), xytext=(0, -1.2), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
     ax.text(1.0, -1.27, "$d_1$", ha="center", va="top")
     save(fig, out("t25_square_lens_d1"))
+
+
+# ═════════════ Резервная волна №3, Центр ═════════════
+
+# №1: vₓ(t) — прямая из (0; 17,5) в (9; −5); сетка 1 с × 5 м/с
+if want("t1_vx_t_path_3_9"):
+    p = Plot((0, 9), (-5, 20), size=(5.0, 3.6), grid_x=rng(0, 9, 1), grid_y=rng(-5, 20, 5), aspect="auto")
+    p.axes("t, с", "vₓ, м/с", yneg=-5)
+    p.xticks([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    p.yticks([-5, 5, 10, 15, 20], ["−5", "5", "10", "15", "20"])
+    p.line([(0, 17.5), (9, -5)])
+    p.finish(out("t1_vx_t_path_3_9"))
+
+# №2: vₓ(t) — прямая из 0 в (8 с; 40 м/с); сетка 1 с × 5 м/с
+if want("t2_vx_t_0_40_8s"):
+    p = Plot((0, 8), (0, 40), size=(4.6, 4.2), grid_x=rng(0, 8, 1), grid_y=rng(0, 40, 5), aspect="auto")
+    p.axes("t, с", "vₓ, м/с")
+    p.xticks([1, 2, 3, 4, 5, 6, 7, 8])
+    p.yticks([10, 20, 30, 40])
+    p.line([(0, 0), (8, 40)])
+    p.finish(out("t2_vx_t_0_40_8s"))
+
+# №5: vₓ(t): (0;4) (5;8) (10;4) (15;4) (20;8) (25;0); сетка 2,5 с × 2 м/с
+if want("t5_vx_t_4_8_4_4_8_0"):
+    p = Plot((0, 25), (0, 10), size=(5.2, 3.4), grid_x=rng(0, 25, 2.5), grid_y=rng(0, 10, 2), aspect="auto")
+    p.axes("t, с", "vₓ, м/с")
+    p.xticks([5, 10, 15, 20, 25])
+    p.yticks([2, 4, 6, 8, 10])
+    p.line([(0, 4), (5, 8), (10, 4), (15, 4), (20, 8), (25, 0)])
+    p.finish(out("t5_vx_t_4_8_4_4_8_0"))
+
+# №7: V–T: изотерма T = 300 К, 1 (0,5 м³) → 2 (2 м³); сетка 100 К × 0,5 м³
+if want("t7_VT_isotherm_300_05_2"):
+    p = Plot((0, 600), (0, 2.5), size=(3.8, 3.4), grid_x=rng(0, 600, 100), grid_y=rng(0, 2.5, 0.5), aspect="auto")
+    p.axes("T, К", "V, м³")
+    p.xticks([300])
+    p.yticks([1, 2])
+    p.line([(300, 0.5), (300, 2)])
+    p.arrow_mid((300, 0.5), (300, 2))
+    for (y, s, dx, va) in ((0.5, "1", 25, "top"), (2, "2", -25, "bottom")):
+        p.ax.plot(300, y, "o", color=ACCENT, ms=7, zorder=5)
+        p.ax.text(300 + dx, y + (0.05 if va == "bottom" else -0.05), s, color=ACCENT, weight="bold",
+                  ha="left" if dx > 0 else "right", va=va, zorder=6)
+    p.finish(out("t7_VT_isotherm_300_05_2"))
+
+# №11: i(t) — прямая из (0; 8 А) в (24 с; 0); сетка 4 с × 2 А
+if want("t11_i_t_8_24"):
+    p = Plot((0, 24), (0, 8), size=(5.0, 3.0), grid_x=rng(0, 24, 4), grid_y=rng(0, 8, 2), aspect="auto")
+    p.axes("t, с", "i, А")
+    p.xticks([4, 8, 12, 16, 20, 24])
+    p.yticks([2, 4, 6, 8])
+    p.line([(0, 8), (24, 0)])
+    p.finish(out("t11_i_t_8_24"))
+
+# №13: контур: катушка L снизу, ключ К слева; положение 1 — конденсатор C, положение 2 — конденсатор Cₓ
+if want("t13_key_C_Cx"):
+    fig, ax = scheme((4.2, 2.6), (-0.4, 2.3), (-0.35, 1.75))
+    c = circ_on(ax)
+
+    def cap_h(x, y, h=0.3, gap=0.1):
+        for dx in (-gap / 2, gap / 2):
+            ax.plot([x + dx] * 2, [y - h / 2, y + h / 2], color=INK, lw=LW + 0.8, zorder=3)
+
+    c.wire((0.35, 1.0), (0, 1.0), (0, 0), (0.35, 0))
+    xs = [0.35 + 0.65 * i / 4 for i in range(5)]
+    for i in range(4):
+        ax.add_patch(Arc(((xs[i] + xs[i + 1]) / 2, 0), xs[i + 1] - xs[i], 0.2, theta1=0, theta2=180, color=INK,
+                         lw=LW, zorder=3))
+    c.wire((1.0, 0), (1.9, 0), (1.9, 1.0), (1.5, 1.0))
+    ax.text(0.675, 0.13, "$L$", ha="center", va="bottom")
+    for y_, lab, num in ((0.65, "$C$", "1"), (1.35, "$C_x$", "2")):
+        c.wire((0.7, y_), (1.0, y_))
+        c.wire((1.1, y_), (1.5, y_))
+        cap_h(1.05, y_)
+        ax.text(1.13, y_ + 0.12, lab, ha="left", va="bottom")
+        dot(ax, 0.7, y_)
+        ax.text(0.72, y_ + 0.07, num, ha="center", va="bottom", weight="bold")
+    c.wire((1.5, 1.35), (1.5, 0.65))
+    dot(ax, 0.35, 1.0)
+    ax.plot([0.35, 0.7], [1.0, 0.65], color=INK, lw=LW, zorder=3)
+    ax.text(0.3, 1.07, "К", ha="center", va="bottom")
+    save(fig, out("t13_key_C_Cx"))
+
+# №19: вольтметр — клеммы «0» и «6 В», стрелка на 2,0 В по верхней шкале
+if want("t19_voltmeter_photo_2_0"):
+    from style import dial_meter
+    fig, _ = dial_meter(scales=[(-2, 6, 2, 10), (-1, 3, 1, 10)], needle_value=2.0, scale_index=0,
+                        letter="V", terminals=["0", "3 В", "6 В"], connected=["0", "6 В"])
+    save(fig, out("t19_voltmeter_photo_2_0"))
+
+# №21: V–T без сетки: 1 → 2 по прямой через начало координат (вниз-влево), 2 → 3 вниз (T = const), 3 → 4 вправо (V = const)
+if want("t21_VT_1234_origin_isotherm_isochor"):
+    fig, ax = scheme((3.6, 3.4), (-0.4, 3.9), (-0.45, 3.9))
+    mini_axes(ax, "$T$", "$V$", w=3.2, h=3.1)
+    ax.plot([0, 1.3], [0, 1.4], color=MUTED, lw=1.1, ls=(0, (4, 4)), zorder=1)
+    pts = [(2.7, 2.9), (1.3, 1.4), (1.3, 0.55), (2.6, 0.55)]
+    ax.plot(*zip(*pts), color=ACCENT, lw=LW + 0.6, solid_joinstyle="round", zorder=3)
+    for i in range(3):
+        mid(ax, pts[i], pts[i + 1], at=0.5)
+    label_pt(ax, *pts[0], "1", dx=0.12, dy=0.0, va="center")
+    label_pt(ax, *pts[1], "2", dx=-0.1, dy=0.08, ha="right")
+    label_pt(ax, *pts[2], "3", dx=-0.1, dy=-0.1, ha="right", va="top")
+    label_pt(ax, *pts[3], "4", dx=0.1, dy=-0.1, va="top")
+    save(fig, out("t21_VT_1234_origin_isotherm_isochor"))
+
+# №25: прямоугольник (b — вдоль оси, a — поперёк), симметричный относительно главной оптической оси; d₁ — от дальней стороны
+if want("t25_rect_lens_a_b_d1"):
+    fig, ax = scheme((4.4, 3.0), (-0.9, 3.9), (-1.75, 1.55))
+    ax.add_patch(Rectangle((0, -0.5), 0.5, 1.0, fc=FILL, ec=INK, lw=1.4, zorder=2))
+    ax.plot([-0.4, 3.7], [0, 0], color=INK, lw=1.2, zorder=1)
+    xl = 2.0
+    ax.annotate("", xy=(xl, 1.4), xytext=(xl, -1.4), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.6, mutation_scale=14))
+    ax.plot([0, 0], [0.5, 1.15], color=MUTED, lw=1.0)
+    ax.plot([0.5, 0.5], [0.5, 1.15], color=MUTED, lw=1.0)
+    ax.annotate("", xy=(0.5, 1.0), xytext=(0, 1.0), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
+    ax.text(0.25, 1.05, "$b$", ha="center", va="bottom")
+    ax.plot([-0.65, 0], [0.5, 0.5], color=MUTED, lw=1.0)
+    ax.plot([-0.65, 0], [-0.5, -0.5], color=MUTED, lw=1.0)
+    ax.annotate("", xy=(-0.5, 0.5), xytext=(-0.5, -0.5), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
+    ax.text(-0.58, 0, "$a$", ha="right", va="center")
+    ax.plot([0, 0], [-0.5, -1.35], color=MUTED, lw=1.0)
+    ax.annotate("", xy=(xl, -1.2), xytext=(0, -1.2), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
+    ax.text(1.0, -1.27, "$d_1$", ha="center", va="top")
+    save(fig, out("t25_rect_lens_a_b_d1"))
+
+# №26: пружина k между двумя пластинами m на площадке; груз M кладут на верхнюю пластину (изогнутая стрелка)
+if want("t26_spring_two_plates_M"):
+    fig, ax = scheme((3.6, 3.4), (-1.9, 2.0), (-0.45, 3.3))
+    ax.plot([-1.3, 1.3], [0, 0], color=INK, lw=1.6)
+    hatch(ax, -1.3, 1.3, 0, down=True, step=0.15)
+    for y_ in (0.0, 1.7):
+        ax.add_patch(FancyBboxPatch((-0.6, y_), 1.2, 0.14, boxstyle="round,pad=0,rounding_size=0.03", fc=MUTED, ec=INK,
+                                    lw=1.3, zorder=4))
+        ax.text(0.75, y_ + (0.25 if y_ == 0 else 0.07), "$m$", ha="left", va="center")
+    zz = [(0, 0.14), (0, 0.3)]
+    for i in range(9):
+        zz.append((0.13 if i % 2 == 0 else -0.13, 0.3 + (i + 0.5) * 1.1 / 9))
+    zz += [(0, 1.4), (0, 1.7)]
+    ax.plot(*zip(*zz), color=INK, lw=1.4, zorder=3)
+    ax.text(0.28, 0.92, "$k$", ha="left", va="center")
+    ax.add_patch(FancyBboxPatch((-1.25, 2.45), 0.7, 0.45, boxstyle="round,pad=0,rounding_size=0.05", fc=ACCENT, ec=INK,
+                                lw=1.4, zorder=4))
+    ax.text(-0.9, 2.675, "$M$", ha="center", va="center", color="white", zorder=5)
+    ax.annotate("", xy=(0.0, 1.9), xytext=(-0.53, 2.7),
+                arrowprops=dict(arrowstyle="-|>", color=ACCENT, lw=1.6, mutation_scale=14, connectionstyle="arc3,rad=-0.5"))
+    save(fig, out("t26_spring_two_plates_M"))
