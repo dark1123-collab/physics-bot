@@ -81,24 +81,28 @@
       const th = Math.acos(cos), h = R * cos, v = Math.sqrt(v0 * v0 + 2 * G * R * (1 - cos));
       const x0 = R * Math.sin(th), vx = v * cos, vy = v * Math.sin(th); // vy вниз
       const t = (-vy + Math.sqrt(vy * vy + 2 * G * h)) / G;
-      return { cos, th, h, v, land: x0 + vx * t, instant };
+      return { cos, th, h, v, t, land: x0 + vx * t, instant };
     },
     results(p) {
-      const s = this.solve(p);
-      const rows = s.instant
-        ? [["", "При $v_0^2 \\ge gR$ тело сразу отрывается от вершины и летит как брошенное горизонтально"]]
-        : [];
+      const s = this.solve(p), R = p.R, v0 = p.v0;
+      const rows = s.instant ? [["", "При $v_0^2 \\ge gR$ тело сразу отрывается от вершины и летит как брошенное горизонтально"]] : [];
       rows.push(["h", `${fmt(s.h, 2)} м — высота отрыва`], ["\\alpha", `${fmt(deg(s.th), 1)}° от вертикали`],
-        ["v", `${fmt(s.v, 2)} м/с в момент отрыва`], ["s", `${fmt(s.land, 2)} м от центра — место падения`]);
-      return {
-        rows,
-        formulas: [
-          "m g \\cos\\alpha = \\dfrac{m v^2}{R}",
-          "v^2 = v_0^2 + 2 g R\\,(1 - \\cos\\alpha)",
-          `h = R\\cos\\alpha = \\dfrac{2R}{3} + \\dfrac{v_0^2}{3g} = ${tx(s.h, 2)}\\ \\text{м}`,
-        ],
-        note: "В момент отрыва сила реакции становится равной нулю: центростремительное ускорение даёт только проекция силы тяжести.",
-      };
+        ["v", `${fmt(s.v, 2)} м/с в момент отрыва`], ["t", `${fmt(s.t, 2)} с — полёт до земли`], ["s", `${fmt(s.land, 2)} м от центра — место падения`]);
+      const task = (v0 ? `Маленькому телу на вершине гладкой полусферы радиусом R = ${fmt(R, 2)} м сообщили горизонтальную скорость v₀ = ${fmt(v0, 2)} м/с.`
+        : `С вершины гладкой полусферы радиусом R = ${fmt(R, 2)} м из покоя соскальзывает маленькое тело.`)
+        + " На какой высоте от основания оно оторвётся от поверхности, сколько продлится полёт и на каком расстоянии от центра тело упадёт? g = 10 м/с².";
+      const steps = s.instant ? [
+        ["Чтобы тело двигалось по сфере, нужна сила $\\dfrac{m v_0^2}{R}$ к центру, а больше $mg$ её взять неоткуда. Здесь", [`v_0^2 = ${tx(v0 * v0, 2)} \\ge g R = ${tx(G * R, 1)}`]],
+        ["Значит, тело сразу отрывается и летит как брошенное горизонтально с высоты R:", [`t = \\sqrt{\\dfrac{2R}{g}} = ${tx(s.t, 2)}\\ \\text{с}`, `s = v_0 t = ${tx(s.land, 2)}\\ \\text{м}`]],
+      ] : [
+        ["Второй закон Ньютона в проекции на радиус. В момент отрыва сила реакции N = 0:", ["m g \\cos\\alpha - N = \\dfrac{m v^2}{R}", "v^2 = g R \\cos\\alpha"]],
+        ["Закон сохранения энергии от вершины до точки отрыва:", ["\\dfrac{m v_0^2}{2} + m g R = \\dfrac{m v^2}{2} + m g R\\cos\\alpha"]],
+        ["Подставляем $v^2$ из первого шага:", ["v_0^2 + 2 g R = 3 g R\\cos\\alpha", `\\cos\\alpha = \\dfrac{v_0^2 + 2 g R}{3 g R} = ${tx(s.cos, 3)}`, `h = R\\cos\\alpha = ${tx(s.h, 2)}\\ \\text{м}`]],
+        ["Скорость в момент отрыва направлена по касательной — под углом α к горизонту вниз:", [`v = \\sqrt{g R\\cos\\alpha} = ${tx(s.v, 2)}\\ \\text{м/с}`, `v_x = v\\cos\\alpha = ${tx(s.v * s.cos, 2)}\\ \\text{м/с}`, `v_y = v\\sin\\alpha = ${tx(s.v * Math.sin(s.th), 2)}\\ \\text{м/с}`]],
+        ["Время полёта — из уравнения движения по вертикали:", ["h = v_y t + \\dfrac{g t^2}{2}", `t = ${tx(s.t, 2)}\\ \\text{с}`]],
+        ["Место падения, считая от центра полусферы:", [`s = R\\sin\\alpha + v_x t = ${tx(s.land, 2)}\\ \\text{м}`]],
+      ];
+      return { rows, task, steps, note: "Высота отрыва без толчка всегда 2R/3 — от радиуса зависит только масштаб. Чем больше v₀, тем раньше тело отрывается." };
     },
     create(p) {
       const s = this.solve(p), R = p.R;
@@ -140,7 +144,7 @@
             ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(X(dx), Y(dy)); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(X(dx), Y(dy)); ctx.lineTo(X(-R - 0.2), Y(dy)); ctx.stroke();
             ctx.setLineDash([]);
-            label(ctx, `h = ${fmt(dy, 2)} м`, X(-R - 0.15), Y(dy) - 10, C.violet);
+            label(ctx, `h = ${fmt(s.h, 2)} м`, X(-R - 0.15), Y(dy) - 10, C.violet);
             if (dx > 0.01) {
               const a = Math.atan2(dx, dy);
               ctx.strokeStyle = C.violet; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -152,7 +156,7 @@
           trail(ctx, st.path.map(([x, y]) => [X(x), Y(y)]));
           const px = X(st.x), py = Y(st.y), n = st.onSurf ? [Math.sin(st.th), -Math.cos(st.th)] : [0, 0];
           ball(ctx, px + n[0] * 8, py + n[1] * 8, 8, C.red);
-          if (st.done) label(ctx, `s = ${fmt(st.x, 2)} м`, px, oy - 16, C.ink, "center");
+          if (st.done) label(ctx, `s = ${fmt(s.land, 2)} м`, px, oy - 30, C.ink, "center");
         },
       };
     },
@@ -166,7 +170,7 @@
     params: [
       { id: "m", label: "Масса пули m", unit: "г", min: 5, max: 20, step: 1, value: 10 },
       { id: "v", label: "Скорость пули v", unit: "м/с", min: 100, max: 700, step: 10, value: 300 },
-      { id: "M", label: "Масса бруска M", unit: "кг", min: 0.5, max: 5, step: 0.1, value: 2 },
+      { id: "M", label: "Масса бруска M", unit: "кг", min: 0.1, max: 5, step: 0.05, value: 2 },
       { id: "L", label: "Длина нити l", unit: "м", min: 0.5, max: 2, step: 0.1, value: 1 },
     ],
     solve(p) {
@@ -183,18 +187,21 @@
       if (s.mode === "swing") rows.push(["h", `${fmt(s.h * 100, 1)} см — подъём`], ["\\alpha", `${fmt(deg(s.ang), 1)}° — наибольший угол отклонения`]);
       else if (s.mode === "slack") rows.push(["", "Брусок поднимется выше точки подвеса, нить провиснет — дальше он летит как брошенное тело"]);
       else rows.push(["", "Брусок сделает полный оборот: $u^2 \\ge 5gl$"]);
-      rows.push(["", `${fmt(s.lost * 100, 1)} % энергии пули ушло в тепло`]);
-      return {
-        rows,
-        formulas: [
-          "m v = (m + M)\\,u",
-          `u = \\dfrac{m v}{m + M} = ${tx(s.u, 2)}\\ \\text{м/с}`,
-          "\\dfrac{(m+M)\\,u^2}{2} = (m+M)\\,g h",
-          "h = \\dfrac{u^2}{2g}",
-          "\\cos\\alpha = 1 - \\dfrac{h}{l}",
-        ],
-        note: "Удар длится очень мало: за это время брусок не успевает сместиться, поэтому сначала закон сохранения импульса, потом — энергии.",
-      };
+      const E = (s.m * p.v * p.v) / 2, Q = E * s.lost;
+      rows.push(["Q", `${fmt(Q, 1)} Дж — ${fmt(s.lost * 100, 1)} % энергии пули ушло в тепло`]);
+      const task = `Пуля массой m = ${fmt(p.m, 0)} г, летящая горизонтально со скоростью v = ${fmt(p.v, 0)} м/с, попадает в брусок массой M = ${fmt(p.M, 2)} кг, висящий на нити длиной l = ${fmt(p.L, 2)} м, и застревает в нём. Как будет двигаться брусок и сколько энергии перейдёт в тепло? g = 10 м/с².`;
+      const steps = [
+        ["Удар очень короткий, брусок не успевает сместиться — сохраняется импульс:", ["m v = (m + M)\\,u", `u = \\dfrac{m v}{m + M} = ${tx(s.u, 2)}\\ \\text{м/с}`]],
+      ];
+      if (s.mode === "swing") steps.push(
+        ["После удара сохраняется механическая энергия:", ["\\dfrac{(m + M)\\,u^2}{2} = (m + M)\\,g h", `h = \\dfrac{u^2}{2g} = ${tx(s.h * 100, 1)}\\ \\text{см}`]],
+        ["Угол отклонения нити:", [`\\cos\\alpha = 1 - \\dfrac{h}{l} = ${tx(1 - s.h / p.L, 3)}`, `\\alpha \\approx ${tx(deg(s.ang), 1)}^\\circ`]]);
+      else steps.push(
+        ["Чтобы пройти верхнюю точку, нить там должна быть натянута — сила тяжести не больше нужной центростремительной силы:", ["\\dfrac{(m + M)\\,u_{\\text{в}}^2}{l} \\ge (m + M)\\,g", "u_{\\text{в}}^2 \\ge g l"]],
+        ["Энергия от нижней точки до верхней (подъём на 2l):", ["u^2 = u_{\\text{в}}^2 + 4 g l \\ge 5 g l", `5 g l = ${tx(5 * G * p.L, 1)},\\quad u^2 = ${tx(s.u * s.u, 1)}`]],
+        [s.mode === "loop" ? "Условие выполнено — брусок делает полный оборот." : "Условие не выполнено, а подняться выше подвеса энергии хватает — нить провиснет, и брусок полетит как брошенное тело.", []]);
+      steps.push(["В тепло ушла разница энергий пули и бруска с пулей:", ["Q = \\dfrac{m v^2}{2} - \\dfrac{(m + M)\\,u^2}{2}", "Q = \\dfrac{M}{m + M}\\cdot\\dfrac{m v^2}{2}", `Q = ${tx(Q, 1)}\\ \\text{Дж}`]]);
+      return { rows, task, steps, note: "Почти вся энергия пули уходит в тепло: доля M/(m + M) близка к единице, когда брусок намного тяжелее пули." };
     },
     create(p) {
       const s = this.solve(p), L = p.L;
@@ -213,7 +220,7 @@
             st.maxA = Math.max(st.maxA, Math.abs(st.a));
             st.x = L * Math.sin(st.a); st.y = -L * Math.cos(st.a);
             const tens = st.w * st.w * L + G * Math.cos(st.a);
-            if (tens < 0) { st.phase = "free"; st.vx = st.w * L * Math.cos(st.a); st.vy = st.w * L * Math.sin(st.a); }
+            if (tens < (s.mode === "loop" ? -0.05 * G : 0)) { st.phase = "free"; st.vx = st.w * L * Math.cos(st.a); st.vy = st.w * L * Math.sin(st.a); }
             if (st.t > 0.6 + 12) st.done = true;
           } else if (st.phase === "free") {
             st.vy -= G * dt; st.x += st.vx * dt; st.y += st.vy * dt;
@@ -281,18 +288,16 @@
     },
     results(p) {
       const s = this.solve(p);
-      return {
-        rows: [["T", `${fmt(s.T0, 2)} с по формуле; на самом деле ${fmt(s.T, 2)} с (${s.T / s.T0 - 1 < 0.005 ? "почти совпадает" : "больше на " + fmt((s.T / s.T0 - 1) * 100, 1) + " %"})`],
-          ["v_{\\max}", `${fmt(s.v, 2)} м/с — в нижней точке`],
-          ["T_{\\text{н}}", `от ${fmt(s.Tmin, 2)} Н (в крайней точке) до ${fmt(s.Tmax, 2)} Н (внизу)`]],
-        formulas: [
-          "T = 2\\pi\\sqrt{\\dfrac{l}{g}}",
-          "\\dfrac{m v_{\\max}^2}{2} = m g\\,l\\,(1 - \\cos\\alpha_0)",
-          "T_{\\text{н}} - m g = \\dfrac{m v_{\\max}^2}{l}",
-          "T_{\\text{н}} = m g\\,(3 - 2\\cos\\alpha_0)",
-        ],
-        note: "Формула периода верна для малых углов. Поставь угол побольше — реальный период заметно длиннее. Масса на период не влияет.",
-      };
+      const rows = [["T", `${fmt(s.T0, 2)} с по формуле; на самом деле ${fmt(s.T, 2)} с (${s.T / s.T0 - 1 < 0.005 ? "почти совпадает" : "больше на " + fmt((s.T / s.T0 - 1) * 100, 1) + " %"})`],
+        ["v_{\\max}", `${fmt(s.v, 2)} м/с — в нижней точке`],
+        ["T_{\\text{н}}", `от ${fmt(s.Tmin, 2)} Н (в крайней точке) до ${fmt(s.Tmax, 2)} Н (внизу)`]];
+      const task = `Груз массой m = ${fmt(p.m, 2)} кг на нити длиной l = ${fmt(p.L, 2)} м отклонили на угол α₀ = ${fmt(p.a0, 0)}° и отпустили. Найдите период колебаний, наибольшую скорость груза и наибольшую силу натяжения нити. g = 10 м/с².`;
+      const steps = [
+        ["Период математического маятника (формула для малых углов):", ["T = 2\\pi\\sqrt{\\dfrac{l}{g}}", `T = ${tx(s.T0, 2)}\\ \\text{с}`]],
+        ["Наибольшая скорость — в нижней точке. Закон сохранения энергии, груз опускается на $h = l\\,(1 - \\cos\\alpha_0)$:", ["\\dfrac{m v_{\\max}^2}{2} = m g\\,l\\,(1 - \\cos\\alpha_0)", `v_{\\max} = \\sqrt{2 g l\\,(1 - \\cos\\alpha_0)} = ${tx(s.v, 2)}\\ \\text{м/с}`]],
+        ["Наибольшее натяжение — тоже внизу. Второй закон Ньютона в проекции на вертикаль:", ["T_{\\text{н}} - m g = \\dfrac{m v_{\\max}^2}{l}", "T_{\\text{н}} = m g\\,(3 - 2\\cos\\alpha_0)", `T_{\\text{н}} = ${tx(s.Tmax, 2)}\\ \\text{Н}`]],
+      ];
+      return { rows, task, steps, note: "Формула периода верна для малых углов. Поставь угол побольше — реальный период заметно длиннее. Масса на период не влияет." };
     },
     create(p) {
       const L = p.L, st = { a: rad(p.a0), w: 0, t: 0, path: [] };
@@ -335,14 +340,17 @@
       return { w, T: (2 * Math.PI) / w, v: A * w, a: A * w * w, E: (p.k * A * A) / 2 };
     },
     results(p) {
-      const s = this.solve(p);
-      return {
-        rows: [["T", `${fmt(s.T, 3)} с, частота ${fmt(1 / s.T, 2)} Гц`], ["v_{\\max}", `${fmt(s.v, 2)} м/с — при x = 0`],
-          ["a_{\\max}", `${fmt(s.a, 2)} м/с² — в крайних точках`], ["E", `${fmt(s.E, 3)} Дж — полная энергия`]],
-        formulas: ["T = 2\\pi\\sqrt{\\dfrac{m}{k}}", "v_{\\max} = A\\,\\omega = A\\sqrt{\\dfrac{k}{m}}",
-          "E = \\dfrac{k A^2}{2} = \\dfrac{m v_{\\max}^2}{2}"],
-        note: "Период не зависит от амплитуды. Увеличь массу в 4 раза — период вырастет в 2 раза.",
-      };
+      const s = this.solve(p), A = p.A / 100;
+      const rows = [["T", `${fmt(s.T, 3)} с, частота ${fmt(1 / s.T, 2)} Гц`], ["v_{\\max}", `${fmt(s.v, 2)} м/с — при x = 0`],
+        ["a_{\\max}", `${fmt(s.a, 2)} м/с² — в крайних точках`], ["F_{\\max}", `${fmt(p.k * A, 2)} Н — наибольшая сила упругости`], ["E", `${fmt(s.E, 3)} Дж — полная энергия`]];
+      const task = `Груз массой m = ${fmt(p.m, 2)} кг на пружине жёсткостью k = ${fmt(p.k, 0)} Н/м совершает горизонтальные колебания с амплитудой A = ${fmt(p.A, 0)} см. Найдите период, наибольшие скорость и ускорение груза, наибольшую силу упругости и полную энергию.`;
+      const steps = [
+        ["Циклическая частота и период:", [`\\omega = \\sqrt{\\dfrac{k}{m}} = ${tx(s.w, 2)}\\ \\text{рад/с}`, `T = \\dfrac{2\\pi}{\\omega} = 2\\pi\\sqrt{\\dfrac{m}{k}} = ${tx(s.T, 3)}\\ \\text{с}`]],
+        ["Наибольшая скорость — при прохождении положения равновесия:", [`v_{\\max} = A\\,\\omega = ${tx(s.v, 2)}\\ \\text{м/с}`]],
+        ["Наибольшие сила и ускорение — в крайних точках, где растяжение равно A:", [`F_{\\max} = k A = ${tx(p.k * A, 2)}\\ \\text{Н}`, `a_{\\max} = \\dfrac{F_{\\max}}{m} = A\\,\\omega^2 = ${tx(s.a, 2)}\\ \\text{м/с}^2`]],
+        ["Полная энергия — энергия пружины в крайней точке (или кинетическая при x = 0):", [`E = \\dfrac{k A^2}{2} = \\dfrac{m v_{\\max}^2}{2} = ${tx(s.E, 3)}\\ \\text{Дж}`]],
+      ];
+      return { rows, task, steps, note: "Период не зависит от амплитуды. Увеличь массу в 4 раза — период вырастет в 2 раза." };
     },
     create(p) {
       const A = p.A / 100, s = this.solve(p), st = { x: A, v: 0, t: 0, hist: [] };
@@ -385,31 +393,43 @@
 
   const SIMS = [hemisphere, ballistic, pendulum, spring];
 
-  function mount(key, el) {
+  // opts.params — числа из условия задачи (ползунок встанет на ближайшее деление, а считаем по точным);
+  // opts.embedded — симуляция под решением задачи из банка: свой разбор не показываем, решение уже есть выше.
+  function mount(key, el, opts) {
+    opts = opts || {};
     const sim = SIMS.find((s) => s.key === key);
     if (!sim) { el.innerHTML = '<div class="empty">Симуляция не найдена</div>'; return () => {}; }
-    const p = {}; sim.params.forEach((q) => { p[q.id] = q.value; });
+    const p = {};
+    sim.params.forEach((q) => {
+      const v = opts.params && opts.params[q.id];
+      p[q.id] = typeof v === "number" && isFinite(v) ? Math.min(q.max, Math.max(q.min, v)) : q.value;
+    });
     el.innerHTML = `
       <div class="card sim-stage"><canvas class="sim-canvas"></canvas>
         <div class="sim-ctrl"><button class="btn sim-play">⏸ Пауза</button><button class="btn ghost sim-reset">↺ Сначала</button><button class="btn ghost sim-slow">Медленно</button></div>
       </div>
       <div class="card sim-params">${sim.params.map((q) => `
         <label class="sim-row"><span class="sim-lab">${q.label}</span><b class="sim-val" data-v="${q.id}"></b>
-        <input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${q.value}" data-p="${q.id}"></label>`).join("")}
+        <input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${p[q.id]}" data-p="${q.id}"></label>`).join("")}
       </div>
-      <div class="card sim-res"></div>`;
+      <div class="card sim-res"></div>
+      ${opts.embedded ? "" : '<div class="card sim-task"></div>'}`;
     const canvas = el.querySelector("canvas"), ctx = canvas.getContext("2d");
+    const task = el.querySelector(".sim-task");
+    const inline = (t) => t.replace(/\$([^$]+)\$/g, (_, x) => tex(x));
     const res = el.querySelector(".sim-res"), playBtn = el.querySelector(".sim-play"), slowBtn = el.querySelector(".sim-slow");
     let model = null, running = true, slow = false, last = 0, raf = 0, stopped = false;
 
     function showVals() {
-      for (const q of sim.params) el.querySelector(`[data-v="${q.id}"]`).textContent = `${fmt(p[q.id], q.step < 1 ? 1 : 0)}${q.unit === "°" ? "" : " "}${q.unit}`;
+      for (const q of sim.params) el.querySelector(`[data-v="${q.id}"]`).textContent = `${fmt(p[q.id], 2)}${q.unit === "°" ? "" : " "}${q.unit}`;
     }
     function showResults() {
       const r = sim.results(p);
-      res.innerHTML = `<div class="sim-rows">${r.rows.map(([k, v]) => `<div class="sim-r">${k ? `<span class="sim-k">${tex(k)}</span>` : ""}<span>${v.replace(/\$([^$]+)\$/g, (_, s) => tex(s))}</span></div>`).join("")}</div>
-        <div class="sim-f">${r.formulas.map((f) => tex(f, true)).join("")}</div>
+      res.innerHTML = `<div class="sim-rows">${r.rows.map(([k, v]) => `<div class="sim-r">${k ? `<span class="sim-k">${tex(k)}</span>` : ""}<span>${inline(v)}</span></div>`).join("")}</div>
         <div class="muted sim-note">${r.note}</div>`;
+      if (task) task.innerHTML = `<div class="h2">Разбор задачи</div>
+        <div class="sim-cond">${inline(r.task)}</div>
+        <ol class="sim-steps">${r.steps.map(([t, f]) => `<li><div>${inline(t)}</div>${f.map((x) => tex(x, true)).join("")}</li>`).join("")}</ol>`;
     }
     function reset() { model = sim.create({ ...p }); running = true; playBtn.textContent = "⏸ Пауза"; }
     function size() {

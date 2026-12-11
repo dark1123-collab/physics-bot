@@ -24,6 +24,7 @@ from formula_render import render_formula
 from webapp import answers as ans
 from webapp import achievements, cards, daily, plan, probnik, profile
 from questions import AGGREGATE_SECTIONS, QUESTION_INDEX, TRACKS
+from questions.sim_links import SIM_LINKS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(ROOT, "webapp", "static")
@@ -184,6 +185,7 @@ def answer_payload(q: dict, correct: bool) -> dict:
         "solution": q.get("solution"),
         "solution_images": [image_url(p) for p in q.get("solution_images", [])],
         "extra_images": extra,
+        "sim": SIM_LINKS.get(q.get("id")),  # симуляция к задаче (Premium) — кнопка под решением
     }
 
 

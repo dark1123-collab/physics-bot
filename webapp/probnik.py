@@ -12,6 +12,7 @@ from aiohttp import web
 
 import core
 from questions import QUESTION_INDEX, TRACKS
+from questions.sim_links import SIM_LINKS
 from questions.variants import VARIANTS
 from webapp import answers as ans
 
@@ -190,6 +191,7 @@ def results(a: dict) -> dict:
             "solution": q.get("solution"),
             "solution_images": ["/" + p.replace("\\", "/") for p in q.get("solution_images", [])],
             "criteria": CRITERIA.get(mx) if n in ans.EGE_PART2 else None,
+            "sim": SIM_LINKS.get(item["qid"]),
         })
     full = sorted(it["n"] for it in a["items"]) == list(range(1, 27))
     return {

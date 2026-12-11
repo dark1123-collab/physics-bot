@@ -632,6 +632,31 @@ def check_formula_cards():
             fail(f"карточка {c['id']}: экзамен или пояснение")
 
 
+
+def check_sim_links():
+    """Симуляции к задачам: id есть в банке, сюжет и параметры есть в sim.js, сервер отдаёт поле sim."""
+    import re
+    from questions.sim_links import SIM_LINKS
+    from webapp import server
+    with open(os.path.join(ROOT, "webapp", "static", "sim.js"), encoding="utf-8") as f:
+        js = f.read()
+    keys = set(re.findall(r'key: "(\w+)"', js))
+    for qid, link in SIM_LINKS.items():
+        if qid not in QUESTION_INDEX:
+            fail(f"симуляция: нет задачи {qid}")
+            continue
+        if link["key"] not in keys:
+            fail(f"симуляция {qid}: нет сюжета {link['key']}")
+        block = js[js.index(f'key: "{link["key"]}"'):]
+        block = block[:block.index("solve(p)")]
+        for name in link.get("params", {}):
+            if f'id: "{name}"' not in block:
+                fail(f"симуляция {qid}: у сюжета {link['key']} нет параметра {name}")
+        if server.answer_payload(QUESTION_INDEX[qid][2], True).get("sim") != link:
+            fail(f"симуляция {qid}: не попала в ответ сервера")
+
+
+check_sim_links()
 check_latex_plain()
 check_formula_cards()
 check_signature()

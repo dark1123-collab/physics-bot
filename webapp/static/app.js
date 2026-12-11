@@ -359,11 +359,14 @@
       <div class="verdict ${res.correct ? "ok" : "bad"}">${head}<br>${rich(res.explanation)}${res.source ? `<span class="src">Источник: ${esc(res.source)}</span>` : ""}</div>
       ${res.extra_images.map((x) => `<div class="card extra"><div class="h2">${esc(x.title)}</div><img src="${esc(x.url)}" alt="${esc(x.title)}"></div>`).join("")}
       ${hasSol ? '<button class="btn ghost" id="sol">Полное решение</button>' : ""}
+      ${simButton(res.sim)}
       <div class="btns">
         ${last ? "" : '<button class="btn ghost" id="stop">Закончить</button>'}
         <button class="btn" id="next">${last ? (s.key === "daily" ? "На главную" : "Итог") : "Дальше"}</button>
       </div>
-      <div id="solbox"></div>`;
+      <div id="solbox"></div>
+      <div class="sim-box"></div>`;
+    bindSim($screen, res.sim);
     if (hasSol) {
       document.getElementById("sol").onclick = () => {
         const box = document.getElementById("solbox");
@@ -584,6 +587,32 @@
 
   // ───── Симуляции по механике (только Premium). Сами модели — в sim.js
   const SIM_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14"/><path d="M12 3l5 12"/><circle cx="17.5" cy="17" r="3"/><path d="M12 3v9" stroke-dasharray="2 2.5"/></svg>';
+
+  // Кнопка «Смотреть симуляцию» под решением задачи из банка; симуляция открывается тут же, с числами из условия
+  function simButton(sim) {
+    if (!sim || !window.PhysSims) return "";
+    const prem = state.me && state.me.premium;
+    return `<button class="btn ghost sim-open">▶ Смотреть симуляцию${prem ? "" : '<span class="badge">Premium</span>'}</button>`;
+  }
+  function bindSim(root, sim) {
+    const b = root.querySelector(".sim-open"), box = root.querySelector(".sim-box");
+    if (!b || !box || !sim) return;
+    b.onclick = async () => {
+      if (box.innerHTML) { box.innerHTML = ""; b.firstChild.textContent = "▶ Смотреть симуляцию"; return; }
+      if (!state.me) { try { state.me = await api("/api/me"); } catch (e) { return alert(e.message || e); } }
+      if (!state.me.premium) {
+        box.innerHTML = `<div class="card"><div class="h2">Симуляция к задаче — в Premium</div>
+          <div class="muted">Посмотри движение и поменяй числа из условия — ответ пересчитается сразу.</div>
+          <button class="btn violet">Открыть Premium</button></div>`;
+        box.querySelector("button").onclick = showPremium;
+        return;
+      }
+      b.firstChild.textContent = "Скрыть симуляцию";
+      box.innerHTML = '<div class="sim-embed"></div>';
+      window.PhysSims.mount(sim.key, box.firstChild, { params: sim.params, embedded: true });
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  }
 
   async function showSims() {
     stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-sims";
@@ -1187,7 +1216,9 @@
           <div>${rich(x.solution || x.explanation)}</div>
           ${x.solution_images.map((u) => `<img src="${esc(u)}" alt="Решение">`).join("")}
           ${x.criteria ? `<div class="crit">${x.criteria.map((c) => `<div>${esc(c)}</div>`).join("")}</div>` : ""}
+          ${simButton(x.sim)}<div class="sim-box"></div>
         </div>`;
+      bindSim(box, x.sim);
       box.hidden = false;
     }));
     $screen.querySelectorAll("[data-self]").forEach((b) => (b.onclick = async () => {

@@ -11,7 +11,10 @@
 .sim-rows { display: flex; flex-direction: column; gap: 8px; }
 .sim-r { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.4; }
 .sim-k { flex: 0 0 48px; font-weight: 800; color: var(--violet); }
-.sim-f { border-top: 1px solid var(--line); padding-top: 4px; overflow-x: auto; }
-.sim-f .katex-display { margin: 10px 0; }
 .sim-note { font-size: 13px; }
 .sim-wrap { display: flex; flex-direction: column; gap: 14px; }
+.sim-cond { font-size: 15px; line-height: 1.45; background: var(--blue-soft); border-radius: 12px; padding: 10px 12px; }
+.sim-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45; }
+.sim-steps .katex-display { margin: 6px 0; overflow-x: auto; overflow-y: hidden; }
+.sim-embed { display: flex; flex-direction: column; gap: 14px; }
+.sim-embed .card { box-shadow: none; }
