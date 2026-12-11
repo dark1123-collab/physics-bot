@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     BotCommand,
@@ -725,7 +725,10 @@ async def goto_question(callback: CallbackQuery) -> None:
     if not parsed or len(parsed[1]) != 1:
         await callback.answer(STALE_BUTTON_TEXT, show_alert=True)
         return
-    _, (index,) = parsed
+    session, (index,) = parsed
+    if index not in session["order"]:
+        await callback.answer(STALE_BUTTON_TEXT, show_alert=True)
+        return
     await callback.answer()
     await show_question(user_id, callback.message, index)
 
@@ -779,6 +782,9 @@ async def show_full_solution(callback: CallbackQuery) -> None:
         await callback.answer(STALE_BUTTON_TEXT, show_alert=True)
         return
     _, (index,) = parsed
+    if index not in session["order"]:
+        await callback.answer(STALE_BUTTON_TEXT, show_alert=True)
+        return
     if index not in session["answers"]:
         await callback.answer("Сначала выбери ответ — решение откроется после него", show_alert=True)
         return
@@ -811,6 +817,9 @@ async def check_answer(callback: CallbackQuery) -> None:
         await callback.answer(STALE_BUTTON_TEXT, show_alert=True)
         return
     _, (index, choice) = parsed
+    if index not in session["order"] or not 0 <= choice < len(get_session_section(session)["questions"][index]["options"]):
+        await callback.answer(STALE_BUTTON_TEXT, show_alert=True)
+        return
 
     if index in session["answers"]:
         await callback.answer("Вы уже отвечали на этот вопрос")
@@ -1231,6 +1240,39 @@ async def video_word(message: Message) -> None:
         await start_video_session(message, code, "word")
 
 
+async def send_daily_reminders() -> None:
+    """Одна рассылка напоминаний (см. daily_reminder_loop)."""
+    for user_id, streak in get_streak_reminder_users():
+        try:
+            await bot.send_message(
+                user_id,
+                f"🔥 Не теряй серию из {streak} {_days_word(streak)} подряд — "
+                f"реши хотя бы один вопрос сегодня, иначе она обнулится!\n\n"
+                f"Жми 🧮 Квиз 👇",
+                reply_markup=MAIN_KEYBOARD,
+            )
+        except TelegramForbiddenError:
+            logging.info("Напоминание о серии не доставлено: пользователь %s заблокировал бота", user_id)
+        except Exception:
+            logging.exception("Не удалось отправить напоминание пользователю %s", user_id)
+
+    for user_id in get_inactive_users():
+        try:
+            await bot.send_message(
+                user_id,
+                random.choice(MOTIVATIONAL_MESSAGES),
+                reply_markup=MAIN_KEYBOARD,
+            )
+            mark_reminder_sent(user_id)
+        except TelegramForbiddenError:
+            # Бот заблокирован: отмечаем попытку, иначе он пытался бы писать каждый день.
+            # Следующая — через INACTIVITY_REPEAT_DAYS, вдруг пользователь разблокирует бота.
+            mark_reminder_sent(user_id)
+            logging.info("Напоминание не доставлено: пользователь %s заблокировал бота", user_id)
+        except Exception:
+            logging.exception("Не удалось отправить напоминание неактивному пользователю %s", user_id)
+
+
 async def daily_reminder_loop() -> None:
     """Раз в сутки в 16:00 UTC (19:00 МСК):
     1) напоминает пользователям с живой серией, которые ещё не отвечали сегодня, не терять её;
@@ -1243,28 +1285,7 @@ async def daily_reminder_loop() -> None:
             target += timedelta(days=1)
         await asyncio.sleep((target - now).total_seconds())
 
-        for user_id, streak in get_streak_reminder_users():
-            try:
-                await bot.send_message(
-                    user_id,
-                    f"🔥 Не теряй серию из {streak} {_days_word(streak)} подряд — "
-                    f"реши хотя бы один вопрос сегодня, иначе она обнулится!\n\n"
-                    f"Жми 🧮 Квиз 👇",
-                    reply_markup=MAIN_KEYBOARD,
-                )
-            except Exception:
-                logging.exception("Не удалось отправить напоминание пользователю %s", user_id)
-
-        for user_id in get_inactive_users():
-            try:
-                await bot.send_message(
-                    user_id,
-                    random.choice(MOTIVATIONAL_MESSAGES),
-                    reply_markup=MAIN_KEYBOARD,
-                )
-                mark_reminder_sent(user_id)
-            except Exception:
-                logging.exception("Не удалось отправить напоминание неактивному пользователю %s", user_id)
+        await send_daily_reminders()
 
 
 async def main() -> None:

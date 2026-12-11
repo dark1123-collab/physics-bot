@@ -23,6 +23,7 @@ import tempfile
 import time
 import traceback
 from datetime import datetime, timedelta
+from datetime import datetime, timedelta
 from html.parser import HTMLParser
 from types import SimpleNamespace
 
@@ -328,6 +329,17 @@ async def test_stale_buttons(sections: list[str]) -> None:
         await press(data)
         if len(outbox) != n or session_b["answers"]:
             fail(f"[{context[0]}] кнопка «{data}» из чужого теста сработала")
+        if not alerts:
+            fail(f"[{context[0]}] на кнопку «{data}» нет объяснения пользователю")
+    # кнопки текущей сессии, но с номером вопроса/варианта вне диапазона (старая версия банка)
+    sid, first = session_b["sid"], session_b["order"][0]
+    for data in [f"q:{sid}:99999", f"q:{sid}:-1", f"ans:{sid}:99999:0", f"ans:{sid}:{first}:9",
+                 f"ans:{sid}:{first}:-1", f"sol:{sid}:99999"]:
+        alerts.clear()
+        n = len(outbox)
+        await press(data)
+        if len(outbox) != n or session_b["answers"]:
+            fail(f"[{context[0]}] кнопка «{data}» с номером вне теста сработала")
         if not alerts:
             fail(f"[{context[0]}] на кнопку «{data}» нет объяснения пользователю")
     # кнопки меню, которых больше нет
@@ -776,6 +788,41 @@ async def test_video_links() -> None:
         fail("[ролики] /video_stats отвечает не админу")
 
 
+async def test_reminders() -> None:
+    """Ежедневные напоминания: заблокировавший бота пользователь отмечается, чтобы ему
+    не писать каждый день; остальным напоминание уходит, повторно — не раньше чем через неделю."""
+    context[0] = "напоминания"
+    from aiogram.exceptions import TelegramForbiddenError
+    blocked, normal = 8801, 8802
+    for uid in (blocked, normal):
+        bot.touch_user(uid, "Спящий")
+    conn = core.connect()
+    old = (datetime.utcnow() - timedelta(days=10)).isoformat()
+    conn.execute("UPDATE users SET last_seen = ?, last_reminder_sent = NULL WHERE user_id IN (?, ?)", (old, blocked, normal))
+    conn.commit()
+    conn.close()
+    tried = []
+
+    async def fake_send(chat_id, text, **_):
+        tried.append(chat_id)
+        if chat_id == blocked:
+            raise TelegramForbiddenError(method=None, message="Forbidden: bot was blocked by the user")
+    saved = bot.bot.send_message
+    bot.bot.send_message = fake_send
+    try:
+        await bot.send_daily_reminders()
+        if blocked not in tried or normal not in tried:
+            fail(f"[{context[0]}] напоминание не попыталось уйти: {tried}")
+        tried.clear()
+        await bot.send_daily_reminders()  # на следующий день
+        if blocked in tried or normal in tried:
+            fail(f"[{context[0]}] на следующий день снова пишем тем же: {tried}")
+    except Exception:
+        fail(f"[{context[0]}] рассылка упала:\n{traceback.format_exc()}")
+    finally:
+        bot.bot.send_message = saved
+
+
 async def main() -> None:
     tmp = tempfile.mkdtemp(prefix="physbot-test-")
     core.DB_PATH = os.path.join(tmp, "stats.db")
@@ -793,6 +840,7 @@ async def main() -> None:
     await test_stats_and_streak()
     await test_misc_commands()
     await test_video_links()
+    await test_reminders()
 
     print(f"Сообщений проверено: {checked['messages']}, кнопок: {checked['buttons']}")
     uniq = list(dict.fromkeys(failures))
