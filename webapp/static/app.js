@@ -106,7 +106,7 @@
   // ───── Главная
   async function showHome() {
     stopTimer(); state.prob = null;
-    setTab("home"); setTitle("Физика", false); state.session = null; state.cardsScreen = null;
+    setTab("home"); setTitle("Физика", false); state.session = null; state.cardsScreen = null; state.fromProfile = false;
     const t = ++navId;
     let me;
     try { me = await api("/api/me"); } catch (e) { return t === navId && fail(e); }
@@ -690,7 +690,7 @@
   }
 
   async function showProfile(editing) {
-    stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-profile";
+    stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-profile"; state.fromProfile = false;
     setTab("home"); setTitle("Профиль", true);
     const exam = prefExam();
     const t = ++navId;
@@ -775,8 +775,9 @@
       ${d.premium ? "" : '<button class="btn violet" id="toprem">Открыть Premium</button>'}`);
     $screen.querySelectorAll("[data-exam]").forEach((b) => (b.onclick = () => { localStorage.setItem("exam", b.dataset.exam); showProfile(); }));
     $screen.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => { state.track = exam; state.mode = "quiz"; startSession(b.dataset.sec); }));
-    document.getElementById("pach").onclick = showAchievements;
-    document.getElementById("pcards").onclick = showCards;
+    // открытые из профиля достижения и карточки по «Назад» возвращают в профиль
+    document.getElementById("pach").onclick = () => { showAchievements(); state.fromProfile = true; };
+    document.getElementById("pcards").onclick = () => { showCards(); state.fromProfile = true; };
     ["fclock", "hlock", "toprem"].forEach((id) => { const b = document.getElementById(id); if (b) b.onclick = showPremium; });
     const tp = document.getElementById("toprob"); if (tp) tp.onclick = showProbnik;
     const pe = document.getElementById("pedit"); if (pe) pe.onclick = () => showProfile(true);
@@ -1218,6 +1219,7 @@
     }
     if (state.cardsScreen === "deck") return showCards();
     if (state.cardsScreen === "sim") return showSims();
+    if (["list", "list-ach"].includes(state.cardsScreen) && state.fromProfile) return showProfile();
     if (["list", "list-ach", "list-plan", "list-profile", "list-sims"].includes(state.cardsScreen)) return showHome();
     if (state.prob) {
       if (!state.prob.a.finished) saveProbAnswer();
@@ -1238,7 +1240,7 @@
   if (tg && tg.BackButton) tg.BackButton.onClick(goBack);
   document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
     if (state.prob && !state.prob.a.finished) saveProbAnswer();
-    stopTimer(); state.prob = null; state.cardsScreen = null;
+    stopTimer(); state.prob = null; state.cardsScreen = null; state.fromProfile = false;
     if (b.dataset.tab === "home") showHome();
     else if (b.dataset.tab === "sections") showSections();
     else if (b.dataset.tab === "probnik") showProbnik();
