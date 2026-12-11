@@ -1191,3 +1191,133 @@ if want("t25_lens_screen_hole_A"):
     ax.plot([xs_, xs_], [-0.05, -1.65], color=MUTED, lw=1.0, ls=(0, (4, 4)))
     ax.text((xs_ + xl) / 2, -1.5, "$b$", ha="center", va="bottom", color=MUTED)
     save(fig, out("t25_lens_screen_hole_A"))
+
+
+# ═════════════ Резервная волна №1, Центр, вариант 2 ═════════════
+
+# №1: vₓ(t): (0;2) (1;1) (1,5;−2) (3,5;0); сетка 0,5 с × 1 м/с
+if want("t1_vx_t_path_15_35_b"):
+    p = Plot((0, 4), (-3, 3), size=(4.6, 4.4), grid_x=rng(0, 4, 0.5), grid_y=rng(-3, 3, 1), aspect="auto")
+    p.axes("t, с", "vₓ, м/с", origin="0", yneg=-3)
+    p.xticks([1, 2, 3])
+    p.yticks([-3, -2, -1, 1, 2, 3], ["−3", "−2", "−1", "1", "2", "3"])
+    p.line([(0, 2), (1, 1), (1.5, -2), (3.5, 0)])
+    p.finish(out("t1_vx_t_path_15_35_b"))
+
+# №2: vₓ(t) — прямая из 0 через (5 с; 2 м/с) до 8 с; сетка 1 с × 0,5 м/с
+if want("t2_vx_t_02kg_slope_04"):
+    p = Plot((0, 8), (0, 4), size=(5.0, 4.2), grid_x=rng(0, 8, 1), grid_y=rng(0, 4, 0.5), aspect="auto")
+    p.axes("t, с", "vₓ, м/с")
+    p.xticks([1, 2, 3, 4, 5, 6, 7, 8])
+    p.yticks([1, 2, 3, 4])
+    p.line([(0, 0), (8, 3.2)])
+    p.finish(out("t2_vx_t_02kg_slope_04"))
+
+
+def pendulum_graphs17(name, fa, fb, below_a, below_b, guide_a=None):
+    """Пружинный маятник (положения 1, 2, 3; 0 оси x — в положении 2) и графики А, Б за период T."""
+    fig = plt.figure(figsize=(8.0, 3.6))
+    ax = fig.add_axes([0.0, 0.0, 0.42, 1.0])
+    ax.axis("off")
+    ax.set_aspect("equal")
+    ax.plot([0, 0], [0, 1.1], color=INK, lw=1.6)
+    ax.plot([0, 4.6], [0, 0], color=INK, lw=1.6)
+    zz = [(0, 0.45), (0.3, 0.45)]
+    for i in range(13):
+        zz.append((0.3 + (i + 0.5) * 2.2 / 13, 0.45 + (0.17 if i % 2 == 0 else -0.17)))
+    zz += [(2.5, 0.45), (2.95, 0.45)]
+    ax.plot(*zip(*zz), color=INK, lw=1.4)
+    ax.add_patch(FancyBboxPatch((2.95, 0.02), 0.6, 0.85, boxstyle="round,pad=0,rounding_size=0.08", fc=ACCENT, ec=INK,
+                                lw=1.4, zorder=4))
+    for x_, s in ((2.35, "1"), (3.25, "2"), (4.15, "3")):
+        ax.plot([x_, x_], [0, -0.14], color=INK, lw=1.4)
+        ax.text(x_, -0.18, s, ha="center", va="top")
+    ax.annotate("", xy=(4.95, -0.95), xytext=(0, -0.95), arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=1.4,
+                                                                         mutation_scale=14))
+    ax.plot([3.25, 3.25], [-0.85, -1.05], color=MUTED, lw=1.4)
+    ax.text(3.25, -1.1, "0", ha="center", va="top", color=MUTED)
+    ax.text(4.85, -1.05, "$x$", ha="center", va="top", color=MUTED)
+    ax.set_xlim(-0.3, 5.2)
+    ax.set_ylim(-2.4, 1.6)
+    ax = fig.add_axes([0.46, 0.0, 0.54, 1.0])
+    ax.axis("off")
+    for y0, letter, fn, below in ((2.3, "А", fa, below_a), (0, "Б", fb, below_b)):
+        ax.annotate("", xy=(3.0, y0), xytext=(0, y0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+        ax.annotate("", xy=(0, y0 + 1.05), xytext=(0, y0 - below), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6,
+                                                                                   mutation_scale=14))
+        ax.text(3.0, y0 - 0.1, "$t$", ha="center", va="top")
+        ax.text(-0.1, y0 - 0.06, "0", ha="right", va="top", fontsize=FONT - 1)
+        badge(ax, -0.55, y0 + 0.95, letter, r=0.17)
+        xs = [2.4 * i / 200 for i in range(201)]
+        ax.plot(xs, [y0 + fn(x) for x in xs], color=ACCENT, lw=LW + 0.4, solid_capstyle="round")
+        ax.text(2.4, y0 - 0.1, "$T$", ha="center", va="top")
+    ax.set_xlim(-0.9, 3.3)
+    ax.set_ylim(-0.9, 3.6)
+    ax.set_aspect("equal")
+    save(fig, out(name))
+
+
+# №6: тот же маятник; А — Eк (два горба от нуля), Б — vₓ (−sin)
+if want("t6_spring_pendulum_graphs_Ek_vx"):
+    pendulum_graphs17("t6_spring_pendulum_graphs_Ek_vx",
+                      lambda x: 0.8 * math.sin(2 * math.pi * x / 2.4) ** 2,
+                      lambda x: -0.55 * math.sin(2 * math.pi * x / 2.4), below_a=0.1, below_b=0.75)
+
+# №13: падающий и отражённый лучи, угол γ между отражённым лучом и зеркалом
+if want("t13_mirror_reflected_gamma"):
+    fig, ax = scheme((3.6, 3.2), (-1.6, 1.8), (-0.5, 2.6))
+    ax.plot([-1.3, 1.3], [0, 0], color=INK, lw=1.6)
+    hatch(ax, -1.3, 1.3, 0, down=True, step=0.15)
+    a = math.radians(18)
+    L = 2.3
+    P0 = (-L * math.sin(a), L * math.cos(a))
+    P1 = (L * math.sin(a), L * math.cos(a))
+    ax.plot([P0[0], 0, P1[0]], [P0[1], 0, P1[1]], color=ACCENT, lw=LW + 0.2, zorder=3)
+    mid(ax, P0, (0, 0), at=0.45, ms=16)
+    mid(ax, (0, 0), P1, at=0.55, ms=16)
+    g = math.degrees(math.atan2(P1[1], P1[0]))
+    ax.add_patch(Arc((0, 0), 0.6, 0.6, theta1=0, theta2=g, color=INK, lw=1.3))
+    ax.text(0.42, 0.42, r"$\gamma$", ha="left", va="center")
+    save(fig, out("t13_mirror_reflected_gamma"))
+
+# №14: рис. 1 — пластины на расстоянии d подключены к источнику (− слева, + справа); рис. 2 — пластины на подставках, точки A, B, C
+if want("t14_plates_disconnected_ABC"):
+    fig, ax = scheme((7.0, 3.4), (-0.6, 9.2), (-1.0, 3.6))
+    for x_ in (0.6, 3.0):
+        ax.plot([x_, x_], [1.0, 2.6], color=INK, lw=4, solid_capstyle="round", zorder=3)
+    ax.plot([0.6, 0.25, 0.25, 1.4], [1.7, 1.7, -0.1, -0.1], color=INK, lw=1.4)
+    ax.plot([3.0, 3.35, 3.35, 2.2], [1.7, 1.7, -0.1, -0.1], color=INK, lw=1.4)
+    for x_, s in ((1.5, "−"), (2.1, "+")):
+        ax.add_patch(Circle((x_, -0.1), 0.07, fc="white", ec=INK, lw=1.3, zorder=4))
+        ax.text(x_, 0.08, s, ha="center", va="bottom")
+    for x0_, x1_, y_ in ((0.6, 3.0, 3.25), (5.6, 8.0, 2.95)):
+        ax.plot([x0_, x0_], [y_ - 0.35, y_ + 0.15], color=MUTED, lw=1.0)
+        ax.plot([x1_, x1_], [y_ - 0.35, y_ + 0.15], color=MUTED, lw=1.0)
+        ax.annotate("", xy=(x1_, y_), xytext=(x0_, y_), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1,
+                                                                        mutation_scale=10))
+        ax.text((x0_ + x1_) / 2, y_ + 0.05, "$d$", ha="center", va="bottom", color=MUTED,
+                bbox=dict(fc="white", ec="none", pad=1))
+    for x_ in (5.6, 8.0):
+        ax.plot([x_, x_], [0.75, 2.45], color=INK, lw=4, solid_capstyle="round", zorder=3)
+    ax.plot([5.1, 5.6], [1.6, 1.6], color=INK, lw=1.4)
+    ax.plot([8.0, 8.5], [1.6, 1.6], color=INK, lw=1.4)
+    for x_, y_, s in ((6.4, 1.2, "A"), (6.4, 2.0, "B"), (7.15, 1.6, "C")):
+        ax.add_patch(Circle((x_, y_), 0.07, fc=ACCENT, ec=INK, lw=1.0, zorder=4))
+        ax.text(x_, y_ + 0.12, f"${s}$", ha="center", va="bottom")
+    ax.text(1.8, -0.5, "Рис. 1", ha="center", va="top")
+    ax.text(6.8, -0.5, "Рис. 2", ha="center", va="top")
+    save(fig, out("t14_plates_disconnected_ABC"))
+
+# №21: p–ρ: 1 (8; 6) → 2 (4; 6) влево, 2 → 3 (2; 3) по прямой через 0, 3 → 4 (2; 1) вниз; сетка 9 × 8 клеток
+if want("t21_p_rho_1234_left_origin_down"):
+    p = Plot((0, 9), (0, 8), size=(4.4, 4.0), grid_x=rng(0, 9, 1), grid_y=rng(0, 8, 1), aspect="auto")
+    p.axes("ρ", "p")
+    p.line([(0, 0), (2, 3)], dashed=True, lw=1.1, color=MUTED, zorder=1)
+    p.line([(8, 6), (4, 6), (2, 3), (2, 1)])
+    p.arrow_mid((8, 6), (4, 6))
+    p.arrow_mid((4, 6), (2, 3))
+    p.arrow_mid((2, 3), (2, 1))
+    for (x, y, s, dx, dy) in ((8, 6, "1", 0.2, 0.2), (4, 6, "2", 0.0, 0.25), (2, 3, "3", -0.45, 0.1), (2, 1, "4", 0.45, -0.4)):
+        p.ax.plot(x, y, "o", color=ACCENT, ms=7, zorder=5)
+        p.ax.text(x + dx, y + dy, s, color=ACCENT, weight="bold", ha="center", va="bottom", zorder=6)
+    p.finish(out("t21_p_rho_1234_left_origin_down"))
