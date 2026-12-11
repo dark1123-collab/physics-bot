@@ -43,6 +43,10 @@ def section_key(n: int) -> str:
 def resolve_variants() -> list[dict]:
     out = []
     for v in VARIANTS:
+        if v.get("questions"):
+            # вариант только для пробника — задачи лежат в самом варианте (questions/probnik_only)
+            out.append({**v, "qids": [q["id"] for q in v["questions"]], "nums": [q["n"] for q in v["questions"]]})
+            continue
         qids = []
         for t in v["tasks"]:
             section = TRACKS.get(v.get("exam", EXAM), {}).get("sections", {}).get(t["section"])
@@ -214,9 +218,11 @@ def finish(a: dict) -> None:
     for i, item in enumerate(a["items"]):
         if item["n"] in ans.EGE_PART2 or str(i) not in a["answers"]:
             continue
-        track_key, sec, _ = QUESTION_INDEX[item["qid"]]
+        track_key, sec, q = QUESTION_INDEX[item["qid"]]
         ok = score_item(item, a["answers"][str(i)]) == ans.EGE_MAX[item["n"]]
-        core.record_answer(a["user_id"], f"{track_key}:{sec}", ok, item["qid"], "probnik")
+        # задачи «только для пробника» в «Работу над ошибками» не попадают — без id вопроса
+        qid = None if q.get("probnik_only") else item["qid"]
+        core.record_answer(a["user_id"], f"{track_key}:{sec}", ok, qid, "probnik")
         answered = True
     if answered:
         core.update_streak(a["user_id"])

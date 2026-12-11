@@ -572,6 +572,44 @@ async def check_api():
                 fail(f"вариант {v['key']}: в попытке номера {[it['n'] for it in a['items']]}")
             await client.post(f"/api/probnik/{att3['id']}/finish", json={}, headers=ht)
 
+        # вариант «только для пробника» (СтатГрад): задач нет в номерах; верная первая часть — 28 баллов;
+        # ответы идут в статистику номера, но без id вопроса — в «Работу над ошибками» не попадают
+        from questions import PROBNIK_ONLY
+        only = [v for v in probnik.RESOLVED if v.get("questions")]
+        if not only:
+            fail("нет варианта только для пробника")
+        in_tracks = {q["id"] for t in TRACKS.values() for s in t["sections"].values() for q in s["questions"]}
+        if any(q["id"] in in_tracks for q in PROBNIK_ONLY):
+            fail("задача «только для пробника» попала в номера")
+        for v in only:
+            att4 = await (await client.post("/api/probnik/start", json={"variant": v["key"]}, headers=ht)).json()
+            a = await (await client.get(f"/api/probnik/{att4['id']}", headers=ht)).json()
+            for it in a["items"]:
+                if it["part2"]:
+                    continue
+                q = QUESTION_INDEX[v["qids"][it["i"]]][2]
+                blank = answers.blank_answer(q)
+                if it["options"]:
+                    value = {"choice": q["correct"]}
+                elif blank["kind"] == "pm":
+                    value = [str(blank["value"][0]).replace(".", ","), str(blank["value"][1]).replace(".", ",")]
+                elif blank["kind"] == "number":
+                    value = f"{blank['value']:g}".replace(".", ",")
+                else:
+                    value = blank["shown"]
+                if (await client.post(f"/api/probnik/{att4['id']}/answer", json={"i": it["i"], "value": value}, headers=ht)).status != 200:
+                    fail(f"{v['key']}: ответ №{it['n']} не сохранён")
+            res = await (await client.post(f"/api/probnik/{att4['id']}/finish", json={}, headers=ht)).json()
+            if res["results"]["primary"] != 28:
+                fail(f"{v['key']}: первая часть {res['results']['primary']} из 28")
+            conn = core.connect()
+            leaked = conn.execute(
+                f"SELECT COUNT(*) FROM answers WHERE user_id = ? AND question_id IN ({','.join('?' * len(v['qids']))})",
+                (tester, *v["qids"])).fetchone()[0]
+            conn.close()
+            if leaked:
+                fail(f"{v['key']}: id задач записаны в ответы ({leaked}) — попадут в «Работу над ошибками»")
+
         # ошибки запроса
         for url in ("/api/session?track=ege&section=nope", "/api/session?track=nope&section=task01"):
             if (await client.get(url, headers=h)).status != 404:

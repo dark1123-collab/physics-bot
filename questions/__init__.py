@@ -109,6 +109,18 @@ for _track_key, _track in TRACKS.items():
             _q.setdefault("id", _qid)
             QUESTION_INDEX.setdefault(_q["id"], (_track_key, _section_key, _q))
 
+# Задачи «только для Пробника» (questions/probnik_only): в индексе — чтобы пробник показывал и проверял их,
+# раздел — по номеру задания; в номера, марафон и тренировки они не входят (их нет в TRACKS).
+from .variants import VARIANTS  # noqa: E402
+
+PROBNIK_ONLY = []
+for _v in VARIANTS:
+    for _q in _v.get("questions", []):
+        _q.setdefault("id", f"{_v.get('exam', 'ege')}:" + hashlib.sha1(_q["text"].encode("utf-8")).hexdigest()[:10])
+        _q["probnik_only"] = True
+        PROBNIK_ONLY.append(_q)
+        QUESTION_INDEX.setdefault(_q["id"], (_v.get("exam", "ege"), f"task{_q['n']:02d}", _q))
+
 # Разделы, которые были до перехода на номера заданий. Старые ответы в stats.db
 # записаны с этими ключами — по ним статистика показывается с понятными названиями.
 LEGACY_SECTION_TITLES = {

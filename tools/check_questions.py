@@ -47,74 +47,85 @@ except ImportError:  # на сервере matplotlib есть, локально
 
 seen = defaultdict(list)
 total = 0
+
+
+def check(q, where):
+    global total
+    total += 1
+    opts = q.get("options", [])
+    if len(opts) != 4 or len(set(opts)) != 4:
+        errors.append(f"{where}: нужно 4 разных варианта ответа")
+    if not isinstance(q.get("correct"), int) or not 0 <= q["correct"] < len(opts):
+        errors.append(f"{where}: неверный индекс correct")
+        return
+    for o in opts:
+        if len(to_plain(o)) > BUTTON_LIMIT:  # в боте на кнопке — формула обычным текстом
+            errors.append(f"{where}: вариант длиннее {BUTTON_LIMIT} символов: {o[:30]}…")
+    for field in ("image", "solution_image"):
+        if q.get(field) and not os.path.exists(q[field]):
+            errors.append(f"{where}: нет файла {q[field]}")
+    for path in q.get("solution_images") or []:
+        if not os.path.exists(path):
+            errors.append(f"{where}: нет файла {path}")
+    # Полное решение (2 часть) бот режет по абзацам — один абзац должен влезать в сообщение.
+    for para in (q.get("solution") or "").split("\n\n"):
+        if len(visible(para)) > MESSAGE_LIMIT - 200:
+            errors.append(f"{where}: абзац решения длиннее {MESSAGE_LIMIT - 200} симв.")
+    if not q.get("explanation"):
+        errors.append(f"{where}: нет объяснения")
+    # Текст уходит в Telegram как HTML: «a < b» ломает разметку — писать «&lt;».
+    for field in ("text", "explanation", "source", "solution"):
+        value = q.get(field) or ""
+        if re.search(r"<(?!/?(b|i|u|s|pre|code|a)( [^<>]*)?>)", value):
+            errors.append(f"{where}: в {field} знак «<» — замените на &lt;")
+        if re.search(r"&(?!(#\d+|#x[0-9a-fA-F]+|lt|gt|amp|quot);)", value):
+            errors.append(f"{where}: в {field} знак «&» — замените на &amp;")
+    for o in opts:
+        if re.search(r"&(lt|gt|amp|quot);|</?b>", o):
+            errors.append(f"{where}: HTML в варианте ответа (на кнопке покажется как есть): {o}")
+    text_len = len(visible(q["text"]))
+    if text_len > MESSAGE_LIMIT - 200:
+        errors.append(f"{where}: текст {text_len} симв. — не влезет в сообщение")
+    if q.get("formula"):
+        f = q["formula"]
+        if not (f.startswith("$") and f.endswith("$")):
+            errors.append(f"{where}: formula должна быть в $...$")
+        elif math_to_image:
+            try:
+                math_to_image(f, io.BytesIO(), format="png")
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"{where}: формула не рендерится: {e}")
+    if opts and opts[0] == "Вариант 1":
+        lines = re.findall(r"^Вариант \d:.*$", q["text"], flags=re.M)
+        m = re.search(r"Код:\s*(\d+)", q["explanation"])
+        if not lines:
+            pass  # варианты записаны полными утверждениями (ОГЭ №5) — код сверять нечем
+        elif len(lines) != 4:
+            errors.append(f"{where}: в тексте не 4 строки «Вариант N: …»")
+        elif not m:
+            warnings.append(f"{where}: в объяснении нет «Код: …»")
+        elif variant_code(lines[q["correct"]]) != m.group(1):
+            errors.append(
+                f"{where}: код в объяснении {m.group(1)} ≠ правильному варианту "
+                f"{variant_code(lines[q['correct']])}"
+            )
+        codes = [variant_code(l) for l in lines]
+        if len(set(codes)) != len(codes):
+            errors.append(f"{where}: два одинаковых варианта кода")
+    seen[norm(q["text"])].append(where)
+
+
 for track_key, track in Q.TRACKS.items():
     for key, section in track["sections"].items():
         if key in ("hard", "formulas"):
             continue
         for i, q in enumerate(section["questions"]):
-            total += 1
-            where = f"{track_key}/{key}#{i + 1}"
-            opts = q.get("options", [])
-            if len(opts) != 4 or len(set(opts)) != 4:
-                errors.append(f"{where}: нужно 4 разных варианта ответа")
-            if not isinstance(q.get("correct"), int) or not 0 <= q["correct"] < len(opts):
-                errors.append(f"{where}: неверный индекс correct")
-                continue
-            for o in opts:
-                if len(to_plain(o)) > BUTTON_LIMIT:  # в боте на кнопке — формула обычным текстом
-                    errors.append(f"{where}: вариант длиннее {BUTTON_LIMIT} символов: {o[:30]}…")
-            for field in ("image", "solution_image"):
-                if q.get(field) and not os.path.exists(q[field]):
-                    errors.append(f"{where}: нет файла {q[field]}")
-            for path in q.get("solution_images") or []:
-                if not os.path.exists(path):
-                    errors.append(f"{where}: нет файла {path}")
-            # Полное решение (2 часть) бот режет по абзацам — один абзац должен влезать в сообщение.
-            for para in (q.get("solution") or "").split("\n\n"):
-                if len(visible(para)) > MESSAGE_LIMIT - 200:
-                    errors.append(f"{where}: абзац решения длиннее {MESSAGE_LIMIT - 200} симв.")
-            if not q.get("explanation"):
-                errors.append(f"{where}: нет объяснения")
-            # Текст уходит в Telegram как HTML: «a < b» ломает разметку — писать «&lt;».
-            for field in ("text", "explanation", "source", "solution"):
-                value = q.get(field) or ""
-                if re.search(r"<(?!/?(b|i|u|s|pre|code|a)( [^<>]*)?>)", value):
-                    errors.append(f"{where}: в {field} знак «<» — замените на &lt;")
-                if re.search(r"&(?!(#\d+|#x[0-9a-fA-F]+|lt|gt|amp|quot);)", value):
-                    errors.append(f"{where}: в {field} знак «&» — замените на &amp;")
-            for o in opts:
-                if re.search(r"&(lt|gt|amp|quot);|</?b>", o):
-                    errors.append(f"{where}: HTML в варианте ответа (на кнопке покажется как есть): {o}")
-            text_len = len(visible(q["text"]))
-            if text_len > MESSAGE_LIMIT - 200:
-                errors.append(f"{where}: текст {text_len} симв. — не влезет в сообщение")
-            if q.get("formula"):
-                f = q["formula"]
-                if not (f.startswith("$") and f.endswith("$")):
-                    errors.append(f"{where}: formula должна быть в $...$")
-                elif math_to_image:
-                    try:
-                        math_to_image(f, io.BytesIO(), format="png")
-                    except Exception as e:  # noqa: BLE001
-                        errors.append(f"{where}: формула не рендерится: {e}")
-            if opts and opts[0] == "Вариант 1":
-                lines = re.findall(r"^Вариант \d:.*$", q["text"], flags=re.M)
-                m = re.search(r"Код:\s*(\d+)", q["explanation"])
-                if not lines:
-                    pass  # варианты записаны полными утверждениями (ОГЭ №5) — код сверять нечем
-                elif len(lines) != 4:
-                    errors.append(f"{where}: в тексте не 4 строки «Вариант N: …»")
-                elif not m:
-                    warnings.append(f"{where}: в объяснении нет «Код: …»")
-                elif variant_code(lines[q["correct"]]) != m.group(1):
-                    errors.append(
-                        f"{where}: код в объяснении {m.group(1)} ≠ правильному варианту "
-                        f"{variant_code(lines[q['correct']])}"
-                    )
-                codes = [variant_code(l) for l in lines]
-                if len(set(codes)) != len(codes):
-                    errors.append(f"{where}: два одинаковых варианта кода")
-            seen[norm(q["text"])].append(where)
+            check(q, f"{track_key}/{key}#{i + 1}")
+
+# задачи «только для пробника» (questions/probnik_only) — те же проверки
+for v in Q.VARIANTS:
+    for i, q in enumerate(v.get("questions", [])):
+        check(q, f"probnik/{v['key']}#{i + 1}")
 
 for where_list in seen.values():
     if len(where_list) > 1:
