@@ -704,3 +704,131 @@ if want("t23_square_charges"):
     ax.annotate("", xy=(3.0, -0.45), xytext=(0, -0.45), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
     ax.text(1.5, -0.52, "40 см", ha="center", va="top")
     save(fig, out("t23_square_charges"))
+
+
+# ═════════════ Пересдача, Дальний Восток ═════════════
+
+# №1: vₓ(t): (0;10) (5;10) (7,5;12) (10;8) (15;8); сетка 2,5 с × 2 м/с
+if want("t1_vx_t_a_10_15"):
+    p = Plot((0, 15), (0, 12), size=(4.6, 4.0), grid_x=rng(0, 15, 2.5), grid_y=rng(0, 12, 2), aspect="auto")
+    p.axes("t, с", "vₓ, м/с")
+    p.xticks([5, 10, 15])
+    p.yticks([2, 4, 6, 8, 10, 12])
+    p.line([(0, 10), (5, 10), (7.5, 12), (10, 8), (15, 8)])
+    p.finish(out("t1_vx_t_a_10_15"))
+
+# №6: шайба на гладкой наклонной плоскости (оси x — горизонтально, y — вертикально), графики А (прямая через ноль вниз) и Б (U-образная)
+if want("t6_puck_incline_graphs"):
+    fig, axs = plt.subplots(1, 2, figsize=(7.8, 4.0), gridspec_kw=dict(width_ratios=[1.3, 1.7]))
+    ax = axs[0]
+    ax.axis("off")
+    ax.set_aspect("equal")
+    ax.annotate("", xy=(3.0, 0), xytext=(-0.3, 0), arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=1.4, mutation_scale=14))
+    ax.annotate("", xy=(0, 2.2), xytext=(0, -0.3), arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=1.4, mutation_scale=14))
+    ax.text(3.0, -0.12, "$x$", ha="center", va="top")
+    ax.text(-0.12, 2.2, "$y$", ha="right", va="center")
+    ax.text(0.0, -0.15, "0", ha="center", va="top", fontsize=FONT - 1)
+    ang = math.radians(25)
+    ax.plot([-0.5, 2.6], [-0.5 * math.tan(ang), 2.6 * math.tan(ang)], color=INK, lw=1.6)
+    c, s = math.cos(ang), math.sin(ang)
+    w, h = 0.7, 0.32
+    x0, y0 = -0.35, -0.35 * math.tan(ang)
+    pts = [(x0, y0), (x0 + w * c, y0 + w * s), (x0 + w * c - h * s, y0 + w * s + h * c), (x0 - h * s, y0 + h * c)]
+    ax.add_patch(Polygon(pts, closed=True, fc=ACCENT, ec=INK, lw=1.4, zorder=4))
+    bx, by = x0 + w * c - h * s * 0.5 + 0.05, y0 + w * s + h * c * 0.5 + 0.1
+    ax.annotate("", xy=(bx + 1.0 * c, by + 1.0 * s), xytext=(bx, by), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.8, mutation_scale=14))
+    ax.text(bx + 0.45 * c - 0.05, by + 0.45 * s + 0.18, r"$\vec v_0$", ha="center", va="bottom")
+    ax.set_xlim(-0.8, 3.2)
+    ax.set_ylim(-0.6, 2.4)
+    ax = axs[1]
+    ax.axis("off")
+
+    def graph(y0, letter, fn, below=0.0):
+        ax.annotate("", xy=(3.2, y0), xytext=(-0.05, y0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+        ax.annotate("", xy=(0, y0 + 1.3), xytext=(0, y0 - below), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+        ax.text(3.2, y0 + 0.1, "$t$", ha="center", va="bottom")
+        ax.text(-0.12, y0, "0", ha="right", va="center", fontsize=FONT - 1)
+        ax.text(-0.75, y0 + 1.1, letter, ha="center", va="center")
+        xs = [2.4 * i / 100 for i in range(101)]
+        ax.plot(xs, [y0 + fn(x) for x in xs], color=ACCENT, lw=LW + 0.6, solid_capstyle="round")
+        ax.plot([2.4, 2.4], [y0, y0 + fn(2.4)], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+        ax.text(2.4, y0 + 0.1, "$t_0$", ha="center", va="bottom")
+
+    graph(2.6, "А)", lambda x: 0.85 - 0.71 * x, below=1.0)
+    graph(0, "Б)", lambda x: 1.0 * ((x - 1.2) / 1.2) ** 2)
+    ax.set_xlim(-1.1, 3.5)
+    ax.set_ylim(-0.5, 4.1)
+    ax.set_aspect("equal")
+    save(fig, out("t6_puck_incline_graphs"))
+
+# №8: p–T: изотерма T = 400 К, 1 (1,5·10⁵ Па) → 2 (0,5·10⁵ Па); сетка 200 К × 0,5·10⁵ Па
+if want("t8_pT_isotherm_400"):
+    p = Plot((0, 800), (0, 2), size=(4.2, 3.8), grid_x=rng(200, 800, 200), grid_y=rng(0.5, 2, 0.5), aspect="auto")
+    p.axes("T, К", "p, 10⁵ Па")
+    p.xticks([200, 400, 600, 800], ["", "400", "", "800"])
+    p.yticks([0.5, 1, 1.5, 2], ["", "1", "", "2"])
+    p.line([(400, 1.5), (400, 0.5)])
+    p.arrow_mid((400, 1.5), (400, 0.5))
+    p.point(400, 1.5)
+    p.point(400, 0.5)
+    p.text(360, 1.6, "1", color=ACCENT, weight="bold", ha="right", va="bottom")
+    p.text(360, 0.4, "2", color=ACCENT, weight="bold", ha="right", va="top")
+    p.finish(out("t8_pT_isotherm_400"))
+
+# №11: q(t) — прямая из начала координат, 12 Кл за 4 с; сетка 1 с × 4 Кл
+if want("t11_q_t_3A"):
+    p = Plot((0, 4), (0, 12), size=(4.2, 3.6), grid_x=rng(0, 4, 1), grid_y=rng(0, 12, 4), aspect="auto")
+    p.axes("t, с", "q, Кл")
+    p.xticks([1, 2, 3, 4])
+    p.yticks([4, 8, 12])
+    p.line([(0, 0), (4, 12)])
+    p.finish(out("t11_q_t_3A"))
+
+# №21: p–ρ: 1 → 2 вверх (ρ = const), 2 → 3 по прямой к началу координат
+if want("t21_p_rho_vertical_then_origin"):
+    fig, ax = scheme((4.4, 3.6), (-0.6, 4.0), (-0.6, 3.6))
+    mini_axes(ax, r"$\rho$", "$p$", w=3.1, h=2.8)
+    P1, P2, P3 = (2.2, 0.85), (2.2, 2.6), (0.6, 0.71)
+    ax.plot([0, P3[0]], [0, P3[1]], color=MUTED, lw=1.2, ls=(0, (4, 4)))
+    ax.plot(*zip(P1, P2, P3), color=ACCENT, lw=LW + 0.6, solid_joinstyle="round", zorder=3)
+    mid(ax, P1, P2)
+    mid(ax, P2, P3)
+    label_pt(ax, *P1, "1", dx=0.12, dy=-0.05, va="center")
+    label_pt(ax, *P2, "2", dx=0.12, dy=0.0, va="center")
+    label_pt(ax, *P3, "3", dx=-0.12, dy=0.05, ha="right")
+    save(fig, out("t21_p_rho_vertical_then_origin"))
+
+# №24: p–T: 1 → 2 вниз (изотерма), 2 → 3 по прямой через начало координат (изохора)
+if want("t24_pT_isotherm_isochor"):
+    fig, ax = scheme((4.2, 3.6), (-0.6, 3.8), (-0.6, 3.6))
+    mini_axes(ax, "$T$", "$p$", w=2.9, h=2.8)
+    P1, P2, P3 = (0.8, 1.9), (0.8, 0.95), (2.4, 2.85)
+    ax.plot([0, P2[0]], [0, P2[1]], color=MUTED, lw=1.2, ls=(0, (4, 4)))
+    ax.plot(*zip(P1, P2, P3), color=ACCENT, lw=LW + 0.6, solid_joinstyle="round", zorder=3)
+    mid(ax, P1, P2)
+    mid(ax, P2, P3)
+    label_pt(ax, *P1, "1", dx=-0.12, dy=0.05, ha="right")
+    label_pt(ax, *P2, "2", dx=-0.12, dy=-0.05, ha="right", va="center")
+    label_pt(ax, *P3, "3", dx=0.12, dy=0.0, va="center")
+    save(fig, out("t24_pT_isotherm_isochor"))
+
+# №25: палочка AB параллельно главной оси на высоте h, A на расстоянии a от линзы, F между A и линзой
+if want("t25_stick_parallel_axis"):
+    fig, ax = scheme((5.6, 3.2), (-0.4, 6.2), (-1.6, 1.8))
+    ax.plot([-0.2, 6.0], [0, 0], color=INK, lw=1.4)
+    xl = 4.8
+    ax.annotate("", xy=(xl, 1.6), xytext=(xl, -1.6), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.6, mutation_scale=14))
+    xa, xb, hy = 0.8, 1.7, 0.4
+    ax.plot([xa, xb], [hy, hy], color=ACCENT, lw=2.4, zorder=4)
+    for x, s in ((xa, "A"), (xb, "B")):
+        ax.plot(x, hy, "o", color=ACCENT, ms=6, zorder=5)
+        ax.text(x, hy + 0.12, f"${s}$", ha="center", va="bottom", color=ACCENT)
+    ax.annotate("", xy=(1.25, hy), xytext=(1.25, 0), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
+    ax.text(1.33, hy / 2, "$h$", ha="left", va="center", color=MUTED)
+    xf = 2.8
+    ax.plot([xf, xf], [-0.1, 0.1], color=INK, lw=1.4)
+    ax.text(xf, -0.15, "$F$", ha="center", va="top")
+    ax.plot([xa, xa], [0, -0.75], color=MUTED, lw=1.0, ls=(0, (4, 4)))
+    ax.annotate("", xy=(xl, -0.6), xytext=(xa, -0.6), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
+    ax.text((xa + xl) / 2, -0.68, "$a$", ha="center", va="top", color=MUTED)
+    save(fig, out("t25_stick_parallel_axis"))
