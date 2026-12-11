@@ -1321,3 +1321,207 @@ if want("t21_p_rho_1234_left_origin_down"):
         p.ax.plot(x, y, "o", color=ACCENT, ms=7, zorder=5)
         p.ax.text(x + dx, y + dy, s, color=ACCENT, weight="bold", ha="center", va="bottom", zorder=6)
     p.finish(out("t21_p_rho_1234_left_origin_down"))
+
+
+# ═════════════ Резервная волна №2, Центр ═════════════
+
+# №1: vₓ(t): (0;30) (20;−20) (30;−10) (60;−10); сетка 10 с × 10 м/с
+if want("t1_vx_t_30_m20_m10"):
+    p = Plot((0, 60), (-20, 30), size=(4.8, 4.0), grid_x=rng(0, 60, 10), grid_y=rng(-20, 30, 10), aspect="auto")
+    p.axes("t, с", "vₓ, м/с", yneg=-20)
+    p.xticks([10, 20, 30, 40, 50, 60])
+    p.yticks([-20, -10, 10, 20, 30], ["−20", "−10", "10", "20", "30"])
+    p.line([(0, 30), (20, -20), (30, -10), (60, -10)])
+    p.finish(out("t1_vx_t_30_m20_m10"))
+
+# №2: Fтр(N) — прямая из 0 в (5 Н; 2,5 Н); сетка 1 Н × 1 Н
+if want("t2_Ftr_N_mu05"):
+    p = Plot((0, 5), (0, 3), size=(4.8, 3.4), grid_x=rng(0, 5, 1), grid_y=rng(0, 3, 1), aspect="equal")
+    p.axes("N, Н", "Fтр, Н")
+    p.xticks([1, 2, 3, 4, 5])
+    p.yticks([1, 2, 3])
+    p.line([(0, 0), (5, 2.5)])
+    p.finish(out("t2_Ftr_N_mu05"))
+
+
+def puck_graphs17(name, fa, fb, below_a, below_b):
+    """Шайба на гладкой наклонной плоскости (оси x, y) и графики А, Б до момента t₀."""
+    fig, axs = plt.subplots(1, 2, figsize=(7.8, 4.0), gridspec_kw=dict(width_ratios=[1.3, 1.7]))
+    ax = axs[0]
+    ax.axis("off")
+    ax.set_aspect("equal")
+    ax.annotate("", xy=(3.0, 0), xytext=(-0.3, 0), arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=1.4, mutation_scale=14))
+    ax.annotate("", xy=(0, 2.2), xytext=(0, -0.3), arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=1.4, mutation_scale=14))
+    ax.text(3.0, -0.12, "$x$", ha="center", va="top")
+    ax.text(-0.12, 2.2, "$y$", ha="right", va="center")
+    ax.text(0.0, -0.15, "0", ha="center", va="top", fontsize=FONT - 1)
+    ang = math.radians(15)
+    ax.plot([-0.5, 2.6], [-0.5 * math.tan(ang), 2.6 * math.tan(ang)], color=INK, lw=1.6)
+    c, s = math.cos(ang), math.sin(ang)
+    w, h = 0.7, 0.32
+    x0, y0 = -0.35, -0.35 * math.tan(ang)
+    pts = [(x0, y0), (x0 + w * c, y0 + w * s), (x0 + w * c - h * s, y0 + w * s + h * c), (x0 - h * s, y0 + h * c)]
+    ax.add_patch(Polygon(pts, closed=True, fc=ACCENT, ec=INK, lw=1.4, zorder=4))
+    bx, by = x0 + w * c - h * s * 0.5 + 0.05, y0 + w * s + h * c * 0.5 + 0.05
+    ax.annotate("", xy=(bx + 0.9 * c, by + 0.9 * s), xytext=(bx, by), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.8, mutation_scale=14))
+    ax.text(bx + 0.4 * c - 0.05, by + 0.4 * s + 0.15, r"$\vec v_0$", ha="center", va="bottom")
+    ax.set_xlim(-0.8, 3.2)
+    ax.set_ylim(-0.6, 2.4)
+    ax = axs[1]
+    ax.axis("off")
+    for y0_, letter, fn, below in ((2.6, "А", fa, below_a), (0.0, "Б", fb, below_b)):
+        ax.annotate("", xy=(3.2, y0_), xytext=(-0.05, y0_), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+        ax.annotate("", xy=(0, y0_ + 1.0), xytext=(0, y0_ - below), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6,
+                                                                                    mutation_scale=14))
+        ax.text(3.2, y0_ - 0.1, "$t$", ha="center", va="top")
+        ax.text(-0.12, y0_ - 0.05, "0", ha="right", va="top", fontsize=FONT - 1)
+        badge(ax, -0.6, y0_ + 0.8, letter, r=0.17)
+        xs = [2.4 * i / 100 for i in range(101)]
+        ax.plot(xs, [y0_ + fn(x) for x in xs], color=ACCENT, lw=LW + 0.6, solid_capstyle="round")
+        ax.plot([2.4, 2.4], [y0_ + 0.12, y0_ + fn(2.4)], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+        ax.text(2.4, y0_ + 0.12, "$t_0$", ha="center", va="bottom")
+    ax.set_xlim(-1.1, 3.5)
+    ax.set_ylim(-1.3, 3.8)
+    ax.set_aspect("equal")
+    save(fig, out(name))
+
+
+# №6: шайба на наклонной плоскости; А — постоянная отрицательная величина, Б — прямая сверху вниз через ноль
+if want("t6_puck_incline_ay_py"):
+    puck_graphs17("t6_puck_incline_ay_py", lambda x: -0.65, lambda x: 0.65 - 1.3 * x / 2.4,
+                  below_a=1.0, below_b=0.9)
+
+# №7: V–T: изотерма T = 350 К, 1 (6 м³) → 2 (2 м³), пунктиры к осям
+if want("t7_VT_isotherm_350_6_2"):
+    p = Plot((0, 500), (0, 7), size=(3.8, 3.6), aspect="auto")
+    p.axes("T, К", "V, м³")
+    p.xticks([350])
+    p.yticks([2, 4, 6])
+    p.guide(350, 6)
+    p.guide(350, 2)
+    p.line([(350, 6), (350, 2)])
+    p.arrow_mid((350, 6), (350, 2))
+    for (y, s) in ((6, "1"), (2, "2")):
+        p.ax.plot(350, y, "o", color=ACCENT, ms=7, zorder=5)
+        p.ax.text(370, y, s, color=ACCENT, weight="bold", ha="left", va="center", zorder=6)
+    p.finish(out("t7_VT_isotherm_350_6_2"))
+
+# №15: пучок выходит из стекла (сверху) в воздух (снизу); углы α (в стекле) и γ (в воздухе) от пунктирной нормали
+if want("t15_glass_to_air_alpha_gamma"):
+    fig, ax = scheme((4.0, 2.9), (-2.0, 2.2), (-1.6, 1.3))
+    ax.add_patch(Rectangle((-2.0, 0), 4.0, 1.2, fc=FILL, ec="none", zorder=0))
+    ax.plot([-2.0, 2.0], [0, 0], color=INK, lw=1.4)
+    ax.plot([0, 0], [1.2, -1.5], color=MUTED, lw=1.0, ls=(0, (4, 4)))
+    a, g = math.radians(30), math.radians(60)
+    P0 = (-1.4 * math.sin(a), 1.4 * math.cos(a))
+    P1 = (2.3 * math.sin(g), -2.3 * math.cos(g))
+    ax.plot([P0[0], 0, P1[0]], [P0[1], 0, P1[1]], color=ACCENT, lw=LW + 0.2, zorder=3)
+    mid(ax, P0, (0, 0), at=0.3, ms=16)
+    mid(ax, (0, 0), P1, at=0.95, ms=16)
+    ax.add_patch(Arc((0, 0), 1.3, 1.3, theta1=90, theta2=90 + 30, color=INK, lw=1.2))
+    ax.text(-0.25, 0.8, r"$\alpha$", ha="center", va="bottom")
+    ax.add_patch(Arc((0, 0), 1.1, 1.1, theta1=-90, theta2=-30, color=INK, lw=1.2))
+    ax.add_patch(Arc((0, 0), 1.2, 1.2, theta1=-90, theta2=-30, color=INK, lw=1.2))
+    ax.text(0.45, -0.75, r"$\gamma$", ha="left", va="top")
+    ax.text(1.85, 1.05, "стекло", ha="right", va="top", color=MUTED, fontsize=FONT - 2)
+    ax.text(-1.85, -0.15, "воздух", ha="left", va="top", color=MUTED, fontsize=FONT - 2)
+    save(fig, out("t15_glass_to_air_alpha_gamma"))
+
+# №19: шприц, шланг и манометр со вставкой-увеличением, показание 94 мм рт. ст. (как t19_manometer_given)
+if want("t19_manometer_94"):
+    import devices as dv  # noqa: E402
+    fig, ax = dv.canvas_px(1687, 959)
+    hx = [552 + (1130 - 552) * t / 60 for t in range(61)]
+    hy = [150 - 128 * math.sin(math.pi * t / 60) ** 0.45 for t in range(61)]
+    ax.plot(hx, hy, color=dv.DARK, lw=17, solid_capstyle="butt", zorder=1)
+    ax.plot(hx, hy, color="#64748b", lw=13, solid_capstyle="butt", zorder=1.1)
+    for x_ in (552, 1130):
+        ax.add_patch(Rectangle((x_ - 18, 146), 36, 11, fc="#64748b", ec=dv.DARK, lw=1.4, zorder=2))
+    ax.add_patch(Rectangle((467, 447), 171, 261, fc="#bfdbfe", ec="none", zorder=1))
+    ax.add_patch(Rectangle((467, 400), 171, 47, fc="#64748b", ec=dv.DARK, lw=1.4, zorder=2))
+    ax.add_patch(Rectangle((467, 157), 171, 551, fc="none", ec=dv.DARK, lw=2, zorder=3))
+    for i in range(26):
+        y = 163 + i * 7.85 * 2
+        big = i % 5 == 0
+        ax.plot([467, 545 if big else 513], [y, y], color=dv.DARK, lw=2 if big else 1.4, zorder=3)
+        if big and i:
+            ax.text(551, y, f"{i * 2}" + ("ml" if i == 25 else ""), ha="left", va="center", fontsize=FONT + 3,
+                    family="DejaVu Serif", color=dv.DARK, zorder=3)
+    ax.add_patch(FancyBboxPatch((398, 696), 309, 33, boxstyle="round,pad=0,rounding_size=6", fc="#e2e8f0", ec=dv.DARK,
+                                lw=1.6, zorder=2))
+    for x_ in (418, 650):
+        ax.add_patch(FancyBboxPatch((x_, 703), 38, 7, boxstyle="round,pad=0,rounding_size=3", fc="white", ec=dv.DARK,
+                                    lw=1.2, zorder=3))
+    ax.add_patch(Rectangle((521, 729), 64, 18, fc=dv.DARK, zorder=2))
+    ax.add_patch(Rectangle((541, 747), 22, 205, fc=dv.DARK, zorder=2))
+    dv.manometer_body(ax, 1129, 157, bulge=0.5)
+    dv.gauge(ax, 1129, 399, 134, 94, FONT - 8)
+    ia = dv.inset_px(fig, ax, 793, 628, 1118, 950)
+    ia.add_patch(Rectangle((793, 628), 325, 322, fc="#16a34a", ec="none"))
+    dv.gauge(ia, 1095, 925, 134 * 2.28, 94, FONT + 4, lw_k=2.2, lab_r=0.645, lab_dy=12)
+    ax.add_patch(FancyBboxPatch((793, 628), 325, 322, boxstyle="round,pad=0,rounding_size=8", fc="none", ec=dv.DARK,
+                                lw=2, zorder=8))
+    save(fig, out("t19_manometer_94"))
+
+# №21: p–V на сетке: 1 (1; 2) → 2 (1; 6) изохора вверх, 2 → 3 (6; 1) изотерма pV = 6, 3 → 4 (2; 1) изобара влево
+if want("t21_pV_isochor_up_isotherm_isobar_left"):
+    p = Plot((0, 8), (0, 8), size=(4.6, 4.4), grid_x=rng(0, 8, 1), grid_y=rng(0, 8, 1), aspect="auto")
+    p.axes("V", "p")
+    p.line([(1, 2), (1, 6)])
+    p.curve(lambda v: 6 / v, 1, 6)
+    p.line([(6, 1), (2, 1)])
+    p.arrow_mid((1, 2), (1, 6))
+    p.arrow_mid((2.45, 6 / 2.45), (2.5, 2.4), frac=0.0)
+    p.arrow_mid((6, 1), (2, 1))
+    for (x, y, s, dx, dy) in ((1, 2, "1", -0.3, -0.7), (1, 6, "2", 0.25, 0.2), (6, 1, "3", 0.25, 0.2), (2, 1, "4", -0.1, -0.75)):
+        p.ax.plot(x, y, "o", color=ACCENT, ms=7, zorder=5)
+        p.ax.text(x + dx, y + dy, s, color=ACCENT, weight="bold", ha="center", va="bottom", zorder=6)
+    p.finish(out("t21_pV_isochor_up_isotherm_isobar_left"))
+
+# №24: p–V: цикл из двух изохор (V₃, V₁) и двух адиабат: 1 → 2 вниз, 2 → 3 по нижней адиабате, 3 → 4 вверх, 4 → 1
+if want("t24_pV_two_isochors_two_adiabats"):
+    gam = 5 / 3
+    V3, V1 = 1.0, 2.5
+    p4, p3 = 6.0, 3.6
+    up = lambda v: p4 * (V3 / v) ** gam    # noqa: E731
+    lo = lambda v: p3 * (V3 / v) ** gam    # noqa: E731
+    p1, p2 = up(V1), lo(V1)
+    p = Plot((0, 3.2), (0, 7), size=(3.8, 4.4), aspect="auto")
+    p.axes("V", "p")
+    p.xticks([V3, V1], ["V₃", "V₁"])
+    p.yticks([p1, p3, p4], ["p₁", "p₃", "p₄"])
+    p.guide(V3, p4)
+    p.guide(V1, p1)
+    p.ax.plot([V3, V3], [0, p3], color=MUTED, lw=1.1, ls=(0, (4, 4)), zorder=1)
+    p.curve(up, V3, V1)
+    p.curve(lo, V3, V1)
+    p.line([(V3, p3), (V3, p4)])
+    p.line([(V1, p1), (V1, p2)])
+    p.arrow_mid((V3, p3), (V3, p4), frac=0.45)
+    p.arrow_mid((1.6, up(1.6)), (1.62, up(1.62)), frac=0.0)
+    p.arrow_mid((1.8, lo(1.8)), (1.78, lo(1.78)), frac=0.0)
+    for (x, y, s, dx, dy) in ((V1, p1, "1", 0.2, 0.05), (V1, p2, "2", 0.2, -0.6), (V3, p3, "3", -0.2, -0.75),
+                              (V3, p4, "4", 0.0, 0.2)):
+        p.ax.plot(x, y, "o", color=ACCENT, ms=7, zorder=5)
+        p.ax.text(x + dx, y + dy, s, color=ACCENT, weight="bold", ha="center", va="bottom", zorder=6)
+    p.finish(out("t24_pV_two_isochors_two_adiabats"))
+
+# №25: квадрат со стороной a, симметричный относительно главной оптической оси, перед собирающей линзой; d₁ — от дальней стороны
+if want("t25_square_lens_d1"):
+    fig, ax = scheme((4.4, 3.0), (-0.9, 3.9), (-1.75, 1.55))
+    ax.add_patch(Rectangle((0, -0.5), 1.0, 1.0, fc=FILL, ec=INK, lw=1.4, zorder=2))
+    ax.plot([-0.2, 3.7], [0, 0], color=INK, lw=1.2, zorder=1)
+    xl = 2.0
+    ax.annotate("", xy=(xl, 1.4), xytext=(xl, -1.4), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.6, mutation_scale=14))
+    ax.plot([0, 0], [0.5, 1.15], color=MUTED, lw=1.0)
+    ax.plot([1.0, 1.0], [0.5, 1.15], color=MUTED, lw=1.0)
+    ax.annotate("", xy=(1.0, 1.0), xytext=(0, 1.0), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
+    ax.text(0.5, 1.05, "$a$", ha="center", va="bottom")
+    ax.plot([-0.65, 0], [0.5, 0.5], color=MUTED, lw=1.0)
+    ax.plot([-0.65, 0], [-0.5, -0.5], color=MUTED, lw=1.0)
+    ax.annotate("", xy=(-0.5, 0.5), xytext=(-0.5, -0.5), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
+    ax.text(-0.58, 0, "$a$", ha="right", va="center")
+    ax.plot([0, 0], [-0.5, -1.35], color=MUTED, lw=1.0)
+    ax.annotate("", xy=(xl, -1.2), xytext=(0, -1.2), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
+    ax.text(1.0, -1.27, "$d_1$", ha="center", va="top")
+    save(fig, out("t25_square_lens_d1"))
