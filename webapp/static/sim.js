@@ -391,7 +391,328 @@
     },
   };
 
-  const SIMS = [hemisphere, ballistic, pendulum, spring];
+  // ---------- 5. Брусок на наклонной плоскости с трением ----------
+  const incline = {
+    key: "incline",
+    title: "Брусок на наклонной плоскости",
+    sub: "Соскользнёт ли брусок и с каким ускорением — сила трения и угол наклона",
+    params: [
+      { id: "a", label: "Угол наклона α", unit: "°", min: 5, max: 60, step: 1, value: 30 },
+      { id: "mu", label: "Коэффициент трения μ", unit: "", min: 0, max: 1, step: 0.05, value: 0.2 },
+      { id: "L", label: "Длина плоскости L", unit: "м", min: 0.5, max: 5, step: 0.1, value: 2 },
+      { id: "m", label: "Масса бруска m", unit: "кг", min: 0.1, max: 5, step: 0.1, value: 1 },
+    ],
+    solve(p) {
+      const al = rad(p.a), sin = Math.sin(al), cos = Math.cos(al);
+      const slides = Math.tan(al) > p.mu + 1e-9;
+      const N = p.m * G * cos, Ffr = slides ? p.mu * N : p.m * G * sin;
+      const acc = slides ? G * (sin - p.mu * cos) : 0;
+      const t = slides ? Math.sqrt((2 * p.L) / acc) : Infinity;
+      return { al, sin, cos, slides, N, Ffr, acc, t, v: slides ? acc * t : 0 };
+    },
+    results(p) {
+      const s = this.solve(p);
+      const rows = s.slides
+        ? [["a", `${fmt(s.acc, 2)} м/с² — ускорение бруска`], ["t", `${fmt(s.t, 2)} с — время спуска`], ["v", `${fmt(s.v, 2)} м/с — скорость внизу`],
+          ["N", `${fmt(s.N, 2)} Н — сила реакции опоры`], ["F_{\\text{тр}}", `${fmt(s.Ffr, 2)} Н — сила трения скольжения`]]
+        : [["", `Брусок покоится: $\\operatorname{tg}\\alpha = ${tx(Math.tan(s.al), 2)} \\le \\mu = ${tx(p.mu, 2)}$`],
+          ["F_{\\text{тр}}", `${fmt(s.Ffr, 2)} Н — сила трения покоя, она равна $mg\\sin\\alpha$`], ["N", `${fmt(s.N, 2)} Н — сила реакции опоры`]];
+      const task = `Брусок массой m = ${fmt(p.m, 2)} кг кладут без начальной скорости на вершину наклонной плоскости длиной L = ${fmt(p.L, 2)} м с углом наклона α = ${fmt(p.a, 0)}°. Коэффициент трения μ = ${fmt(p.mu, 2)}. Соскользнёт ли брусок? Если да — найдите ускорение, время спуска и скорость у основания. g = 10 м/с².`;
+      const steps = [
+        ["Силы: тяжести $mg$, реакции опоры $N$, трения $F_{\\text{тр}}$ вдоль плоскости. Второй закон Ньютона в проекциях на ось, перпендикулярную плоскости:", ["N = m g\\cos\\alpha", `N = ${tx(s.N, 2)}\\ \\text{Н}`]],
+        ["Брусок сдвинется, если скатывающая сила больше наибольшей силы трения покоя $\\mu N$:", ["m g\\sin\\alpha > \\mu m g\\cos\\alpha \\;\\Leftrightarrow\\; \\operatorname{tg}\\alpha > \\mu", `\\operatorname{tg}\\alpha = ${tx(Math.tan(s.al), 3)},\\quad \\mu = ${tx(p.mu, 2)}`]],
+      ];
+      if (s.slides) steps.push(
+        ["Условие выполнено. Проекция на ось вдоль плоскости:", ["m a = m g\\sin\\alpha - \\mu m g\\cos\\alpha", `a = g\\,(\\sin\\alpha - \\mu\\cos\\alpha) = ${tx(s.acc, 2)}\\ \\text{м/с}^2`]],
+        ["Равноускоренное движение без начальной скорости:", ["L = \\dfrac{a t^2}{2} \\;\\Rightarrow\\; t = \\sqrt{\\dfrac{2L}{a}}", `t = ${tx(s.t, 2)}\\ \\text{с}`, `v = a t = \\sqrt{2 a L} = ${tx(s.v, 2)}\\ \\text{м/с}`]]);
+      else steps.push(["Условие не выполнено — брусок покоится. Сила трения покоя уравновешивает скатывающую силу:", [`F_{\\text{тр}} = m g\\sin\\alpha = ${tx(s.Ffr, 2)}\\ \\text{Н} \\le \\mu N = ${tx(p.mu * s.N, 2)}\\ \\text{Н}`]]);
+      return { rows, task, steps, note: "Ускорение не зависит от массы бруска. Брусок трогается, только когда tg α больше μ." };
+    },
+    create(p) {
+      const s = this.solve(p), st = { x: 0, v: 0, t: 0, done: false };
+      return {
+        step(dt) {
+          if (st.done) return;
+          st.t += dt;
+          if (!s.slides) { if (st.t > 1) st.done = true; return; }
+          st.v += s.acc * dt; st.x += st.v * dt;
+          if (st.x >= p.L) { st.x = p.L; st.done = true; }
+        },
+        get done() { return st.done; },
+        get pos() { return st.x; },
+        draw(ctx, W, H) {
+          const wx = p.L * s.cos, wy = p.L * s.sin;
+          const k = Math.min((W - 110) / wx, (H - 80) / Math.max(wy, 0.3));
+          const ox = 70 + Math.max(0, (W - 110 - wx * k) / 2), oy = H - 26;
+          const X = (x) => ox + x * k, Y = (y) => oy - y * k;
+          ground(ctx, oy, 6, W - 6);
+          ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0), Y(wy)); ctx.lineTo(X(wx), Y(0)); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = C.violet; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(wx), Y(0), 30, Math.PI, Math.PI + s.al); ctx.stroke();
+          label(ctx, `${fmt(p.a, 0)}°`, X(wx) - 44, Y(0) - 10, C.violet, "center");
+          // брусок: точка на поверхности + сдвиг по нормали
+          const bw = 36, bh = 24, px = X(st.x * s.cos), py = Y(wy - st.x * s.sin);
+          const cx = px + s.sin * bh / 2, cy = py - s.cos * bh / 2;
+          block(ctx, cx, cy, bw, bh, s.al);
+          const F = 46 / (p.m * G);  // пикселей на ньютон: mg — 46 px
+          arrow(ctx, cx, cy, cx, cy + p.m * G * F, C.red, 2.4); label(ctx, "mg", cx + 6, cy + p.m * G * F + 6, C.red);
+          arrow(ctx, cx, cy, cx + s.sin * s.N * F, cy - s.cos * s.N * F, C.blue, 2.4); label(ctx, "N", cx + s.sin * s.N * F + 8, cy - s.cos * s.N * F - 4, C.blue);
+          if (s.Ffr > 1e-6) { arrow(ctx, cx, cy, cx - s.cos * s.Ffr * F, cy - s.sin * s.Ffr * F, C.green, 2.4); label(ctx, "Fтр", cx - s.cos * s.Ffr * F - 30, cy - s.sin * s.Ffr * F - 4, C.green); }
+          label(ctx, s.slides ? `v = ${fmt(st.v, 2)} м/с` : "покоится", W - 12, 16, s.slides ? C.blue : C.muted, "right");
+        },
+      };
+    },
+  };
+
+  // ---------- 6. Бросок под углом к горизонту ----------
+  const projectile = {
+    key: "projectile",
+    title: "Бросок под углом",
+    sub: "Дальность, высота и время полёта — меняй скорость, угол и высоту броска",
+    params: [
+      { id: "v0", label: "Начальная скорость v₀", unit: "м/с", min: 2, max: 50, step: 0.5, value: 15 },
+      { id: "a", label: "Угол к горизонту α", unit: "°", min: 0, max: 90, step: 1, value: 45 },
+      { id: "h0", label: "Высота броска h₀", unit: "м", min: 0, max: 30, step: 0.5, value: 0 },
+    ],
+    solve(p) {
+      const al = rad(p.a), vx = p.v0 * Math.cos(al), vy = p.v0 * Math.sin(al);
+      const t = (vy + Math.sqrt(vy * vy + 2 * G * p.h0)) / G;
+      return { al, vx, vy, t, L: vx * t, Hmax: p.h0 + (vy * vy) / (2 * G), tUp: vy / G, v: Math.sqrt(p.v0 * p.v0 + 2 * G * p.h0) };
+    },
+    results(p) {
+      const s = this.solve(p);
+      const rows = [["t", `${fmt(s.t, 2)} с — время полёта`], ["L", `${fmt(s.L, 2)} м — дальность`], ["H", `${fmt(s.Hmax, 2)} м — наибольшая высота над землёй`], ["t_{\\text{п}}", `${fmt(s.tUp, 2)} с — время подъёма до верхней точки`],
+        ["v", `${fmt(s.v, 2)} м/с — скорость при падении`]];
+      const task = `Камень бросили ${p.h0 > 0 ? `с высоты h₀ = ${fmt(p.h0, 2)} м ` : "с земли "}со скоростью v₀ = ${fmt(p.v0, 2)} м/с ${p.a >= 90 ? "вертикально вверх" : p.a <= 0 ? "горизонтально" : `под углом α = ${fmt(p.a, 0)}° к горизонту`}. Найдите время полёта, дальность, наибольшую высоту подъёма и скорость при падении. Сопротивлением воздуха пренебречь, g = 10 м/с².`;
+      const steps = [
+        ["Движение раскладываем на два: равномерное по горизонтали и равноускоренное по вертикали.", [`v_x = v_0\\cos\\alpha = ${tx(s.vx, 2)}\\ \\text{м/с}`, `v_{0y} = v_0\\sin\\alpha = ${tx(s.vy, 2)}\\ \\text{м/с}`]],
+        ["Наибольшая высота — когда вертикальная скорость обращается в ноль:", [`t_{\\text{п}} = \\dfrac{v_{0y}}{g} = ${tx(s.tUp, 2)}\\ \\text{с}`, `H = h_0 + \\dfrac{v_{0y}^2}{2g} = ${tx(s.Hmax, 2)}\\ \\text{м}`]],
+        [p.h0 > 0 ? "Время полёта — из уравнения для высоты, камень падает на землю (y = 0):" : "Время полёта — камень возвращается на землю (y = 0):",
+          p.h0 > 0 ? ["0 = h_0 + v_{0y} t - \\dfrac{g t^2}{2}", "t = \\dfrac{v_{0y} + \\sqrt{v_{0y}^2 + 2 g h_0}}{g}", `t = ${tx(s.t, 2)}\\ \\text{с}`]
+            : ["t = \\dfrac{2 v_0\\sin\\alpha}{g}", `t = ${tx(s.t, 2)}\\ \\text{с}`]],
+        ["Дальность — горизонтальная скорость, умноженная на время полёта:", [`L = v_x t = ${tx(s.L, 2)}\\ \\text{м}`]],
+        ["Скорость при падении — из закона сохранения энергии:", ["\\dfrac{m v^2}{2} = \\dfrac{m v_0^2}{2} + m g h_0", `v = \\sqrt{v_0^2 + 2 g h_0} = ${tx(s.v, 2)}\\ \\text{м/с}`]],
+      ];
+      return { rows, task, steps, note: "С земли дальше всего летит камень, брошенный под 45°. Если бросать с высоты, лучший угол меньше 45°." };
+    },
+    create(p) {
+      const s = this.solve(p), st = { x: 0, y: p.h0, vx: s.vx, vy: s.vy, t: 0, done: false, path: [[0, p.h0]] };
+      return {
+        step(dt) {
+          if (st.done) return;
+          st.t += dt; st.vy -= G * dt; st.x += st.vx * dt; st.y += st.vy * dt;
+          if (st.y <= 0 && st.t > 1e-6) {
+            // точка падения — линейно между шагами, чтобы не уйти под землю
+            const back = st.y / (st.vy || -1); st.x -= st.vx * back; st.y = 0; st.done = true;
+          }
+          st.path.push([st.x, st.y]);
+        },
+        get done() { return st.done; },
+        get pos() { return [st.x, st.y]; },
+        draw(ctx, W, H) {
+          const wx = Math.max(s.L, 1) * 1.08, wy = Math.max(s.Hmax, 1) * 1.15;
+          const k = Math.min((W - 50) / wx, (H - 50) / wy);
+          const ox = 28, oy = H - 24, X = (x) => ox + x * k, Y = (y) => oy - y * k;
+          ground(ctx, oy, 6, W - 6);
+          if (p.h0 > 0) { ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(X(0) - 14, Y(p.h0), 14, p.h0 * k); ctx.fill(); ctx.stroke(); }
+          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(X(0), Y(s.Hmax)); ctx.lineTo(X(s.vx * s.tUp), Y(s.Hmax)); ctx.stroke(); ctx.setLineDash([]);
+          label(ctx, `H = ${fmt(s.Hmax, 2)} м`, X(0) + 4, Y(s.Hmax) - 10, C.violet);
+          trail(ctx, st.path.map(([x, y]) => [X(x), Y(y)]));
+          const vk = 2.2;
+          if (!st.done) arrow(ctx, X(st.x), Y(st.y), X(st.x) + st.vx * vk, Y(st.y) - st.vy * vk, C.blue, 2.2);
+          ball(ctx, X(st.x), Y(st.y), 7, C.red);
+          if (st.done) label(ctx, `L = ${fmt(s.L, 2)} м`, X(st.x), oy - 18, C.ink, "center");
+          label(ctx, `t = ${fmt(st.t, 2)} с`, W - 12, 16, C.muted, "right");
+        },
+      };
+    },
+  };
+
+  // ---------- 7. «Мёртвая петля» ----------
+  const loop = {
+    key: "loop",
+    title: "Мёртвая петля",
+    sub: "С какой высоты нужно скатиться, чтобы пройти петлю и не сорваться",
+    params: [
+      { id: "H", label: "Высота старта H", unit: "м", min: 0.3, max: 5, step: 0.1, value: 2.5 },
+      { id: "R", label: "Радиус петли R", unit: "м", min: 0.3, max: 1.5, step: 0.05, value: 0.8 },
+      { id: "m", label: "Масса шарика m", unit: "кг", min: 0.1, max: 2, step: 0.1, value: 0.5 },
+    ],
+    solve(p) {
+      const { H, R, m } = p;
+      const vTop2 = 2 * G * (H - 2 * R);
+      const pass = H >= 2.5 * R - 1e-9;
+      const Ntop = pass ? (m * vTop2) / R - m * G : null;
+      const Nbot = m * G + (m * 2 * G * H) / R;
+      let mode = pass ? "pass" : H <= R ? "back" : "fall";
+      const cosDet = (2 - (2 * H) / R) / 3;  // угол от нижней точки, где N = 0
+      return { vTop2, pass, Ntop, Nbot, mode, hDet: mode === "fall" ? R * (1 - cosDet) : null, cosDet, Hmin: 2.5 * R };
+    },
+    results(p) {
+      const s = this.solve(p);
+      const rows = [["H_{\\min}", `${fmt(s.Hmin, 2)} м — наименьшая высота, чтобы пройти петлю`]];
+      if (s.mode === "pass") rows.push(["v_{\\text{в}}", `${fmt(Math.sqrt(s.vTop2), 2)} м/с — скорость в верхней точке`], ["N_{\\text{в}}", `${fmt(s.Ntop, 2)} Н — давит на петлю в верхней точке`]);
+      else if (s.mode === "fall") rows.push(["", `Шарик сорвётся с петли на высоте ${fmt(s.hDet, 2)} м и полетит вниз`]);
+      else rows.push(["", "Шарик поднимется по петле до высоты H и скатится обратно"]);
+      rows.push(["N_{\\text{н}}", `${fmt(s.Nbot, 2)} Н — давит на петлю в нижней точке (вес ${fmt(p.m * G, 1)} Н)`]);
+      const task = `Шарик массой m = ${fmt(p.m, 2)} кг скатывается без трения с горки высотой H = ${fmt(p.H, 2)} м и попадает в вертикальную петлю радиусом R = ${fmt(p.R, 2)} м. Пройдёт ли он петлю? С какой силой шарик давит на петлю в нижней и верхней точках? g = 10 м/с².`;
+      const steps = [
+        ["В верхней точке на шарик действуют сила тяжести и сила реакции петли, обе вниз. Второй закон Ньютона:", ["m g + N = \\dfrac{m v^2}{R}"]],
+        ["Шарик не сорвётся, если $N \\ge 0$:", ["v^2 \\ge g R"]],
+        ["Закон сохранения энергии от старта до верхней точки (высота 2R):", ["m g H = m g\\cdot 2R + \\dfrac{m v^2}{2}", "v^2 = 2g\\,(H - 2R)"]],
+        ["Подставляем в условие:", ["2g\\,(H - 2R) \\ge g R \\;\\Rightarrow\\; H \\ge \\dfrac{5R}{2}", `H_{\\min} = ${tx(s.Hmin, 2)}\\ \\text{м}`]],
+      ];
+      if (s.mode === "pass") steps.push(["Условие выполнено. Сила, с которой петля давит на шарик сверху (по третьему закону — шарик на петлю):", [`N_{\\text{в}} = \\dfrac{m v^2}{R} - m g = ${tx(s.Ntop, 2)}\\ \\text{Н}`]]);
+      else steps.push([s.mode === "fall" ? "Условие не выполнено: шарик оторвётся от петли, не дойдя до верхней точки, — там, где сила реакции станет равной нулю (φ — угол поворота от нижней точки петли):" : "Условие не выполнено, а H ≤ R: шарик не поднимется выше центра петли и скатится обратно.",
+        s.mode === "fall" ? ["\\cos\\varphi = \\dfrac{2}{3}\\left(1 - \\dfrac{H}{R}\\right)", `h_{\\text{отр}} = R\\,(1 - \\cos\\varphi) = ${tx(s.hDet, 2)}\\ \\text{м}`] : []]);
+      steps.push(["В нижней точке скорость $v_{\\text{н}}^2 = 2gH$, реакция направлена вверх:", ["N_{\\text{н}} - m g = \\dfrac{m v_{\\text{н}}^2}{R}", `N_{\\text{н}} = m g\\left(1 + \\dfrac{2H}{R}\\right) = ${tx(s.Nbot, 2)}\\ \\text{Н}`]]);
+      return { rows, task, steps, note: "Высота 2,5R нужна для любой массы шарика. Внизу петли шарик давит на неё во много раз сильнее своего веса." };
+    },
+    create(p) {
+      const { H, R } = p, s = this.solve(p);
+      // путь: горка под 45° → площадка → петля (центр (xc, R)) → площадка дальше
+      const s1 = H * Math.SQRT2, xc = 0.5 + R, s2 = s1 + xc, s3 = s2 + 2 * Math.PI * R;
+      function at(sp) {
+        if (sp <= s1) { const d = sp / Math.SQRT2; return [-H + d, H - d]; }
+        if (sp <= s2) return [sp - s1, 0];
+        if (sp <= s3) { const f = (sp - s2) / R; return [xc + R * Math.sin(f), R - R * Math.cos(f)]; }
+        return [xc + (sp - s3), 0];
+      }
+      const st = { sp: 0, dir: 1, free: false, x: -H, y: H, vx: 0, vy: 0, t: 0, done: false, path: [] };
+      return {
+        step(dt) {
+          if (st.done) return;
+          st.t += dt;
+          if (st.t > 10) { st.done = true; return; }
+          if (!st.free) {
+            const [, y] = at(st.sp), v2 = 2 * G * (H - y);
+            let v = Math.sqrt(Math.max(v2, 0));
+            if (v2 <= 1e-4 && st.t - (st.flip || 0) > 0.1) { st.dir = -st.dir; st.flip = st.t; }  // остановился — едет обратно
+            if (st.sp > s2 && st.sp < s3) {
+              const f = (st.sp - s2) / R;
+              if (v * v / R + G * Math.cos(f) < (s.pass ? -0.05 * G : 0)) {  // сила реакции стала бы отрицательной — отрыв
+                st.free = true; const [x0, y0] = at(st.sp);
+                st.x = x0; st.y = y0; st.vx = v * Math.cos(f) * st.dir; st.vy = v * Math.sin(f) * st.dir;
+                return;
+              }
+            }
+            st.sp += st.dir * Math.max(v, 0.05) * dt;
+            if (st.sp < 0) { st.sp = 0; st.dir = 1; }
+            const [x, y2] = at(st.sp); st.x = x; st.y = y2;
+            if (st.sp > s3 + 1.5) st.done = true;
+          } else {
+            st.vy -= G * dt; st.x += st.vx * dt; st.y += st.vy * dt;
+            if (st.y <= 0 || Math.hypot(st.x - xc, st.y - R) >= R + 1e-3 && st.y < R) { st.y = Math.max(st.y, 0); st.done = true; }
+          }
+          st.path.push([st.x, st.y]);
+          if (st.path.length > 3000) st.path.shift();
+        },
+        get done() { return st.done; },
+        get state() { return st; },
+        draw(ctx, W, H2) {
+          const left = H + 0.2, right = xc + R + 1.7, top = Math.max(H, 2 * R) + 0.3;
+          const k = Math.min((W - 20) / (left + right), (H2 - 40) / top);
+          const ox = 10 + left * k, oy = H2 - 24, X = (x) => ox + x * k, Y = (y) => oy - y * k;
+          ground(ctx, oy + 6, 6, W - 6);
+          ctx.strokeStyle = C.blue; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(X(-H), Y(H)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(xc + R + 1.6), Y(0)); ctx.stroke();
+          ctx.beginPath(); ctx.arc(X(xc), Y(R), R * k, 0, 2 * Math.PI); ctx.stroke();
+          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(X(-H), Y(H)); ctx.lineTo(X(xc + R + 0.4), Y(H)); ctx.stroke(); ctx.setLineDash([]);
+          label(ctx, `H = ${fmt(H, 2)} м`, X(-H) + 6, Y(H) - 10, C.violet);
+          if (s.mode !== "pass") { ctx.setLineDash([2, 3]); ctx.strokeStyle = C.red; ctx.beginPath(); ctx.moveTo(X(xc - R - 0.2), Y(s.Hmin)); ctx.lineTo(X(xc + R + 0.2), Y(s.Hmin)); ctx.stroke(); ctx.setLineDash([]); label(ctx, "нужно 2,5R", X(xc + R + 0.25), Y(s.Hmin), C.red); }
+          trail(ctx, st.path.map(([x, y]) => [X(x), Y(y)]), C.violet);
+          // шарик — внутри петли, по нормали от трассы
+          let bx = X(st.x), by = Y(st.y);
+          if (!st.free && st.sp > s2 && st.sp < s3) { const f = (st.sp - s2) / R; bx -= Math.sin(f) * 8; by -= Math.cos(f) * 8; }
+          else if (!st.free) by -= 8;
+          ball(ctx, bx, by, 8, C.red);
+        },
+      };
+    },
+  };
+
+  // ---------- 8. Брусок на столе и груз через блок ----------
+  const pulley = {
+    key: "pulley",
+    title: "Бруски через блок",
+    sub: "Брусок на столе связан нитью с висящим грузом: ускорение и натяжение нити",
+    params: [
+      { id: "M", label: "Масса бруска на столе M", unit: "кг", min: 0.1, max: 5, step: 0.1, value: 1 },
+      { id: "m", label: "Масса висящего груза m", unit: "кг", min: 0.1, max: 3, step: 0.1, value: 0.5 },
+      { id: "mu", label: "Коэффициент трения μ", unit: "", min: 0, max: 0.8, step: 0.05, value: 0.2 },
+      { id: "h", label: "Высота груза над полом h", unit: "м", min: 0.2, max: 1.5, step: 0.1, value: 0.8 },
+    ],
+    solve(p) {
+      const moves = p.m > p.mu * p.M + 1e-9;
+      const a = moves ? (G * (p.m - p.mu * p.M)) / (p.M + p.m) : 0;
+      const T = moves ? p.m * (G - a) : p.m * G;
+      const t = moves ? Math.sqrt((2 * p.h) / a) : Infinity;
+      return { moves, a, T, t, v: moves ? a * t : 0 };
+    },
+    results(p) {
+      const s = this.solve(p);
+      const rows = s.moves
+        ? [["a", `${fmt(s.a, 2)} м/с² — ускорение грузов`], ["T", `${fmt(s.T, 2)} Н — сила натяжения нити`], ["t", `${fmt(s.t, 2)} с — груз опустится до пола`], ["v", `${fmt(s.v, 2)} м/с — скорость у пола`]]
+        : [["", `Грузы покоятся: $m g = ${tx(p.m * G, 1)}$ Н не больше наибольшей силы трения покоя $\\mu M g = ${tx(p.mu * p.M * G, 1)}$ Н`], ["T", `${fmt(s.T, 2)} Н — натяжение нити равно весу груза`]];
+      const task = `Брусок массой M = ${fmt(p.M, 2)} кг лежит на столе (коэффициент трения μ = ${fmt(p.mu, 2)}) и связан нитью, перекинутой через лёгкий блок на краю стола, с грузом массой m = ${fmt(p.m, 2)} кг. Груз висит на высоте h = ${fmt(p.h, 2)} м над полом. Найдите ускорение грузов, силу натяжения нити и время, за которое груз опустится до пола. Нить невесома и нерастяжима, g = 10 м/с².`;
+      const steps = [
+        ["Нить нерастяжима — ускорения грузов равны по модулю; блок лёгкий — натяжение по всей нити одинаково. Второй закон Ньютона для каждого груза:", ["m a = m g - T", "M a = T - \\mu M g"]],
+        ["Складываем уравнения — натяжение сокращается:", ["(M + m)\\,a = m g - \\mu M g"]],
+      ];
+      if (s.moves) steps.push(
+        ["Груз тянет сильнее, чем может удержать трение ($m > \\mu M$), поэтому грузы движутся:", [`a = \\dfrac{(m - \\mu M)\\,g}{M + m} = ${tx(s.a, 2)}\\ \\text{м/с}^2`]],
+        ["Натяжение нити — из уравнения для висящего груза:", [`T = m\\,(g - a) = ${tx(s.T, 2)}\\ \\text{Н}`]],
+        ["Время спуска груза на высоту h без начальной скорости:", ["h = \\dfrac{a t^2}{2} \\;\\Rightarrow\\; t = \\sqrt{\\dfrac{2h}{a}}", `t = ${tx(s.t, 2)}\\ \\text{с},\\quad v = a t = ${tx(s.v, 2)}\\ \\text{м/с}`]]);
+      else steps.push(["Здесь $m \\le \\mu M$: сила трения покоя удерживает систему, грузы не движутся. Нить натянута весом груза:", [`T = m g = ${tx(s.T, 2)}\\ \\text{Н}`]]);
+      return { rows, task, steps, note: "Натяжение нити меньше веса висящего груза, пока грузы разгоняются: груз падает с ускорением." };
+    },
+    create(p) {
+      const s = this.solve(p), st = { x: 0, v: 0, t: 0, done: false };
+      return {
+        step(dt) {
+          if (st.done) return;
+          st.t += dt;
+          if (!s.moves) { if (st.t > 1) st.done = true; return; }
+          st.v += s.a * dt; st.x += st.v * dt;
+          if (st.x >= p.h) { st.x = p.h; st.done = true; }
+        },
+        get done() { return st.done; },
+        get pos() { return st.x; },
+        draw(ctx, W, H) {
+          const edge = W * 0.66, tableY = 56, r = 12;
+          const bw = 30 + p.M * 7, bh = 18 + p.M * 3, mw = 18 + p.m * 6, mh = 18 + p.m * 8;
+          const k = Math.min((H - tableY - mh - 40) / p.h, (edge - 30 - bw - 20) / p.h);
+          const floorY = tableY + r + 14 + mh + p.h * k;
+          // стол
+          ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.rect(10, tableY, edge - 10, 10); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(edge - 14, tableY + 10); ctx.lineTo(edge - 14, floorY); ctx.stroke();
+          ground(ctx, floorY, 6, W - 6);
+          // блок
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(edge + r, tableY - r + 2, r, 0, 2 * Math.PI); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(edge - 2, tableY); ctx.lineTo(edge + r, tableY - r + 2); ctx.stroke();
+          // брусок и груз
+          const bx = edge - 20 - bw / 2 - (p.h - st.x) * k, by = tableY - bh / 2;
+          const gx = edge + 2 * r, gy = tableY + r + 14 + mh / 2 + st.x * k;
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4; ctx.beginPath();
+          ctx.moveTo(bx + bw / 2, by); ctx.lineTo(edge + r, tableY - 2 * r + 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(gx, tableY - r + 2); ctx.lineTo(gx, gy - mh / 2); ctx.stroke();
+          block(ctx, bx, by, bw, bh); label(ctx, "M", bx, by, C.ink, "center");
+          ctx.fillStyle = C.violetSoft; ctx.strokeStyle = C.violet; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(gx - mw / 2, gy - mh / 2, mw, mh); ctx.fill(); ctx.stroke();
+          label(ctx, "m", gx, gy, C.violet, "center");
+          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(gx + mw / 2 + 6, tableY + r + 14 + mh); ctx.lineTo(gx + mw / 2 + 30, tableY + r + 14 + mh); ctx.stroke(); ctx.setLineDash([]);
+          arrow(ctx, gx + mw / 2 + 18, tableY + r + 14 + mh, gx + mw / 2 + 18, floorY, C.violet, 1.6);
+          label(ctx, `h = ${fmt(p.h, 2)} м`, gx + mw / 2 + 24, (tableY + r + 14 + mh + floorY) / 2, C.violet);
+          label(ctx, s.moves ? `v = ${fmt(st.v, 2)} м/с` : "покоятся", 12, 20, s.moves ? C.blue : C.muted);
+        },
+      };
+    },
+  };
+
+  const SIMS = [hemisphere, ballistic, pendulum, spring, incline, projectile, loop, pulley];
 
   // opts.params — числа из условия задачи (ползунок встанет на ближайшее деление, а считаем по точным);
   // opts.embedded — симуляция под решением задачи из банка: свой разбор не показываем, решение уже есть выше.
