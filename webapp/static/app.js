@@ -582,9 +582,8 @@
       }).join("")}</div>`);
   }
 
-  // ───── Симуляции по механике (Premium; одна — бесплатно, чтобы попробовать). Сами модели — в sim.js
+  // ───── Симуляции по механике (только Premium). Сами модели — в sim.js
   const SIM_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14"/><path d="M12 3l5 12"/><circle cx="17.5" cy="17" r="3"/><path d="M12 3v9" stroke-dasharray="2 2.5"/></svg>';
-  const SIM_FREE = "pendulum";
 
   async function showSims() {
     stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-sims";
@@ -602,15 +601,14 @@
     render(`
       <div class="hero violet"><div class="big">Симуляции</div><div class="sub">Задачи по механике в движении: меняй массу, скорость, длину — и смотри, как меняется ответ</div></div>
       ${sims.map((x) => {
-        const open = prem || x.key === SIM_FREE;
         return `<button class="menu-btn" data-sim="${x.key}">
-          <span class="ico" style="background:var(--violet-soft)">${open ? SIM_ICON : LOCK}</span>
-          <span><span class="t">${esc(x.title)}</span>${!prem && x.key === SIM_FREE ? '<span class="badge" style="color:var(--ok);background:var(--ok-bg)">бесплатно</span>' : ""}<span class="s" style="display:block">${esc(x.sub)}</span></span>
+          <span class="ico" style="background:var(--violet-soft)">${prem ? SIM_ICON : LOCK}</span>
+          <span><span class="t">${esc(x.title)}</span><span class="s" style="display:block">${esc(x.sub)}</span></span>
         </button>`;
       }).join("")}
-      ${prem ? "" : '<button class="btn violet" id="toprem">Открыть все в Premium</button>'}`);
+      ${prem ? "" : '<button class="btn violet" id="toprem">Открыть в Premium</button>'}`);
     $screen.querySelectorAll("[data-sim]").forEach((b) => (b.onclick = () =>
-      (prem || b.dataset.sim === SIM_FREE ? showSim(b.dataset.sim) : showPremium())));
+      (prem ? showSim(b.dataset.sim) : showPremium())));
     if (!prem) document.getElementById("toprem").onclick = showPremium;
   }
 
@@ -820,7 +818,7 @@
       ["Статистика и прогноз балла", "кратко", "подробно"],
       ["Достижения", "—", "да"],
       ["Мой план по слабым номерам", "—", "да"],
-      ["Симуляции по механике", "1", "все"],
+      ["Симуляции по механике", "—", "да"],
     ];
     render(`
       <div class="hero violet">
