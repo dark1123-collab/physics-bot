@@ -1029,3 +1029,165 @@ if want("t25_spring_load_lens"):
     ax.annotate("", xy=(xl, 1.4), xytext=(xl, -1.4), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.6, mutation_scale=14))
     ax.text(xl + 0.12, -0.12, "$O$", ha="left", va="top")
     save(fig, out("t25_spring_load_lens"))
+
+
+# ═════════════ Резервная волна №1, Центр, вариант 1 ═════════════
+
+# №1: vₓ(t): (0;2) (1;0) (2;−2) (3;0) (3,5;1); сетка 0,5 с × 0,5 м/с
+if want("t1_vx_t_path_15_35"):
+    p = Plot((0, 3.5), (-2, 2), size=(4.4, 4.4), grid_x=rng(0, 3.5, 0.5), grid_y=rng(-2, 2, 0.5), aspect="auto")
+    p.axes("t, с", "vₓ, м/с", origin="0", yneg=-2)
+    p.xticks([1, 2, 3])
+    p.yticks([-2, -1, 1, 2], ["−2", "−1", "1", "2"])
+    p.line([(0, 2), (1, 0), (2, -2), (3, 0), (3.5, 1)])
+    p.finish(out("t1_vx_t_path_15_35"))
+
+# №2: vₓ(t) — прямая из начала координат до (20 с; 40 м/с); сетка 10 с × 10 м/с
+if want("t2_vx_t_linear_40_20"):
+    p = Plot((0, 20), (0, 40), size=(4.0, 3.6), grid_x=rng(0, 20, 10), grid_y=rng(0, 40, 10), aspect="auto")
+    p.axes("t, с", "vₓ, м/с")
+    p.xticks([10, 20])
+    p.yticks([10, 20, 30, 40])
+    p.line([(0, 0), (20, 40)])
+    p.finish(out("t2_vx_t_linear_40_20"))
+
+# №6: пружинный маятник (положения 1, 2, 3; 0 оси x — в положении 2) и графики А (x: косинус) и Б (Eп: два горба)
+if want("t6_spring_pendulum_graphs_x_Ep"):
+    fig = plt.figure(figsize=(8.0, 3.6))
+    ax = fig.add_axes([0.0, 0.0, 0.42, 1.0])
+    ax.axis("off")
+    ax.set_aspect("equal")
+    ax.plot([0, 0], [0, 1.1], color=INK, lw=1.6)
+    ax.plot([0, 4.6], [0, 0], color=INK, lw=1.6)
+    zz = [(0, 0.45), (0.3, 0.45)]
+    for i in range(13):
+        zz.append((0.3 + (i + 0.5) * 2.2 / 13, 0.45 + (0.17 if i % 2 == 0 else -0.17)))
+    zz += [(2.5, 0.45), (2.95, 0.45)]
+    ax.plot(*zip(*zz), color=INK, lw=1.4)
+    ax.add_patch(FancyBboxPatch((2.95, 0.02), 0.6, 0.85, boxstyle="round,pad=0,rounding_size=0.08", fc=ACCENT, ec=INK,
+                                lw=1.4, zorder=4))
+    for x_, s in ((2.35, "1"), (3.25, "2"), (4.15, "3")):
+        ax.plot([x_, x_], [0, -0.14], color=INK, lw=1.4)
+        ax.text(x_, -0.18, s, ha="center", va="top")
+    ax.annotate("", xy=(4.95, -0.95), xytext=(0, -0.95), arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=1.4,
+                                                                         mutation_scale=14))
+    ax.plot([3.25, 3.25], [-0.85, -1.05], color=MUTED, lw=1.4)
+    ax.text(3.25, -1.1, "0", ha="center", va="top", color=MUTED)
+    ax.text(4.85, -1.05, "$x$", ha="center", va="top", color=MUTED)
+    ax.set_xlim(-0.3, 5.2)
+    ax.set_ylim(-2.4, 1.6)
+    ax = fig.add_axes([0.46, 0.0, 0.54, 1.0])
+    ax.axis("off")
+
+    def graph(y0, letter, fn, below):
+        ax.annotate("", xy=(3.0, y0), xytext=(0, y0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+        ax.annotate("", xy=(0, y0 + 1.05), xytext=(0, y0 - below), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6,
+                                                                                   mutation_scale=14))
+        ax.text(3.0, y0 - 0.1, "$t$", ha="center", va="top")
+        ax.text(-0.1, y0 - 0.06, "0", ha="right", va="top", fontsize=FONT - 1)
+        badge(ax, -0.55, y0 + 0.95, letter, r=0.17)
+        xs = [2.4 * i / 200 for i in range(201)]
+        ax.plot(xs, [y0 + fn(x) for x in xs], color=ACCENT, lw=LW + 0.4, solid_capstyle="round")
+        ax.plot([2.4, 2.4], [y0, y0 + fn(2.4)], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+        ax.text(2.4, y0 - 0.1, "$T$", ha="center", va="top")
+
+    graph(2.3, "А", lambda x: 0.7 * math.cos(2 * math.pi * x / 2.4), below=0.85)
+    ax.plot([1.2, 1.2], [2.3, 2.3 - 0.7], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+    graph(0, "Б", lambda x: 0.8 * math.cos(2 * math.pi * x / 2.4) ** 2, below=0.1)
+    ax.set_xlim(-0.9, 3.3)
+    ax.set_ylim(-0.5, 3.6)
+    ax.set_aspect("equal")
+    save(fig, out("t6_spring_pendulum_graphs_x_Ep"))
+
+# №9: аргон: 1 (5 л; 0,5) → 2 (1 л; 0,5), 3 (3 л; 1,0) → 4 (1 л; 1,0); сетка 1 л × 0,25·10⁵ Па
+if want("t9_pV_argon_two_isobars"):
+    p = Plot((0, 6), (0, 1.25), size=(5.6, 4), grid_x=rng(0, 5, 1), grid_y=rng(0, 1.0, 0.25), aspect="auto")
+    p.axes("V, л", "p, 10⁵ Па")
+    p.xticks([1, 2, 3, 4, 5])
+    p.yticks([0.5, 1.0], ["0,5", "1,0"])
+    for a_, b_ in (((5, 0.5), (1, 0.5)), ((3, 1.0), (1, 1.0))):
+        p.line([a_, b_])
+        p.arrow_mid(a_, b_)
+        p.point(*a_)
+        p.point(*b_)
+    for x, y, s in ((5, 0.5, "1"), (1, 0.5, "2"), (3, 1.0, "3"), (1, 1.0, "4")):
+        p.text(x, y + 0.07, s, ha="center", va="bottom", color=ACCENT, weight="bold")
+    p.finish(out("t9_pV_argon_two_isobars"))
+
+# №11: I(U) — прямая из 0 до (0,6 кВ; 6 А); сетка 0,1 кВ × 2 А
+if want("t11_I_U_kV_100"):
+    p = Plot((0, 0.6), (0, 6), size=(4.2, 2.8), grid_x=rng(0, 0.6, 0.1), grid_y=rng(0, 6, 2), aspect="auto")
+    p.axes("U, кВ", "I, А")
+    p.xticks([0.2, 0.4], ["0,2", "0,4"])
+    p.yticks([2, 4, 6])
+    p.line([(0, 0), (0.6, 6)])
+    p.finish(out("t11_I_U_kV_100"))
+
+# №14: d(t): прямая от d₀ (5 клеток) при t = 0 до 1 клетки при t₄; сетка 4 × 6 клеток
+if want("t14_d_t_capacitor"):
+    p = Plot((0, 4), (0, 6), size=(3.8, 4.2), grid_x=rng(0, 4, 1), grid_y=rng(0, 6, 1), aspect="auto")
+    p.axes("t", "d")
+    p.xticks([1, 2, 3, 4], ["t₁", "t₂", "t₃", "t₄"])
+    p.yticks([5], ["d₀"])
+    p.line([(0, 5), (4, 1)])
+    p.point(0, 5)
+    p.point(4, 1)
+    p.finish(out("t14_d_t_capacitor"))
+
+# №17: уровни E₀…E₄; переходы 1 (E₀→E₁) и 2 (E₀→E₂) вверх, 3 (E₃→E₀) и 4 (E₄→E₀) вниз
+if want("t17_levels_numbered_up_up_down_down"):
+    fig, ax = canvas((4.6, 4.4))
+    lv = [(0, "$E_0$"), (2.2, "$E_1$"), (3.6, "$E_2$"), (4.5, "$E_3$"), (5.05, "$E_4$"), (5.9, "0")]
+    wire(ax, (0, -0.35), (0, 6.25), lw=1.6)
+    for y, s in lv:
+        dashed = s == "0"
+        wire(ax, (0, y), (4.2, y), lw=1.3 if dashed else LW, ls=(0, (6, 4)) if dashed else "-")
+        ax.text(-0.15, y, s, ha="right", va="center", fontsize=FONT)
+    for x, y1, y2, s in ((1.0, 0, 2.2, "1"), (1.8, 0, 3.6, "2"), (2.6, 4.5, 0, "3"), (3.4, 5.05, 0, "4")):
+        arrow(ax, (x, y1), (x, y2), color=ACCENT, lw=2.2, ms=20)
+        dot(ax, x, y1, r=0.06, color=ACCENT)
+        ax.text(x, -0.12, s, ha="center", va="top", fontsize=FONT)
+    ax.set_xlim(-1.4, 4.5)
+    ax.set_ylim(-0.7, 6.5)
+    save(fig, out("t17_levels_numbered_up_up_down_down"))
+
+# №21: p–n: 1 (2; 6) → 2 (2; 2) вниз, 2 → 3 (4; 4) по прямой через 0, 3 → 4 (8; 4) вправо; сетка 9 × 8 клеток
+if want("t21_p_n_1234_down_origin_right"):
+    p = Plot((0, 9), (0, 8), size=(4.4, 4.0), grid_x=rng(0, 9, 1), grid_y=rng(0, 8, 1), aspect="auto")
+    p.axes("n", "p")
+    p.line([(0, 0), (2, 2)], dashed=True, lw=1.1, color=MUTED, zorder=1)
+    p.line([(2, 6), (2, 2), (4, 4), (8, 4)])
+    p.arrow_mid((2, 6), (2, 2))
+    p.arrow_mid((2, 2), (4, 4))
+    p.arrow_mid((4, 4), (8, 4))
+    for (x, y, s, dx, dy) in ((2, 6, "1", -0.45, 0.05), (2, 2, "2", 0.4, -0.9), (4, 4, "3", -0.4, 0.2), (8, 4, "4", 0.1, 0.25)):
+        p.ax.plot(x, y, "o", color=ACCENT, ms=7, zorder=5)
+        p.ax.text(x + dx, y + dy, s, color=ACCENT, weight="bold", ha="center", va="bottom", zorder=6)
+    p.finish(out("t21_p_n_1234_down_origin_right"))
+
+# №25: источник S (высота H над осью, расстояние b до линзы), экран Э в фокальной плоскости с отверстием A ниже оси (h)
+if want("t25_lens_screen_hole_A"):
+    fig, ax = scheme((6.0, 3.4), (-0.9, 7.4), (-1.7, 1.9))
+    ax.plot([-0.6, 7.2], [0, 0], color=INK, lw=1.4)
+    xs_, ys_ = 0.0, 1.0
+    ax.add_patch(Circle((xs_, ys_), 0.08, fc=ACCENT, ec=INK, lw=1.2, zorder=5))
+    ax.text(xs_, ys_ + 0.15, "$S$", ha="center", va="bottom", color=ACCENT)
+    ax.annotate("", xy=(xs_, 0.9), xytext=(xs_, 0), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1, mutation_scale=10))
+    ax.text(xs_ + 0.1, 0.5, "$H$", ha="left", va="center", color=MUTED)
+    xe, xl = 3.4, 4.4
+    ax.plot([xe, xe], [1.5, -0.62], color=INK, lw=3.2, solid_capstyle="butt", zorder=4)
+    ax.plot([xe, xe], [-0.8, -1.3], color=INK, lw=3.2, solid_capstyle="butt", zorder=4)
+    ax.text(xe + 0.15, 1.45, "Э", ha="left", va="center")
+    ax.text(xe - 0.15, -0.72, "$A$", ha="right", va="center")
+    ax.plot(xe, 0, "o", color=INK, ms=5, zorder=5)
+    ax.text(xe - 0.15, 0.12, "$F$", ha="right", va="bottom")
+    ax.annotate("", xy=(xe + 0.22, -0.71), xytext=(xe + 0.22, 0), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1,
+                                                                                  mutation_scale=10))
+    ax.text(xe + 0.3, -0.36, "$h$", ha="left", va="center", color=MUTED)
+    ax.annotate("", xy=(xl, 1.5), xytext=(xl, -1.5), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.6, mutation_scale=14))
+    ax.text(xl + 0.15, 1.45, "Л", ha="left", va="center")
+    ax.annotate("", xy=(xl, -1.55), xytext=(xs_, -1.55), arrowprops=dict(arrowstyle="<|-|>", color=MUTED, lw=1.1,
+                                                                         mutation_scale=10))
+    ax.plot([xs_, xs_], [-0.05, -1.65], color=MUTED, lw=1.0, ls=(0, (4, 4)))
+    ax.text((xs_ + xl) / 2, -1.5, "$b$", ha="center", va="bottom", color=MUTED)
+    save(fig, out("t25_lens_screen_hole_A"))
