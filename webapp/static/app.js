@@ -147,6 +147,10 @@
         <span class="ico" style="background:#ccfbf1">${CARD_ICON}</span>
         <span><span class="t">Карточки формул</span><span class="s" style="display:block">Учи формулы по темам и проверяй себя</span></span>
       </button>
+      <button class="menu-btn" data-go="sims">
+        <span class="ico" style="background:var(--violet-soft)">${SIM_ICON}</span>
+        <span><span class="t">Симуляции</span>${me.premium ? "" : '<span class="badge">Premium</span>'}<span class="s" style="display:block">Маятники, пружины, удар пули — меняй параметры и смотри движение</span></span>
+      </button>
       <button class="menu-btn" data-go="ach">
         <span class="ico" style="background:#fef3c7">${achIcon("star", "#b45309")}</span>
         <span><span class="t">Достижения</span>${me.premium ? "" : '<span class="badge">Premium</span>'}<span class="s" style="display:block">Награды за серию, точность, пробники и формулы</span></span>
@@ -164,6 +168,7 @@
     $screen.querySelector('[data-go="exam"]').onclick = () => { state.mode = "exam"; showSections(); };
     $screen.querySelector('[data-go="cards"]').onclick = showCards;
     $screen.querySelector('[data-go="ach"]').onclick = showAchievements;
+    $screen.querySelector('[data-go="sims"]').onclick = showSims;
     $screen.querySelector('[data-go="plan"]').onclick = showPlan;
     showDailyCard();
     $screen.querySelector('[data-go="mistakes"]').onclick = () => (me.mistakes || me.reviews ? startSession("mistakes") : null);
@@ -577,6 +582,47 @@
       }).join("")}</div>`);
   }
 
+  // ───── Симуляции по механике (Premium; одна — бесплатно, чтобы попробовать). Сами модели — в sim.js
+  const SIM_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14"/><path d="M12 3l5 12"/><circle cx="17.5" cy="17" r="3"/><path d="M12 3v9" stroke-dasharray="2 2.5"/></svg>';
+  const SIM_FREE = "pendulum";
+
+  async function showSims() {
+    stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-sims";
+    setTab("home"); setTitle("Симуляции", true);
+    if (!state.me) {
+      render('<div class="loading">Загрузка…</div>');
+      const t = navId;
+      let me;
+      try { me = await api("/api/me"); } catch (e) { return t === navId && fail(e); }
+      if (t !== navId) return;
+      state.me = me;
+    }
+    const prem = state.me.premium;
+    const sims = (window.PhysSims && window.PhysSims.list) || [];
+    render(`
+      <div class="hero violet"><div class="big">Симуляции</div><div class="sub">Задачи по механике в движении: меняй массу, скорость, длину — и смотри, как меняется ответ</div></div>
+      ${sims.map((x) => {
+        const open = prem || x.key === SIM_FREE;
+        return `<button class="menu-btn" data-sim="${x.key}">
+          <span class="ico" style="background:var(--violet-soft)">${open ? SIM_ICON : LOCK}</span>
+          <span><span class="t">${esc(x.title)}</span>${!prem && x.key === SIM_FREE ? '<span class="badge" style="color:var(--ok);background:var(--ok-bg)">бесплатно</span>' : ""}<span class="s" style="display:block">${esc(x.sub)}</span></span>
+        </button>`;
+      }).join("")}
+      ${prem ? "" : '<button class="btn violet" id="toprem">Открыть все в Premium</button>'}`);
+    $screen.querySelectorAll("[data-sim]").forEach((b) => (b.onclick = () =>
+      (prem || b.dataset.sim === SIM_FREE ? showSim(b.dataset.sim) : showPremium())));
+    if (!prem) document.getElementById("toprem").onclick = showPremium;
+  }
+
+  function showSim(key) {
+    const x = ((window.PhysSims && window.PhysSims.list) || []).find((s) => s.key === key);
+    if (!x) return showSims();
+    state.cardsScreen = "sim";
+    setTitle(x.title, true);
+    render('<div class="sim-wrap"></div>');
+    window.PhysSims.mount(key, $screen.querySelector(".sim-wrap"));  // анимация сама остановится, когда экран сменится
+  }
+
   // ───── Мой план (Premium): три самых «дорогих» слабых номера на сегодня, по 5 задач
   const PLAN_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#be123c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l4-4 3 3 5-6"/></svg>';
   const PLAN_STATUS = { weak: ["слабый", "r"], mid: ["средний", "y"], strong: ["сильный", "g"], new: ["не проверен", ""] };
@@ -773,6 +819,7 @@
       ["Статистика и прогноз балла", "кратко", "подробно"],
       ["Достижения", "—", "да"],
       ["Мой план по слабым номерам", "—", "да"],
+      ["Симуляции по механике", "1", "все"],
     ];
     render(`
       <div class="hero violet">
@@ -1170,7 +1217,8 @@
       return deck === "all" ? showCards() : showCards().then((ok) => ok && showDeck(deck));
     }
     if (state.cardsScreen === "deck") return showCards();
-    if (["list", "list-ach", "list-plan", "list-profile"].includes(state.cardsScreen)) return showHome();
+    if (state.cardsScreen === "sim") return showSims();
+    if (["list", "list-ach", "list-plan", "list-profile", "list-sims"].includes(state.cardsScreen)) return showHome();
     if (state.prob) {
       if (!state.prob.a.finished) saveProbAnswer();
       return showProbnik();
@@ -1218,6 +1266,8 @@
     showCards();
   } else if (start === "achievements") {
     showAchievements();
+  } else if (start === "sims") {
+    showSims();
   } else if (start === "plan") {
     showPlan();
   } else if (start === "profile") {
