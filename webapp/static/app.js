@@ -84,7 +84,11 @@
     state.tab = tab;
     document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   }
-  function render(html) { $screen.innerHTML = html; $screen.scrollTop = 0; }
+  // Каждый показ экрана меняет navId: ответ сервера, пришедший после ухода с экрана, не рисуется поверх нового.
+  let navId = 0, renderedAt = 0;
+  function render(html) { navId++; renderedAt = Date.now(); $screen.innerHTML = html; $screen.scrollTop = 0; }
+  // второй тап двойного клика попадает уже в новый экран — не считаем его выбором ответа
+  const tooSoon = () => Date.now() - renderedAt < 350;
   function fail(e) { render(`<div class="empty">Не получилось загрузить. ${esc(e.message || e)}</div>`); }
 
   // ЕГЭ или ОГЭ — для карточек формул и задачи дня (запоминаем последний выбор)
@@ -103,8 +107,11 @@
   async function showHome() {
     stopTimer(); state.prob = null;
     setTab("home"); setTitle("Физика", false); state.session = null; state.cardsScreen = null;
-    try { state.me = await api("/api/me"); } catch (e) { return fail(e); }
-    const me = state.me;
+    const t = ++navId;
+    let me;
+    try { me = await api("/api/me"); } catch (e) { return t === navId && fail(e); }
+    if (t !== navId) return;
+    state.me = me;
     const meBtn = document.getElementById("me");
     if (meBtn && !(tgUser() && tgUser().photo_url)) meBtn.innerHTML = avatarHtml(me.name, 34);
     const pct = me.total ? Math.round((100 * me.correct) / me.total) : 0;
@@ -185,7 +192,7 @@
   function startDaily() {
     const d = state.daily;
     if (!d) return;
-    state.session = { title: "Задача дня", mode: "quiz", key: "daily", questions: [d.question], i: 0, right: 0, count: 0,
+    state.session = { title: "Задача дня", mode: "quiz", key: "daily", back: "home", questions: [d.question], i: 0, right: 0, count: 0,
                       newDone: 0, fresh: new Set(), answered: null, total: 0, done: 0 };
     showQuestion();
   }
@@ -196,7 +203,11 @@
     setTab("sections"); setTitle("Задания", false); state.session = null;
     if (!state.tracks) {
       render('<div class="loading">Загрузка…</div>');
-      try { state.tracks = await api("/api/tracks"); } catch (e) { return fail(e); }
+      const t = navId;
+      let tracks;
+      try { tracks = await api("/api/tracks"); } catch (e) { return t === navId && fail(e); }
+      if (t !== navId) return;
+      state.tracks = tracks;
     }
     const track = state.tracks.find((t) => t.key === state.track) || state.tracks[0];
     const exam = state.mode === "exam";
@@ -234,15 +245,25 @@
   }
 
   // ───── Вопросы
-  async function startSession(sectionKey) {
+  // back — куда ведёт «Назад» из вопросов и итога: туда, откуда пришли (главная, задания, план, профиль)
+  async function startSession(sectionKey, back) {
+    back = back || (sectionKey === "mistakes" ? "home"
+      : state.cardsScreen === "list-plan" ? "plan" : state.cardsScreen === "list-profile" ? "profile" : "sections");
     render('<div class="loading">Загрузка…</div>');
+    const t = navId;
     const q = sectionKey === "mistakes"
       ? `/api/session?section=mistakes&mode=${state.mode}`
       : `/api/session?track=${state.track}&section=${encodeURIComponent(sectionKey)}&mode=${state.mode}`;
     let data;
-    try { data = await api(q); } catch (e) { return fail(e); }
-    if (!data.questions.length) return render('<div class="empty">Здесь пока нет вопросов</div>');
-    state.session = { ...data, key: sectionKey, i: 0, right: 0, count: 0, newDone: 0, fresh: new Set(data.fresh || []), answered: null };
+    try { data = await api(q); } catch (e) { return t === navId && fail(e); }
+    if (t !== navId) return;
+    state.cardsScreen = null;
+    if (!data.questions.length) {
+      state.session = { key: sectionKey, back, count: 0 };
+      setTitle(data.title || "Задания", true);
+      return render('<div class="empty">Здесь пока нет вопросов</div>');
+    }
+    state.session = { ...data, key: sectionKey, back, i: 0, right: 0, count: 0, newDone: 0, fresh: new Set(data.fresh || []), answered: null };
     state.tracks = null;  // проценты обновятся после захода
     showQuestion();
   }
@@ -280,13 +301,13 @@
       <div id="after"></div>`);
     if (limited) {
       document.getElementById("toprem").onclick = showPremium;
-      document.getElementById("toquiz").onclick = () => { state.mode = "quiz"; startSession(s.key); };
+      document.getElementById("toquiz").onclick = () => { state.mode = "quiz"; startSession(s.key, s.back); };
       const skip = document.getElementById("skip");
       if (skip) skip.onclick = () => { s.i++; showQuestion(); };
       const stop = document.getElementById("stop");
       if (stop) stop.onclick = showResult;
     } else if (q.options) {
-      $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = () => answer(q, { choice: +b.dataset.k })));
+      $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = () => { if (!tooSoon()) answer(q, { choice: +b.dataset.k }); }));
     } else {
       const go = () => { const v = readBlank(q); if (v) answer(q, { typed: v }); };
       document.getElementById("check").onclick = go;
@@ -299,10 +320,12 @@
     if (s.answered === q.id) return;
     s.answered = q.id;
     $screen.querySelectorAll(".opt, #check").forEach((b) => (b.disabled = true));
+    const t = navId;
     let res;
     try { res = await api("/api/answer", { id: q.id, ...body }); } catch (e) {
       s.answered = null;
-      if (e.status === 402) { s.exam_left = 0; if (state.me) state.me.exam_left = 0; return showQuestion(); }
+      if (e.status === 402) { s.exam_left = 0; if (state.me) state.me.exam_left = 0; return t === navId && showQuestion(); }
+      if (t !== navId) return;
       $screen.querySelectorAll(".opt, #check").forEach((b) => (b.disabled = false));
       return alert(e.message || e);
     }
@@ -310,6 +333,7 @@
     s.count += 1;
     if (s.fresh.has(q.id)) s.newDone += 1;
     if ("typed" in body) { s.exam_left = res.exam_left; if (state.me) state.me.exam_left = res.exam_left; }
+    if (t !== navId || state.session !== s) return;  // пока ждали ответ, ушли с экрана — ответ засчитан, рисовать некуда
     haptic(res.correct ? "success" : "error");
     if (q.options) {
       $screen.querySelectorAll(".opt").forEach((b) => {
@@ -355,7 +379,7 @@
     const s = state.session;
     const n = s.count;
     if (s.key === "daily") return showHome();
-    if (!n) return s.key === "mistakes" ? showHome() : showSections();
+    if (!n) return goTo(s.back);
     const pct = Math.round((100 * s.right) / n);
     setTitle("Итог", true);
     // сколько задач номера пройдено всего (с учётом этого захода); при следующем заходе нерешённые идут первыми
@@ -379,7 +403,7 @@
         <button class="btn ghost" id="again">${againText}</button>
         <button class="btn" id="home">На главную</button>
       </div>`);
-    document.getElementById("again").onclick = () => startSession(s.key);
+    document.getElementById("again").onclick = () => startSession(s.key, s.back);
     document.getElementById("home").onclick = showHome;
   }
 
@@ -391,8 +415,10 @@
     stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list";
     setTab("home"); setTitle("Карточки формул", true);
     const exam = cardExam();
+    const t = ++navId;
     let d;
-    try { d = await api("/api/cards?exam=" + exam); } catch (e) { return fail(e); }
+    try { d = await api("/api/cards?exam=" + exam); } catch (e) { return t === navId && fail(e); }
+    if (t !== navId) return false;
     state.cards = d;
     render(`
       <div class="ttabs">${[["ege", "ЕГЭ"], ["oge", "ОГЭ"]].map(([k, t]) => `<button data-exam="${k}" class="${k === exam ? "on" : ""}">${t}</button>`).join("")}</div>
@@ -406,6 +432,7 @@
     $screen.querySelectorAll("[data-exam]").forEach((b) => (b.onclick = () => { localStorage.setItem("exam", b.dataset.exam); showCards(); }));
     document.getElementById("all").onclick = () => startCards("all", "learn");
     $screen.querySelectorAll("[data-deck]").forEach((b) => (b.onclick = () => showDeck(b.dataset.deck)));
+    return true;
   }
 
   function showDeck(key) {
@@ -428,8 +455,10 @@
 
   async function startCards(deck, mode) {
     render('<div class="loading">Загрузка…</div>');
+    const t = navId;
     let d;
-    try { d = await api(`/api/cards/session?exam=${cardExam()}&deck=${deck}&mode=${mode}`); } catch (e) { return fail(e); }
+    try { d = await api(`/api/cards/session?exam=${cardExam()}&deck=${deck}&mode=${mode}`); } catch (e) { return t === navId && fail(e); }
+    if (t !== navId) return;
     if (!d.cards.length) {
       render(`<div class="card result"><div class="big">Всё повторено</div><div class="muted" style="text-align:center">Новых карточек нет, а повторять пока рано. Загляни завтра — или выбери тему и пройди её ещё раз.</div></div>
         <button class="btn" id="back2">К темам</button>`);
@@ -452,6 +481,7 @@
         <div class="opts one">${c.options.map((o, k) => `<button class="opt fc-opt" data-k="${k}">$\\displaystyle ${o}$</button>`).join("")}</div>
         <div id="after"></div>`);
       $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = () => {
+        if (b.disabled || tooSoon()) return;
         const ok = +b.dataset.k === c.correct;
         $screen.querySelectorAll(".opt").forEach((x) => { x.disabled = true; if (+x.dataset.k === c.correct) x.classList.add("ok"); });
         if (!ok) b.classList.add("bad");
@@ -522,8 +552,10 @@
     stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-ach";
     setTab("home"); setTitle("Достижения", true);
     render('<div class="loading">Загрузка…</div>');
+    const t = navId;
     let d;
-    try { d = await api("/api/achievements"); } catch (e) { return fail(e); }
+    try { d = await api("/api/achievements"); } catch (e) { return t === navId && fail(e); }
+    if (t !== navId) return;
     const head = `<div class="hero violet"><div class="big">${d.earned} из ${d.total}</div><div class="sub">${d.premium ? "наград за занятия: серия, точность, пробники, формулы" : d.earned ? "наград ты уже заработал — открой их в Premium" : "Получай награды за серию, точность, пробники и формулы. Всё, что заработаешь, сохранится"}</div></div>`;
     if (!d.premium) {
       render(`${head}
@@ -555,8 +587,10 @@
     setTab("home"); setTitle("Мой план", true);
     render('<div class="loading">Загрузка…</div>');
     const exam = prefExam();
+    const t = navId;
     let d;
-    try { d = await api("/api/plan?exam=" + exam); } catch (e) { return fail(e); }
+    try { d = await api("/api/plan?exam=" + exam); } catch (e) { return t === navId && fail(e); }
+    if (t !== navId) return;
     const tabs = `<div class="ttabs">${[["ege", "ЕГЭ"], ["oge", "ОГЭ"]].map(([k, t]) => `<button data-exam="${k}" class="${k === exam ? "on" : ""}">${t}</button>`).join("")}</div>`;
     if (!d.premium) {
       render(`${tabs}
@@ -613,8 +647,10 @@
     stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-profile";
     setTab("home"); setTitle("Профиль", true);
     const exam = prefExam();
+    const t = ++navId;
     let d;
-    try { d = await api("/api/profile?exam=" + exam); } catch (e) { return fail(e); }
+    try { d = await api("/api/profile?exam=" + exam); } catch (e) { return t === navId && fail(e); }
+    if (t !== navId) return;
     const meBtn = document.getElementById("me");
     if (meBtn && !(tgUser() && tgUser().photo_url)) meBtn.innerHTML = avatarHtml(d.name, 34);
     const examName = exam === "ege" ? "ЕГЭ" : "ОГЭ";
@@ -713,8 +749,11 @@
           goal = v ? +v : null;
           if (goal != null && (!Number.isInteger(goal) || goal < lo || goal > hi)) { alert(`Цель — от ${lo} до ${hi} баллов`); return; }
         }
-        try { await api("/api/profile", { exam, goal, date }); } catch (e) { alert(e.message || e); return; }
-        showProfile();
+        const ps = document.getElementById("psave");
+        ps.disabled = true;
+        const t2 = navId;
+        try { await api("/api/profile", { exam, goal, date }); } catch (e) { ps.disabled = false; alert(e.message || e); return; }
+        if (t2 === navId) showProfile();
       };
     }
   }
@@ -832,9 +871,16 @@
     stopTimer();
     setTab("probnik"); setTitle("Пробник", false); state.session = null; state.prob = null;
     render('<div class="loading">Загрузка…</div>');
+    const t = navId;
     let d;
-    try { d = await api("/api/probnik"); } catch (e) { return fail(e); }
+    try { d = await api("/api/probnik"); } catch (e) { return t === navId && fail(e); }
+    if (t !== navId) return;
     state.probHome = d;
+    drawProbnik(d);
+  }
+
+  // Экран пробника по уже загруженным данным; отметка номеров перерисовывает его без запроса и без прыжка наверх.
+  function drawProbnik(d) {
     // без Premium: один вариант ФИПИ бесплатно, дальше — Premium
     const free = !d.premium;
     const open = !free || d.free_left > 0;
@@ -849,7 +895,9 @@
           : "Бесплатный вариант решён. Ещё варианты ФИПИ, свой вариант из любых номеров и повтор слабых номеров — в Premium."}</div>
         ${d.free_left > 0 ? "" : '<button class="btn violet" id="toprem">Подробнее о Premium</button>'}
       </div>` : "";
-    const sel = state.probSel || (state.probSel = new Set(d.numbers.map((x) => x.n)));
+    // без Premium номеров нет — не запоминаем пустой выбор (после Premium отмечены будут все)
+    const sel = state.probSel || new Set(d.numbers.map((x) => x.n));
+    if (d.numbers.length) state.probSel = sel;
     const maxOf = Object.fromEntries(d.numbers.map((x) => [x.n, x.max]));
     const pts = [...sel].reduce((a, n) => a + (maxOf[n] || 0), 0);
     const mins = sel.size ? Math.max(10, Math.round((235 * pts) / 45)) : 0;
@@ -891,11 +939,12 @@
     if (d.active) document.getElementById("cont").onclick = () => openAttempt(d.active.id);
     $screen.querySelectorAll("[data-var]").forEach((b) => (b.onclick = () => (open ? startProbnik({ variant: b.dataset.var }) : showPremium())));
     $screen.querySelectorAll("[data-att]").forEach((b) => (b.onclick = () => openAttempt(+b.dataset.att)));
-    $screen.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => { const n = +b.dataset.n; sel.has(n) ? sel.delete(n) : sel.add(n); showProbnik(); }));
+    const redraw = () => { const y = $screen.scrollTop; drawProbnik(d); $screen.scrollTop = y; };
+    $screen.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => { const n = +b.dataset.n; sel.has(n) ? sel.delete(n) : sel.add(n); redraw(); }));
     $screen.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
       sel.clear();
       d.numbers.forEach((x) => { if (b.dataset.q === "all" || (b.dataset.q === "p2") === x.part2) sel.add(x.n); });
-      showProbnik();
+      redraw();
     }));
     if (!free) document.getElementById("go").onclick = () => startProbnik({ numbers: [...sel] });
   }
@@ -903,9 +952,10 @@
   async function startProbnik(body) {
     const title = body.variant ? "вариант" : `свой вариант (${body.numbers.length} зад.)`;
     if (!confirm(`Начать ${title}? Таймер пойдёт сразу.`)) return;
+    const t = navId;
     try {
       const r = await api("/api/probnik/start", body);
-      openAttempt(r.id);
+      if (t === navId) openAttempt(r.id);
     } catch (e) {
       if (e.status === 409) { alert("Сначала заверши текущий пробник."); return showProbnik(); }
       if (e.status === 402) return showPremium();
@@ -916,9 +966,11 @@
   async function openAttempt(id) {
     stopTimer();
     render('<div class="loading">Загрузка…</div>');
+    const t = navId;
     let a;
-    try { a = await api(`/api/probnik/${id}`); } catch (e) { return fail(e); }
+    try { a = await api(`/api/probnik/${id}`); } catch (e) { return t === navId && fail(e); }
     if (!state.me) { try { state.me = await api("/api/me"); } catch (e) { /* без него итог покажет предложение Premium */ } }
+    if (t !== navId) return;
     state.prob = { a, i: 0, offset: Date.parse(a.now) - Date.now() };
     a.finished ? showProbResults() : showProbTask();
   }
@@ -933,6 +985,7 @@
     if (!p || p.a.finished) return;
     const it = p.a.items[p.i];
     if (it.part2 || it.options) return;  // варианты сохраняются по нажатию
+    if (!document.getElementById("ans")) return;  // открыт не экран задания (бланк, результат) — читать нечего
     const v = readBlank(it);
     const key = String(p.i);
     if (JSON.stringify(v) === JSON.stringify(p.a.answers[key] ?? null)) return;
@@ -974,10 +1027,11 @@
         <button class="btn" id="next">${last ? "К бланку" : "Дальше"}</button>
       </div>
       <button class="btn violet" id="fin">Завершить пробник</button>`);
-    const go = async (k) => { await saveProbAnswer(); p.i = k; showProbTask(); };
+    const t = navId;
+    const go = async (k) => { await saveProbAnswer(); if (t === navId && state.prob === p) { p.i = k; showProbTask(); } };
     $screen.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(+b.dataset.go)));
     document.getElementById("prev").onclick = () => go(p.i - 1);
-    document.getElementById("next").onclick = () => (last ? saveProbAnswer().then(showProbSheet) : go(p.i + 1));
+    document.getElementById("next").onclick = () => (last ? saveProbAnswer().then(() => t === navId && state.prob === p && showProbSheet()) : go(p.i + 1));
     document.getElementById("fin").onclick = () => finishProbnik(false);
     $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = async () => {
       const k = +b.dataset.k;
@@ -1033,7 +1087,12 @@
     p.finishing = true;
     stopTimer();
     try { await saveProbAnswer(); } catch (e) { /* время вышло — сервер уже не примет */ }
-    try { p.a = await api(`/api/probnik/${p.a.id}/finish`, {}); } catch (e) { p.finishing = false; return alert(e.message || e); }
+    try { p.a = await api(`/api/probnik/${p.a.id}/finish`, {}); } catch (e) {
+      p.finishing = false;
+      if (state.prob === p && !timeUp) startTimer();  // таймер снова идёт — можно нажать «Завершить» ещё раз
+      return alert(e.message || e);
+    }
+    if (state.prob !== p) return;  // пока завершали, ушли с экрана пробника — результат откроется из истории
     if (timeUp) alert("Время вышло — пробник завершён.");
     showProbResults();
   }
@@ -1086,7 +1145,9 @@
       box.hidden = false;
     }));
     $screen.querySelectorAll("[data-self]").forEach((b) => (b.onclick = async () => {
+      const t = navId;
       try { p.a = await api(`/api/probnik/${p.a.id}/self`, { i: +b.dataset.self, points: +b.dataset.p }); } catch (e) { return alert(e.message || e); }
+      if (t !== navId) return;
       const y = $screen.scrollTop;
       showProbResults();
       $screen.scrollTop = y;
@@ -1097,15 +1158,24 @@
   }
 
   // ───── навигация
+  function goTo(where) {
+    if (where === "home") return showHome();
+    if (where === "plan") return showPlan();
+    if (where === "profile") return showProfile();
+    return showSections();
+  }
   function goBack() {
-    if (state.cardsScreen === "run") return state.run.deck === "all" ? showCards() : showCards().then(() => showDeck(state.run.deck));
+    if (state.cardsScreen === "run") {
+      const deck = state.run.deck;
+      return deck === "all" ? showCards() : showCards().then((ok) => ok && showDeck(deck));
+    }
     if (state.cardsScreen === "deck") return showCards();
     if (["list", "list-ach", "list-plan", "list-profile"].includes(state.cardsScreen)) return showHome();
     if (state.prob) {
       if (!state.prob.a.finished) saveProbAnswer();
       return showProbnik();
     }
-    if (state.session) return state.session.key === "daily" ? showHome() : showSections();
+    if (state.session) return goTo(state.session.back);
     showHome();
   }
   $back.onclick = goBack;
