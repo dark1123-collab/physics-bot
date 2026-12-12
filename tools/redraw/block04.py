@@ -381,15 +381,15 @@ for x, nm in ((0, "A"), (2.2, "C"), (4.4, "B")):
     ax.text(x, -0.3, nm, ha="center", va="top", fontsize=FONT + 1, style="italic")
 finish(fig, ax, "t14_beads", (-0.6, 5.0), (-0.85, 0.85))
 
-# Таблица q(t) (как в оригинале, 1687×177: зелёный столбец заголовков, широкие ячейки)
+# Таблица q(t) (как в оригинале, 1687×177: голубой столбец заголовков, широкие ячейки)
 fig, ax = dv.canvas_px(1687, 177)
 D_, GB = dv.DARK, "#9aa3a8"
-x0_, x1_, y0_, ym_, y1_, xh_ = 154, 1533, 9, 88, 167, 318
+x0_, x1_, y0_, ym_, y1_, xh_ = 104, 1583, 9, 88, 167, 344
 cw = (x1_ - xh_) / 10
 frame = FancyBboxPatch((x0_, y0_), x1_ - x0_, y1_ - y0_, boxstyle="round,pad=0,rounding_size=9", fc="white",
                        ec="none", zorder=1)
 ax.add_patch(frame)
-hdr = Rectangle((x0_, y0_), xh_ - x0_, y1_ - y0_, fc="#2563eb", ec="none", zorder=1.5)
+hdr = Rectangle((x0_, y0_), xh_ - x0_, y1_ - y0_, fc="#dbeafe", ec="none", zorder=1.5)
 ax.add_patch(hdr)
 hdr.set_clip_path(frame)
 ax.plot([x0_, x1_], [ym_, ym_], color=GB, lw=2.2, zorder=2)
@@ -401,7 +401,7 @@ qs = ["1", "0,71", "0", "−0,71", "−1", "−0,71", "0", "0,71", "1", "0,71"]
 for r, (head, vals) in enumerate(((r"$t$, $10^{-6}$с", [str(t) for t in range(10)]),
                                   (r"$q$, $10^{-9}$Кл", qs))):
     yc = (y0_ + ym_) / 2 if r == 0 else (ym_ + y1_) / 2
-    ax.text((x0_ + xh_) / 2, yc, head, ha="center", va="center", fontsize=FONT - 1, color="white", zorder=4)
+    ax.text((x0_ + xh_) / 2, yc, head, ha="center", va="center", fontsize=FONT + 2, color=D_, zorder=4)
     for i, v in enumerate(vals):
         ax.text(xh_ + (i + 0.5) * cw, yc, v, ha="center", va="center", fontsize=FONT + 2, color=D_, zorder=4)
 save(fig, out("t14_lc_table"))

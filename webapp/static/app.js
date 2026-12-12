@@ -39,7 +39,24 @@
 
   // ───── мелочи
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const rich = (s) => String(s || "").replace(/(\$\$[^$]+\$\$)\n/g, "$1").replace(/\n/g, "<br>");  // текст задач — наш HTML (<b>, <i>, <sub>)
+  // Таблица из <pre>: столбцы разделены двумя и более пробелами. Если в первой строке
+  // нечисловые подписи — это шапка столбцов, иначе подписи стоят в первом столбце.
+  function preTable(body) {
+    const rows = body.replace(/^\n+|\n+$/g, "").split("\n").map((l) => l.trim().split(/\s{2,}/));
+    const n = Math.max(...rows.map((r) => r.length));
+    if (rows.length < 2 || n < 2 || rows.some((r) => r.length !== n)) return null;
+    const isNum = (c) => /^[-−+]?\d/.test(c);
+    const headRow = rows[0].slice(1).filter(isNum).length === 0;
+    const headCol = !headRow && rows.every((r) => !isNum(r[0]));
+    const html = rows.map((r, i) => "<tr>" + r.map((c, j) => {
+      const th = (headRow && i === 0) || (headCol && j === 0);
+      return th ? `<th>${c}</th>` : `<td>${c}</td>`;
+    }).join("") + "</tr>").join("");
+    return `<div class="tbl-wrap"><table class="q-table">${html}</table></div>`;
+  }
+  const rich = (s) => String(s || "")
+    .replace(/\n*<pre>([\s\S]*?)<\/pre>\n*/g, (m, body) => preTable(body) || m)
+    .replace(/(\$\$[^$]+\$\$)\n/g, "$1").replace(/\n/g, "<br>");  // текст задач — наш HTML (<b>, <i>, <sub>)
   const tone = (pct) => (pct == null ? "" : pct >= 75 ? "g" : pct >= 50 ? "y" : "r");
   const haptic = (kind) => { try { tg && tg.HapticFeedback.notificationOccurred(kind); } catch (e) { /* нет */ } };
   function daysWord(n) {
