@@ -1139,14 +1139,15 @@
         },
         get done() { return st.done; },
         draw(ctx, W, H) {
-          const span = Math.max(p.a, p.b) * 2 || 1, k = (W - 60) / span;
-          const px = W / 2 - ((p.b - p.a) / 2) * k * 0, py = H * 0.42;
+          // весь рычаг [−a, b] по ширине холста; опора — там, где она на рычаге
+          const k = Math.min((W - 70) / Math.max(p.a + p.b, 0.05), 400);
+          const px = (W - (p.a + p.b) * k) / 2 + p.a * k, py = H * 0.42;
           const cos = Math.cos(st.th), sin = Math.sin(st.th);
           const P = (d) => [px + d * k * cos, py + d * k * sin];   // точка рычага на расстоянии d от опоры (вправо +)
           // опора
           ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 16, py + 28); ctx.lineTo(px + 16, py + 28); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ground(ctx, py + 28, px - 40, px + 40);
+          ground(ctx, py + 28, px - 24, px + 24);
           // рычаг
           const [lx, ly] = P(-p.a), [rx, ry] = P(p.b);
           ctx.strokeStyle = p.M > 0 ? C.woodDark : C.ink; ctx.lineWidth = p.M > 0 ? 8 : 4; ctx.lineCap = "round";
@@ -1170,9 +1171,10 @@
           // плечи
           ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
           const yl = py - 22;
-          ctx.beginPath(); ctx.moveTo(px - s.d1 * k * cos, yl); ctx.lineTo(px + s.d2 * k * cos, yl); ctx.stroke(); ctx.setLineDash([]);
-          if (s.d1 > 0) label(ctx, `d₁ = ${fmt(s.d1, 2)} м`, px - (s.d1 * k * cos) / 2, yl - 10, C.blue, "center");
-          if (s.d2 > 0) label(ctx, `d₂ = ${fmt(s.d2, 2)} м`, px + (s.d2 * k * cos) / 2, yl - 10, C.violet, "center");
+          ctx.beginPath(); ctx.moveTo(px - (p.m1 > 0 ? s.d1 : 0) * k * cos, yl); ctx.lineTo(px + (p.m2 > 0 ? s.d2 : 0) * k * cos, yl); ctx.stroke(); ctx.setLineDash([]);
+          const show1 = p.m1 > 0 && s.d1 > 0, show2 = p.m2 > 0 && s.d2 > 0;
+          if (show1) label(ctx, `d₁ = ${fmt(s.d1, 2)} м`, px - (s.d1 * k * cos) / 2, yl - (show2 ? 24 : 10), C.blue, "center");
+          if (show2) label(ctx, `d₂ = ${fmt(s.d2, 2)} м`, px + (s.d2 * k * cos) / 2, yl - 10, C.violet, "center");
           // нужная сила на правом конце
           if (!s.eq && st.done) {
             const L = Math.min(60, 20 + Math.abs(s.Fup) * F * G / 2), dir = s.Fup > 0 ? -1 : 1;
