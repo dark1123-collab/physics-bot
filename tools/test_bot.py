@@ -711,6 +711,18 @@ async def test_video_links() -> None:
         if not sent or "Physics Bot" not in sent[0].text or newbie.id in bot.user_sessions:
             fail(f"[ролики] «{text}» работает не как обычный /start")
 
+    # приглашение друга: /start ref_<id> засчитывается только новому пользователю и не мешает обычному /start
+    friend = SimpleNamespace(id=7400, full_name="Друг")
+    sent = await send_text(bot.cmd_start, f"/start ref_{USER.id}", user=friend)
+    if not sent or "Physics Bot" not in sent[0].text:
+        fail("[приглашения] /start ref_… работает не как обычный /start")
+    await send_text(bot.cmd_start, "/start ref_7400", user=USER)  # старый пользователь — не засчитывается
+    conn = core.connect()
+    rows = conn.execute("SELECT invitee, inviter FROM referrals").fetchall()
+    conn.close()
+    if rows != [(7400, USER.id)]:
+        fail(f"[приглашения] записано: {rows}")
+
     # похожие слова разных роликов не путаются: «пуля» (4 буквы, без опечаток) и «петля» (расстояние 2)
     for text, want in (("пуля", "pulya"), ("ПУЛЯ", "pulya"), ("пулька", "pulya"), ("пулка", "pulya"),
                        ("петля", "petlya"), ("петла", "petlya"), ("путля", "petlya"),

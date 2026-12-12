@@ -36,9 +36,11 @@ def fail(msg):
     print("FAIL", msg)
 
 
-def init_data(user_id, token=TOKEN, age=0, tamper=False):
+def init_data(user_id, token=TOKEN, age=0, tamper=False, start=None):
     fields = {"auth_date": str(int(time.time()) - age), "query_id": "AAA",
               "user": json.dumps({"id": user_id, "first_name": "Тест"}, ensure_ascii=False)}
+    if start:
+        fields["start_param"] = start
     check = "\n".join(f"{k}={v}" for k, v in sorted(fields.items()))
     secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
     fields["hash"] = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
@@ -322,6 +324,69 @@ async def check_api():
         conn.close()
         if server.is_premium(93):
             fail("истёкший Premium действует")
+
+        # Приглашения: новый пользователь по ссылке ref_<id>; после 10 задач обоим по 7 дней Premium
+        notified = []
+
+        async def fake_notify(token, chat_id, text):
+            notified.append(chat_id)
+        app["notify"] = fake_notify
+        hr = lambda uid, start=None: {"X-Init-Data": init_data(uid, start=start)}  # noqa: E731
+        me_inv = await (await client.get("/api/me", headers=hr(8500))).json()
+        if me_inv["referral"]["invited"] or not me_inv["referral"]["link"].endswith("?startapp=ref_8500"):
+            fail(f"ссылка приглашения: {me_inv['referral']}")
+        await client.get("/api/me", headers=hr(8501, "ref_8500"))
+        await client.get("/api/me", headers=hr(8501, "ref_8500"))  # повторный заход ничего не меняет
+        await client.get("/api/me", headers=hr(8502, "ref_8502"))  # себя пригласить нельзя
+        await client.get("/api/me", headers=hr(8500, "ref_8501"))  # уже был в базе — не засчитывается
+        await client.get("/api/me", headers=hr(8503, "ref_999999"))  # пригласивший неизвестен
+        conn = core.connect()
+        rows = conn.execute("SELECT invitee, inviter FROM referrals ORDER BY invitee").fetchall()
+        conn.close()
+        if rows != [(8501, 8500)]:
+            fail(f"записанные приглашения: {rows}")
+        if (await (await client.get("/api/me", headers=hr(8500))).json())["referral"]["invited"] != 1:
+            fail("счётчик приглашённых")
+        ids = [qid for qid, (_, _, q) in QUESTION_INDEX.items() if q.get("options")][:11]
+        bonuses = []
+        for k, qid in enumerate(ids):
+            res = await (await client.post("/api/answer", json={"id": qid, "choice": 0}, headers=hr(8501, "ref_8500"))).json()
+            bonuses.append(res["referral_bonus"])
+            if k == 8 and (server.is_premium(8501) or server.is_premium(8500)):
+                fail("Premium за приглашение раньше 10 задач")
+        if bonuses != [0] * 9 + [7, 0] or notified != [8500]:
+            fail(f"начисление за приглашение: {bonuses}, уведомления {notified}")
+        if not server.is_premium(8500) or not server.is_premium(8501):
+            fail("Premium за приглашение не включился")
+        until = core.premium_until(8500)
+        if not timedelta(days=6, hours=23) < until - datetime.utcnow() <= timedelta(days=7):
+            fail(f"срок за приглашение: {until}")
+        me_f = await (await client.get("/api/me", headers=hr(8501))).json()
+        if not me_f["trial_available"]:
+            fail("бонус за приглашение съел пробные дни")
+        r8500 = (await (await client.get("/api/me", headers=hr(8500))).json())["referral"]
+        if (r8500["invited"], r8500["rewarded"], r8500["bonus_days"]) != (1, 1, 7):
+            fail(f"статистика приглашений: {r8500}")
+        # дни прибавляются к оплаченному сроку, а не теряются внутри него
+        core.record_premium_payment(8504, "season", 590, "charge-8504")
+        core.grant_bonus_days(8504, 7, "ref-test-8504")
+        if core.premium_until(8504) != core.season_end() + timedelta(days=7):
+            fail("бонусные дни не добавились к сезону")
+        # пригласившему — не больше чем за REF_MAX_REWARDS друзей, другу — всегда
+        conn = core.connect()
+        now = datetime.utcnow().isoformat()
+        conn.execute("INSERT INTO users (user_id, full_name, first_seen, last_seen) VALUES (8600, 'x', ?, ?)", (now, now))
+        conn.executemany("INSERT INTO referrals (invitee, inviter, created_at, rewarded_at) VALUES (?, 8600, ?, ?)",
+                         [(17000 + i, now, now) for i in range(core.REF_MAX_REWARDS)])
+        conn.commit()
+        conn.close()
+        core.add_referral(8601, 8600)
+        for qid in ids[:10]:
+            core.record_answer(8601, "ege:task01", True, qid)
+        if not server.is_premium(8601) or server.is_premium(8600):
+            fail("лимит наград за приглашения")
+        if core.referral_stats(8600)["bonus_days"] != 7 * core.REF_MAX_REWARDS:
+            fail(f"дни за приглашения сверх лимита: {core.referral_stats(8600)}")
 
         # карточки формул: колоды, заход, «помню / не помню», выученные
         hc = {"X-Init-Data": init_data(95)}

@@ -37,6 +37,7 @@ INIT_DATA_MAX_AGE = 24 * 3600
 FREE_EXAM_PER_DAY: int | None = None
 FREE_MISTAKES: int | None = None
 TRACK_ORDER = ["ege", "oge", "grades_7_9"]
+BOT_USERNAME = os.environ.get("BOT_USERNAME", "physics112_bot")
 
 
 def bot_token() -> str:
@@ -69,6 +70,11 @@ def check_init_data(init_data: str, token: str, now: float | None = None) -> dic
         return user if isinstance(user.get("id"), int) else None
     except (ValueError, TypeError):
         return None
+
+
+def start_param(request: web.Request) -> str:
+    """start_param из initData (ссылка t.me/<бот>?startapp=…); подпись уже проверила current_user."""
+    return dict(parse_qsl(request.headers.get("X-Init-Data", ""), keep_blank_values=True)).get("start_param", "")
 
 
 def current_user(request: web.Request) -> dict:
@@ -220,6 +226,10 @@ async def api_me(request: web.Request) -> web.Response:
     user = current_user(request)
     uid = user["id"]
     name = " ".join(x for x in (user.get("first_name"), user.get("last_name")) if x)
+    # Пришёл впервые по ссылке друга (startapp=ref_<id>) — запоминаем, до touch_user (засчитываются только новые)
+    ref = re.fullmatch(r"ref_(\d+)", start_param(request) or (request.query.get("start", "") if DEV else ""))
+    if ref:
+        core.add_referral(uid, int(ref[1]))
     core.touch_user(uid, name)
     stats = core.get_stats(uid)
     streak = core.get_streak(uid)
@@ -247,6 +257,7 @@ async def api_me(request: web.Request) -> web.Response:
         "weak": [{"title": t, "pct": round(100 * p)} for p, t in weak[:2] if p < 0.75],
         **premium_info(uid),
         "tester": uid in TESTERS,
+        "referral": {**core.referral_stats(uid), "link": f"https://t.me/{BOT_USERNAME}?startapp=ref_{uid}"},
     })
 
 
@@ -341,9 +352,33 @@ async def api_answer(request: web.Request) -> web.Response:
         if not isinstance(choice, int) or not 0 <= choice < len(q["options"]):
             raise web.HTTPBadRequest(text="Нет такого варианта")
         correct = choice == q["correct"]
-    core.record_answer(uid, core_section_key(track_key, section_key), correct, qid, "exam" if "typed" in body else None)
+    rewards = core.record_answer(uid, core_section_key(track_key, section_key), correct, qid,
+                                 "exam" if "typed" in body else None)
     streak = core.update_streak(uid)
-    return web.json_response({**answer_payload(q, correct), "streak": streak, "exam_left": exam_left(uid)})
+    bonus = 0
+    for user_id, days in rewards:
+        if user_id == uid:
+            bonus = days  # другу покажет само приложение
+        else:
+            await request.app["notify"](request.app["token"], user_id, referral_text(days))
+    return web.json_response({**answer_payload(q, correct), "streak": streak, "exam_left": exam_left(uid),
+                              "referral_bonus": bonus})
+
+
+def referral_text(days: int) -> str:
+    return (f"🎁 Твой друг решил {core.REF_ACTIVE_ANSWERS} задач по твоей ссылке — тебе +{days} дней Premium! "
+            "Пробник, свой вариант, симуляции и всё остальное уже открыто в приложении.")
+
+
+async def telegram_notify(token: str, chat_id: int, text: str) -> None:
+    """Сообщение пользователю от имени бота; не дошло (заблокировал бота) — не страшно."""
+    try:
+        async with ClientSession() as http:
+            async with http.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                                 data={"chat_id": chat_id, "text": text}) as r:
+                await r.read()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 # ───────────── приложение
@@ -379,6 +414,7 @@ def make_app(token: str | None = None) -> web.Application:
     app["auth"] = current_user
     app["premium"] = is_premium
     app["invoice_link"] = telegram_invoice_link
+    app["notify"] = telegram_notify
     app["question_payload"] = question_payload
     app.router.add_get("/", index)
     app.router.add_get("/api/me", api_me)

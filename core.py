@@ -190,6 +190,19 @@ def init_db() -> None:
         """
     )
     conn.execute("CREATE INDEX IF NOT EXISTS premium_user ON premium_payments (user_id)")
+    # Приглашения: кто кого привёл (invitee — новый пользователь, пришедший по ссылке ref_<inviter>).
+    # rewarded_at — когда друг решил REF_ACTIVE_ANSWERS задач и оба получили дни Premium.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS referrals (
+            invitee INTEGER PRIMARY KEY,
+            inviter INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            rewarded_at TEXT
+        )
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS referrals_inviter ON referrals (inviter)")
     # Карточки формул: ступень по Лейтнеру (0 — не помнит) и когда показать снова.
     conn.execute(
         """
@@ -264,9 +277,10 @@ def premium_until(user_id: int) -> datetime | None:
 
 
 def trial_available(user_id: int) -> bool:
-    """Пробные дни — один раз и только тем, кто ещё ни разу не оформлял Premium."""
+    """Пробные дни — один раз и только тем, кто ещё ни разу не оформлял Premium (бонус за приглашения не в счёт)."""
     conn = connect()
-    n = conn.execute("SELECT COUNT(*) FROM premium_payments WHERE user_id = ?", (user_id,)).fetchone()[0]
+    n = conn.execute("SELECT COUNT(*) FROM premium_payments WHERE user_id = ? AND plan != 'referral'",
+                     (user_id,)).fetchone()[0]
     conn.close()
     return n == 0
 
@@ -330,6 +344,90 @@ def has_active_subscription(user_id: int) -> bool:
     ).fetchone()
     conn.close()
     return bool(row and row[0] and datetime.fromisoformat(row[0]) > datetime.utcnow())
+
+
+# ───────────── приглашения друзей
+
+REF_BONUS_DAYS = 7       # дней Premium и другу, и пригласившему
+REF_ACTIVE_ANSWERS = 10  # сколько задач должен решить друг, чтобы приглашение засчиталось
+REF_MAX_REWARDS = 10     # за сколько друзей максимум получает дни пригласивший
+
+
+def user_exists(user_id: int) -> bool:
+    conn = connect()
+    row = conn.execute("SELECT 1 FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    conn.close()
+    return row is not None
+
+
+def add_referral(invitee: int, inviter: int) -> bool:
+    """Запомнить, что новый пользователь invitee пришёл по ссылке inviter.
+    Вызывать до touch_user: засчитываются только те, кого ещё не было в базе.
+    Себя пригласить нельзя, пригласивший должен быть нашим пользователем, второй раз не перезаписывается."""
+    if invitee == inviter or user_exists(invitee) or not user_exists(inviter):
+        return False
+    conn = connect()
+    cur = conn.execute("INSERT OR IGNORE INTO referrals (invitee, inviter, created_at) VALUES (?, ?, ?)",
+                       (invitee, inviter, datetime.utcnow().isoformat()))
+    conn.commit()
+    conn.close()
+    return cur.rowcount == 1
+
+
+def grant_bonus_days(user_id: int, days: int, charge_id: str) -> datetime:
+    """Добавить дни Premium поверх текущего срока (или с сегодняшнего дня). Повтор charge_id ничего не меняет."""
+    now = datetime.utcnow()
+    until = max(premium_until(user_id) or now, now) + timedelta(days=days)
+    conn = connect()
+    conn.execute(
+        "INSERT OR IGNORE INTO premium_payments (user_id, plan, stars, charge_id, created_at, until) "
+        "VALUES (?, 'referral', 0, ?, ?, ?)",
+        (user_id, charge_id, now.isoformat(), until.isoformat()),
+    )
+    conn.commit()
+    conn.close()
+    return premium_until(user_id) or until
+
+
+def check_referral_reward(invitee: int) -> list[tuple[int, int]]:
+    """Если приглашённый решил REF_ACTIVE_ANSWERS задач — начислить дни ему и пригласившему (тому — не больше
+    чем за REF_MAX_REWARDS друзей). Возвращает [(user_id, дней)] тех, кому начислено сейчас."""
+    conn = connect()
+    row = conn.execute("SELECT inviter FROM referrals WHERE invitee = ? AND rewarded_at IS NULL",
+                       (invitee,)).fetchone()
+    if not row:
+        conn.close()
+        return []
+    inviter = row[0]
+    answered = conn.execute("SELECT COUNT(*) FROM answers WHERE user_id = ?", (invitee,)).fetchone()[0]
+    if answered < REF_ACTIVE_ANSWERS:
+        conn.close()
+        return []
+    rewarded_before = conn.execute(
+        "SELECT COUNT(*) FROM referrals WHERE inviter = ? AND rewarded_at IS NOT NULL", (inviter,)).fetchone()[0]
+    cur = conn.execute("UPDATE referrals SET rewarded_at = ? WHERE invitee = ? AND rewarded_at IS NULL",
+                       (datetime.utcnow().isoformat(), invitee))
+    conn.commit()
+    conn.close()
+    if cur.rowcount != 1:  # уже начислил параллельный запрос
+        return []
+    rewards = [(invitee, REF_BONUS_DAYS)]
+    grant_bonus_days(invitee, REF_BONUS_DAYS, f"ref-friend:{invitee}")
+    if rewarded_before < REF_MAX_REWARDS:
+        grant_bonus_days(inviter, REF_BONUS_DAYS, f"ref:{inviter}:{invitee}")
+        rewards.append((inviter, REF_BONUS_DAYS))
+    return rewards
+
+
+def referral_stats(user_id: int) -> dict:
+    """Сколько друзей пришло по ссылке, сколько засчитано и сколько дней Premium получено за них."""
+    conn = connect()
+    invited, rewarded = conn.execute(
+        "SELECT COUNT(*), COUNT(rewarded_at) FROM referrals WHERE inviter = ?", (user_id,)).fetchone()
+    conn.close()
+    paid = min(rewarded, REF_MAX_REWARDS)
+    return {"invited": invited, "rewarded": rewarded, "bonus_days": paid * REF_BONUS_DAYS,
+            "days": REF_BONUS_DAYS, "need": REF_ACTIVE_ANSWERS, "max": REF_MAX_REWARDS}
 
 
 def get_flag(user_id: int, name: str) -> int | None:
@@ -501,7 +599,8 @@ def get_streak_reminder_users() -> list[tuple[int, int]]:
 
 
 def record_answer(user_id: int, section: str, correct: bool, question_id: str | None = None,
-                  mode: str | None = None) -> None:
+                  mode: str | None = None) -> list[tuple[int, int]]:
+    """Записать ответ. Возвращает начисленные за приглашение дни Premium [(user_id, дней)] — обычно пусто."""
     conn = connect()
     conn.execute(
         "INSERT INTO answers (user_id, section, correct, created_at, question_id, mode) VALUES (?, ?, ?, ?, ?, ?)",
@@ -509,6 +608,8 @@ def record_answer(user_id: int, section: str, correct: bool, question_id: str | 
     )
     conn.commit()
     conn.close()
+    # приглашённый друг мог как раз решить нужное число задач — тогда дни Premium обоим
+    return check_referral_reward(user_id)
 
 
 def last_answered(user_id: int) -> dict[str, int]:

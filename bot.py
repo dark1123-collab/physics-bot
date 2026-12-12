@@ -342,12 +342,30 @@ def result_tier(percentage: int) -> str:
     return "📚 Стоит подтянуть формулы — попробуй ещё раз."
 
 
+async def notify_referral_bonus(user_id: int, days: int, friend: bool) -> None:
+    """Сообщить о днях Premium за приглашение (другу — за решённые задачи, пригласившему — за друга)."""
+    text = (f"🎁 Уже {core.REF_ACTIVE_ANSWERS} задач решено — по приглашению друга тебе +{days} дней Premium!"
+            if friend else
+            f"🎁 Твой друг решил {core.REF_ACTIVE_ANSWERS} задач по твоей ссылке — тебе +{days} дней Premium!")
+    builder = InlineKeyboardBuilder()
+    builder.button(text="📱 Открыть приложение", web_app=WebAppInfo(url=WEBAPP_URL))
+    try:
+        await bot.send_message(user_id, text + " Пробник, свой вариант и симуляции уже открыты в приложении.",
+                               reply_markup=builder.as_markup())
+    except Exception:  # noqa: BLE001 — заблокировал бота и т. п.
+        pass
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
-    touch_user(message.from_user.id, message.from_user.full_name)
-    # Ссылка из ролика: t.me/<бот>?start=<code> → сразу задача из ролика.
     parts = (message.text or "").split(maxsplit=1)
     code = parts[1].strip().lower() if len(parts) > 1 else ""
+    # Приглашение друга: t.me/<бот>?start=ref_<id> — засчитываем только новых (до touch_user).
+    ref = re.fullmatch(r"ref_(\d+)", code)
+    if ref:
+        core.add_referral(message.from_user.id, int(ref[1]))
+    touch_user(message.from_user.id, message.from_user.full_name)
+    # Ссылка из ролика: t.me/<бот>?start=<code> → сразу задача из ролика.
     if code in VIDEO_INDEX:
         await start_video_session(message, code, "deeplink")
         return
@@ -829,7 +847,9 @@ async def check_answer(callback: CallbackQuery) -> None:
     is_correct = choice == q["correct"]
     session["answers"][index] = choice
     save_session(user_id)
-    record_answer(user_id, answer_section_key(session, q), is_correct, q.get("id"))
+    rewards = record_answer(user_id, answer_section_key(session, q), is_correct, q.get("id"))
+    for rewarded_id, days in rewards:
+        await notify_referral_bonus(rewarded_id, days, friend=rewarded_id == user_id)
     if session.get("video") and index == session["order"][0]:
         record_video_answer(user_id, session["video"], is_correct)
     touch_user(user_id, callback.from_user.full_name)

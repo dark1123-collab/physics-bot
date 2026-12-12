@@ -338,6 +338,10 @@
     s.count += 1;
     if (s.fresh.has(q.id)) s.newDone += 1;
     if ("typed" in body) { s.exam_left = res.exam_left; if (state.me) state.me.exam_left = res.exam_left; }
+    if (res.referral_bonus) {  // друг по приглашению решил нужное число задач — дни Premium начислены
+      state.me = null;
+      setTimeout(() => alert(`Подарок за приглашение: тебе и другу, который позвал тебя в приложение, по +${res.referral_bonus} ${daysWord(res.referral_bonus)} Premium! Пробник, свой вариант и симуляции уже открыты.`), 300);
+    }
     if (t !== navId || state.session !== s) return;  // пока ждали ответ, ушли с экрана — ответ засчитан, рисовать некуда
     haptic(res.correct ? "success" : "error");
     if (q.options) {
@@ -859,9 +863,36 @@
         ${rows.map((r) => `<div class="r"><div>${r[0]}</div><div>${r[1]}</div><div>${r[2]}</div></div>`).join("")}
       </div>
       <div id="buy"></div>
+      <div id="ref"></div>
       <div id="tester"></div>`);
-    showBuy();
+    showBuy().then(showReferral);
     showTesterSwitch();
+  }
+
+  // Приглашение друзей: ссылка startapp=ref_<id>; друг решил N задач — обоим дни Premium.
+  function showReferral() {
+    const box = document.getElementById("ref");
+    const r = state.me && state.me.referral;
+    if (!box || !r) return;
+    const stats = r.invited
+      ? `<div class="muted">По твоей ссылке пришли: <b>${r.invited}</b> · засчитано: <b>${r.rewarded}</b>${r.bonus_days ? ` · получено: <b>${r.bonus_days} ${daysWord(r.bonus_days)}</b>` : ""}</div>`
+      : "";
+    box.outerHTML = `<div class="card" id="ref">
+        <div class="h2">Пригласи друга — получи Premium</div>
+        <div class="muted">Отправь другу ссылку на приложение. Когда друг решит ${r.need} задач, вы оба получите по ${r.days} ${daysWord(r.days)} Premium. Дни начисляются за ${r.max} друзей — это до ${r.days * r.max} ${daysWord(r.days * r.max)}.</div>
+        ${stats}
+        <div class="btns"><button class="btn violet" id="refshare">Поделиться</button><button class="btn ghost" id="refcopy">Скопировать ссылку</button></div>
+      </div>`;
+    const text = "Готовлюсь к экзамену по физике в этом приложении: задачи ФИПИ с решениями, пробники, карточки формул. Заходи!";
+    document.getElementById("refshare").onclick = () => {
+      const url = `https://t.me/share/url?url=${encodeURIComponent(r.link)}&text=${encodeURIComponent(text)}`;
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
+    };
+    const copy = document.getElementById("refcopy");
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(r.link); copy.textContent = "Скопировано"; haptic("success"); }
+      catch (e) { prompt("Ссылка для друга:", r.link); }
+    };
   }
 
   // Статус Premium или кнопки оплаты звёздами (счёт создаёт сервер, оплату подтверждает бот).
