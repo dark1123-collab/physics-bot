@@ -414,7 +414,7 @@ def asset_version(name: str) -> str:
 def index_html() -> str:
     with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
         html = f.read()
-    return re.sub(r"/static/(app\.(?:js|css))\?v=\w+", lambda m: f"/static/{m[1]}?v={asset_version(m[1])}", html)
+    return re.sub(r"/static/((?:app|sim)\.(?:js|css))\?v=\w+", lambda m: f"/static/{m[1]}?v={asset_version(m[1])}", html)
 
 
 async def index(request: web.Request) -> web.Response:

@@ -17,7 +17,22 @@
       ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "input"],
     });
   }
-  new MutationObserver(() => renderMath($screen)).observe($screen, { childList: true, subtree: true });
+  // Рендерим только то, что добавили, и один раз на пачку изменений: раньше каждая правка
+  // (ползунок симуляции, таймер, подгрузка карточки) заставляла KaTeX заново обходить весь экран.
+  const mathObs = new MutationObserver((recs) => {
+    const roots = new Set();
+    for (const r of recs) for (const n of r.addedNodes) {
+      const el = n.nodeType === 1 ? n : n.parentElement;
+      if (el && el.isConnected && (el.textContent || "").includes("$")) roots.add(el);
+    }
+    if (!roots.size) return;
+    mathObs.disconnect();  // собственные вставки KaTeX не должны запускать обход снова
+    for (const el of roots) if (el.isConnected && ![...roots].some((o) => o !== el && o.contains(el))) renderMath(el);
+    mathObs.observe($screen, { childList: true, subtree: true });
+  });
+  mathObs.observe($screen, { childList: true, subtree: true });
+  // KaTeX грузится с defer: всё, что нарисовали до него, дорендериваем, когда он готов
+  window.addEventListener("load", () => renderMath($screen));
 
   const state = { tab: "home", mode: "quiz", track: "ege", tracks: null, me: null, session: null, history: [] };
 
@@ -124,11 +139,22 @@
   async function showHome() {
     stopTimer(); state.prob = null;
     setTab("home"); setTitle("Физика", false); state.session = null; state.cardsScreen = null; state.fromProfile = false;
-    const t = ++navId;
+    // Главная рисуется сразу из прошлых данных, а свежие подтягиваются фоном —
+    // иначе при переходе с другой вкладки старый экран висел до ответа сервера.
+    if (state.me) drawHome(state.me); else render('<div class="loading">Загрузка…</div>');
+    const t = navId;
     let me;
-    try { me = await api("/api/me"); } catch (e) { return t === navId && fail(e); }
+    try { me = await api("/api/me"); } catch (e) { return t === navId && !state.me && fail(e); }
     if (t !== navId) return;
+    const same = state.me && JSON.stringify(me) === JSON.stringify(state.me);
     state.me = me;
+    if (same) return;
+    const y = $screen.scrollTop;
+    drawHome(me);
+    $screen.scrollTop = y;
+  }
+
+  function drawHome(me) {
     const meBtn = document.getElementById("me");
     if (meBtn && !(tgUser() && tgUser().photo_url)) meBtn.innerHTML = avatarHtml(me.name, 34);
     const pct = me.total ? Math.round((100 * me.correct) / me.total) : 0;
@@ -198,11 +224,19 @@
   // ───── Задача дня: одна на всех, своя для ЕГЭ и ОГЭ, новая в полночь по Москве
   async function showDailyCard() {
     const exam = prefExam();
+    if (state.daily && state.dailyExam === exam) drawDaily(state.daily, exam);
+    const t = navId;
     let d;
     try { d = await api("/api/daily?exam=" + exam); } catch (e) { return; }
+    if (t !== navId) return;
+    if (state.daily && state.dailyExam === exam && JSON.stringify(d) === JSON.stringify(state.daily)) return;
+    state.daily = d; state.dailyExam = exam;
+    drawDaily(d, exam);
+  }
+
+  function drawDaily(d, exam) {
     const box = document.getElementById("daily");
     if (!box || state.tab !== "home" || state.session) return;
-    state.daily = d;
     const others = d.solvers ? `Сегодня решали: ${d.solvers}${d.correct_pct != null ? `, верно — ${d.correct_pct}%` : ""}` : "Реши первым!";
     const status = d.done
       ? `<span class="pill ${d.done.correct ? "g" : "r"}">${d.done.correct ? "решена" : "ошибка"}</span>`
