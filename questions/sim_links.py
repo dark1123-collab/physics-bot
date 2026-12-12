@@ -4,7 +4,9 @@ id задачи -> {"key": сюжет из webapp/static/sim.js, "params": чи�
 Без "params" симуляция открывается с обычными значениями — для качественных задач.
 Единицы — как у ползунков в sim.js: R — м, v0 — м/с; m пули — г, M — кг, v — м/с, L — м;
 маятник: L — м, a0 — градусы, m — кг; пружина: m — кг, k — Н/м, A — см;
-наклонная плоскость: a — градусы, mu, L — м, m — кг; бросок: v0 — м/с, a — градусы, h0 — м.
+наклонная плоскость: a — градусы, mu, L — м, m — кг; бросок: v0 — м/с, a — градусы, h0 — м;
+Архимед: rb, rl — кг/м³, V — см³; окружность: R — м, n — об/с; столкновение: m1, m2 — кг, v1, v2 — м/с, e — 0/1;
+разрыв: M — кг, v, u1 — м/с, k — доля массы; доска: M, m — кг, F — Н, on — 0/1, L — м.
 """
 
 SIM_LINKS = {
@@ -82,4 +84,85 @@ SIM_LINKS = {
 
     # ── «мёртвая петля»: в верхней точке v² = gR — невесомость
     "oge:cefb6d701d": {"key": "loop"},
+
+    # ── ещё задачи на старые сюжеты
+    "ege:e0ccec8c94": {"key": "incline", "params": {"a": 30, "mu": 0}},                 # гладкая плоскость 30°
+    "ege:6c6dee8979": {"key": "pendulum"},
+    "ege:5714aa482b": {"key": "hemisphere"},                                            # велосипед на холме-полусфере
+    "ege:c33c6e6982": {"key": "loop"},
+
+    # ── сила Архимеда: ρ, ρж — кг/м³, V — см³
+    "ege:bc19379483": {"key": "buoyancy", "params": {"rb": 8900, "rl": 1000, "V": 27}},  # медный кубик, ребро 3 см
+    "ege:66ad309947": {"key": "buoyancy", "params": {"rb": 2700, "rl": 1000, "V": 1}},
+    "ege:8ef8ac9c0b": {"key": "buoyancy", "params": {"rl": 900, "V": 3}},
+    "ege:ebed345bed": {"key": "buoyancy", "params": {"rl": 800}},
+    "ege:2f1684afc1": {"key": "buoyancy", "params": {"rb": 400, "rl": 1000}},
+    "ege:b5f113183a": {"key": "buoyancy", "params": {"rb": 900, "rl": 1000}},
+    "ege:83f617a01c": {"key": "buoyancy"},
+    "oge:c0cee8cdbc": {"key": "buoyancy", "params": {"rb": 900, "rl": 1000}},
+    "oge:2725da4449": {"key": "buoyancy", "params": {"rb": 900, "rl": 800}},
+    "oge:e5ac56af32": {"key": "buoyancy", "params": {"rb": 900, "rl": 1000}},
+    "oge:0ffe176458": {"key": "buoyancy", "params": {"rb": 2700, "rl": 1000}},
+    "oge:52567e5bb1": {"key": "buoyancy", "params": {"rb": 7800, "rl": 1000}},
+    "oge:7083d032e9": {"key": "buoyancy", "params": {"rb": 2700, "rl": 800}},
+    "oge:9cce059f1f": {"key": "buoyancy", "params": {"rb": 900, "rl": 1000}},
+    "oge:6deec60df8": {"key": "buoyancy", "params": {"rb": 5000, "rl": 1000, "V": 40}},  # 2 Н в воздухе, 1,6 Н в воде
+    "oge:a039998fa8": {"key": "buoyancy", "params": {"rb": 1030, "rl": 1030, "V": 1000}},
+    "oge:5eceb10daf": {"key": "buoyancy"},
+    "oge:c80097a3e1": {"key": "buoyancy", "params": {"rb": 2700, "rl": 800}},
+    "oge:e9244194b0": {"key": "buoyancy", "params": {"rb": 7800, "rl": 1000, "V": 1}},
+    "oge:0d423681e2": {"key": "buoyancy", "params": {"rb": 500, "rl": 1000}},           # погружён наполовину
+    "oge:a203c9effa": {"key": "buoyancy", "params": {"rb": 600, "rl": 1000}},
+    "oge:d35abf1a6b": {"key": "buoyancy", "params": {"rb": 2700, "rl": 1000, "V": 60}},
+    "oge:c66ce290cd": {"key": "buoyancy", "params": {"rb": 8900, "rl": 1000, "V": 40}},
+    "oge:6b293a9dcd": {"key": "buoyancy", "params": {"rb": 8000, "rl": 1000, "V": 40}},
+    "oge:2bbcab1ea4": {"key": "buoyancy"},
+    "oge:1de203b741": {"key": "buoyancy"},
+    "oge:36d463b08f": {"key": "buoyancy", "params": {"rb": 7800, "rl": 1000}},
+    "oge:11fec82157": {"key": "buoyancy", "params": {"rb": 600, "rl": 1000}},
+    "oge:04abcf2e6a": {"key": "buoyancy"},
+    "oge:6b8b9bd2bf": {"key": "buoyancy"},
+    "oge:3ee6016bb0": {"key": "buoyancy", "params": {"rb": 7800, "rl": 1000, "V": 100}},
+    "oge:c95c301474": {"key": "buoyancy", "params": {"rb": 2700, "rl": 1000}},
+    "oge:3e07804839": {"key": "buoyancy", "params": {"rb": 2700, "rl": 1000}},
+    "oge:a9428752f7": {"key": "buoyancy", "params": {"rb": 2700, "rl": 1000, "V": 200}},  # 3,4 Н в воде, 3,8 Н в керосине
+
+    # ── движение по окружности: R — м, n — об/с
+    "ege:d9da037bbb": {"key": "circle", "params": {"R": 0.25}},
+    "ege:22a826634e": {"key": "circle", "params": {"R": 2, "n": 0.25}},                   # R = 2 м, T = 4 с
+    "oge:717dc2f520": {"key": "circle", "params": {"R": 0.5, "n": 2}},                    # 120 об/мин
+    "oge:38dd7e51e1": {"key": "circle", "params": {"R": 2, "n": 3 / (2 * 3.141592653589793 * 2), "m": 2}},  # v = 3 м/с
+    "oge:c4ac8511c6": {"key": "circle", "params": {"R": 0.2, "n": 0.4 / (2 * 3.141592653589793 * 0.2)}},    # v = 0,4 м/с
+    "oge:a5392ad71b": {"key": "circle"},
+    "oge:9450227429": {"key": "circle"},
+    "oge:382f030b06": {"key": "circle"},
+    "oge:f828758f4f": {"key": "circle"},
+    "oge:2f23fa9861": {"key": "circle"},
+    "oge:37cd0b88c4": {"key": "circle"},
+    "oge:aa477757ca": {"key": "circle"},
+    "oge:9d8d635c35": {"key": "circle"},
+    "oge:b123264674": {"key": "circle"},
+    "oge:002b527077": {"key": "circle"},
+
+    # ── столкновения: m — кг, v — м/с (вправо +), e: 0 — неупругий, 1 — упругий
+    "ege:f1e855cabc": {"key": "collide", "params": {"m1": 0.5, "v1": 4, "m2": 0.3, "v2": 0, "e": 0}},  # v = √(2gh) = 4 м/с
+    "ege:59a50710d1": {"key": "collide", "params": {"m1": 0.2, "m2": 1, "e": 0}},
+    "oge:098c45f360": {"key": "collide", "params": {"m1": 3, "v1": 10, "m2": 2, "v2": 0, "e": 0}},
+    "oge:5bf87cde79": {"key": "collide", "params": {"m1": 2, "v1": 3, "m2": 1, "v2": 0, "e": 0}},     # после удара 2 м/с
+    "oge:91329e40d1": {"key": "collide", "params": {"e": 0}},
+    "oge:c2e963076a": {"key": "collide", "params": {"e": 0, "v2": 0}},
+    "oge:014010b631": {"key": "collide", "params": {"m1": 2, "v1": 2, "m2": 2, "v2": -1, "e": 0}},  # массы равны (20 т)
+    "oge:9a72388e71": {"key": "collide", "params": {"m1": 0.1, "v1": 4, "m2": 0.2, "v2": -5, "e": 0}},
+    "oge:d55072cb85": {"key": "collide", "params": {"m1": 4, "v1": 4, "m2": 4, "v2": 0, "e": 0}},
+    "oge:643ef46fc3": {"key": "collide", "params": {"m1": 5, "v1": 4, "m2": 5, "v2": 0, "e": 0}},
+
+    # ── разрыв снаряда: M — кг, v и u₁ — м/с, k — доля массы первого осколка
+    "ege:fc19c8caab": {"key": "explode", "params": {"M": 4, "v": 400, "k": 0.5, "u1": 900}},  # ΔE = 0,5 МДж
+    "ege:aa2ee08307": {"key": "explode", "params": {"k": 0.5}},
+    "ege:be7450b71a": {"key": "explode", "params": {"v": 100}},                            # в верхней точке v = v₀cos60°
+    "oge:a546d44443": {"key": "explode", "params": {"M": 2, "v": 200, "k": 0.5, "u1": 800}},
+
+    # ── брусок на доске
+    "ege:b9a1b9c434": {"key": "board", "params": {"M": 2, "m": 0.6, "F": 8, "on": 0, "L": 0.6, "mu": 3.7 / 13}},  # μ из t = 2 с, L = 60 см
+    "ege:a703a4b50d": {"key": "board", "params": {"M": 2, "m": 0.2, "F": 7, "on": 0}},
 }

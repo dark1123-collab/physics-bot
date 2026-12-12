@@ -712,7 +712,390 @@
     },
   };
 
-  const SIMS = [hemisphere, ballistic, pendulum, spring, incline, projectile, loop, pulley];
+  // ---------- 9. Тело в жидкости: сила Архимеда ----------
+  const buoyancy = {
+    key: "buoyancy",
+    title: "Сила Архимеда",
+    sub: "Тело на динамометре опускают в жидкость: утонет или всплывёт, что покажет динамометр",
+    params: [
+      { id: "rb", label: "Плотность тела ρ", unit: "кг/м³", min: 100, max: 11300, step: 100, value: 2700 },
+      { id: "rl", label: "Плотность жидкости ρж", unit: "кг/м³", min: 700, max: 1800, step: 50, value: 1000 },
+      { id: "V", label: "Объём тела V", unit: "см³", min: 1, max: 1000, step: 1, value: 200 },
+    ],
+    solve(p) {
+      const V = p.V * 1e-6, m = p.rb * V, Fg = m * G, FAfull = p.rl * G * V;
+      const floats = p.rb < p.rl - 1e-9;
+      const frac = floats ? p.rb / p.rl : 1;
+      return { V, m, Fg, FAfull, floats, frac, FA: floats ? Fg : FAfull, P: floats ? 0 : Fg - FAfull };
+    },
+    results(p) {
+      const s = this.solve(p);
+      const rows = [["m", `${fmt(s.m * 1000, 1)} г — масса тела`], ["mg", `${fmt(s.Fg, 3)} Н — показание динамометра в воздухе`]];
+      if (s.floats) rows.push(["", `Тело плавает: $\\rho < \\rho_{\\text{ж}}$, погружено ${fmt(s.frac * 100, 1)}% объёма`],
+        ["F_{\\text{А}}", `${fmt(s.FA, 3)} Н — равна силе тяжести`]);
+      else rows.push(["F_{\\text{А}}", `${fmt(s.FA, 3)} Н — сила Архимеда при полном погружении`],
+        ["P", `${fmt(s.P, 3)} Н — показание динамометра в жидкости`]);
+      const task = `Тело объёмом V = ${fmt(p.V, 0)} см³ и плотностью ρ = ${fmt(p.rb, 0)} кг/м³ подвесили к динамометру и опускают в жидкость плотностью ρж = ${fmt(p.rl, 0)} кг/м³. Что покажет динамометр в воздухе и при погружении тела? Будет ли тело плавать? g = 10 м/с².`;
+      const steps = [
+        ["Масса и сила тяжести тела (объём переводим в м³):", [`V = ${tx(p.V, 0)}\\ \\text{см}^3 = ${tx(p.V, 0)}\\cdot 10^{-6}\\ \\text{м}^3`, `m = \\rho V = ${tx(s.m, 4)}\\ \\text{кг}`, `m g = ${tx(s.Fg, 3)}\\ \\text{Н}`]],
+        ["Сила Архимеда равна весу вытесненной жидкости. При полном погружении:", ["F_{\\text{А}} = \\rho_{\\text{ж}}\\, g\\, V", `F_{\\text{А}} = ${tx(s.FAfull, 3)}\\ \\text{Н}`]],
+      ];
+      if (s.floats) steps.push(["Плотность тела меньше плотности жидкости: $F_{\\text{А}} > mg$ при полном погружении — тело всплывает и плавает, погрузившись частично. Тогда сила Архимеда равна силе тяжести:",
+        ["\\rho_{\\text{ж}}\\, g\\, V_{\\text{погр}} = \\rho\\, g\\, V", "\\dfrac{V_{\\text{погр}}}{V} = \\dfrac{\\rho}{\\rho_{\\text{ж}}}", `\\dfrac{V_{\\text{погр}}}{V} = ${tx(s.frac, 3)}`]],
+        ["Нить провисает — динамометр показывает ноль.", []]);
+      else steps.push(["Плотность тела не меньше плотности жидкости — тело тонет. Динамометр показывает разность силы тяжести и силы Архимеда:",
+        ["P = m g - F_{\\text{А}} = (\\rho - \\rho_{\\text{ж}})\\, g\\, V", `P = ${tx(s.P, 3)}\\ \\text{Н}`]]);
+      return { rows, task, steps, note: "Сила Архимеда зависит от объёма погружённой части и плотности жидкости, но не от плотности самого тела." };
+    },
+    create(p) {
+      const s = this.solve(p), st = { d: null, t: 0, done: false, slack: false };
+      // d — глубина нижней грани под поверхностью в долях стороны куба
+      return {
+        step(dt) {
+          if (st.done) return;
+          st.t += dt;
+          if (st.d === null) return;                                    // первый кадр ещё не нарисован
+          const target = s.floats ? s.frac : 1.3;
+          st.d = Math.min(target, st.d + 0.45 * dt);
+          if (s.floats && st.d >= s.frac) st.slack = true;
+          if (st.d >= target && st.t > 0.5) { st.t2 = (st.t2 || 0) + dt; if (st.t2 > 0.8) st.done = true; }
+        },
+        get done() { return st.done; },
+        draw(ctx, W, H) {
+          const a = Math.min(64, 28 + Math.cbrt(p.V) * 3.6);            // сторона куба в пикселях
+          const surf = H * 0.56, cx = W * 0.5;
+          st.d0 = Math.min(-0.15, 1 - (surf - 68) / a);                 // старт: верх куба под динамометром
+          if (st.d === null) st.d = st.d0;
+          const d = st.d, sub = Math.max(0, Math.min(1, d));
+          const FA = p.rl * G * s.V * sub, T = st.slack ? 0 : Math.max(0, s.Fg - FA);
+          // сосуд и жидкость
+          const vx1 = cx - 1.4 * a - 20, vx2 = cx + 1.4 * a + 20, bottom = H - 14;
+          ctx.fillStyle = "rgba(59,108,246,.16)"; ctx.fillRect(vx1, surf, vx2 - vx1, bottom - surf);
+          ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(vx1, surf - 40); ctx.lineTo(vx1, bottom); ctx.lineTo(vx2, bottom); ctx.lineTo(vx2, surf - 40); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(vx1, surf); ctx.lineTo(vx2, surf); ctx.stroke();
+          // куб
+          const top = surf + (d - 1) * a;
+          // динамометр: короткий, под потолком, чтобы тело над водой его не закрывало
+          const dy = 14, dh = 44, dx = cx;
+          ceiling(ctx, dx, dy - 6, 60);
+          ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.rect(dx - 13, dy - 6, 26, dh); ctx.fill(); ctx.stroke();
+          const ext = Math.min(dh - 10, 4 + (T / Math.max(s.Fg, 1e-9)) * (dh - 14));
+          ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2; ctx.beginPath();
+          for (let i = 0; i <= 8; i++) ctx.lineTo(dx + (i % 2 ? 6 : -6), dy + (i * ext) / 8);
+          ctx.stroke();
+          ctx.fillStyle = C.red; ctx.fillRect(dx - 9, dy + ext, 18, 3);
+          // нить
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(dx, dy + ext + 3);
+          if (st.slack) { ctx.quadraticCurveTo(dx + 14, (dy + ext + top) / 2, dx, top); } else ctx.lineTo(dx, top);
+          ctx.stroke();
+          ctx.fillStyle = p.rb < p.rl ? C.wood : "#94a3b8"; ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.rect(cx - a / 2, top, a, a); ctx.fill(); ctx.stroke();
+          // силы
+          const F = 50 / Math.max(s.Fg, s.FAfull);
+          const c0 = top + a / 2;
+          arrow(ctx, cx + a / 2 + 14, c0, cx + a / 2 + 14, c0 + s.Fg * F, C.red, 2.4); label(ctx, "mg", cx + a / 2 + 20, c0 + s.Fg * F, C.red);
+          if (FA > 1e-6) { arrow(ctx, cx - a / 2 - 14, c0, cx - a / 2 - 14, c0 - FA * F, C.blue, 2.4); label(ctx, "Fа", cx - a / 2 - 20, c0 - FA * F, C.blue, "right"); }
+          label(ctx, `динамометр: ${fmt(T, 2)} Н`, W - 10, 16, C.ink, "right");
+          label(ctx, `Fа = ${fmt(FA, 2)} Н`, W - 10, 36, C.blue, "right");
+        },
+      };
+    },
+  };
+
+  // ---------- 10. Тело на вращающемся диске (движение по окружности) ----------
+  const circle = {
+    key: "circle",
+    title: "Движение по окружности",
+    sub: "Тело на вращающемся диске: скорость, центростремительное ускорение, когда сорвётся",
+    params: [
+      { id: "R", label: "Радиус R", unit: "м", min: 0.1, max: 3, step: 0.05, value: 0.5 },
+      { id: "n", label: "Частота ν", unit: "об/с", min: 0.05, max: 3, step: 0.05, value: 0.5 },
+      { id: "m", label: "Масса тела m", unit: "кг", min: 0.1, max: 5, step: 0.1, value: 1 },
+      { id: "mu", label: "Коэффициент трения μ", unit: "", min: 0, max: 1, step: 0.05, value: 0.5 },
+    ],
+    solve(p) {
+      const w = 2 * Math.PI * p.n, v = w * p.R, a = w * w * p.R, F = p.m * a, Fmax = p.mu * p.m * G;
+      return { w, v, a, F, Fmax, T: 1 / p.n, slips: F > Fmax + 1e-9, nmax: Math.sqrt((p.mu * G) / p.R) / (2 * Math.PI) };
+    },
+    results(p) {
+      const s = this.solve(p);
+      const rows = [["T", `${fmt(s.T, 3)} с — период обращения`], ["v", `${fmt(s.v, 3)} м/с — линейная скорость`],
+        ["a", `${fmt(s.a, 3)} м/с² — центростремительное ускорение`], ["F", `${fmt(s.F, 3)} Н — нужная сила (её даёт трение покоя)`]];
+      rows.push(s.slips ? ["", `Тело сорвётся: трение даёт не больше $\\mu m g = ${tx(s.Fmax, 2)}$ Н`]
+        : ["\\nu_{\\max}", `${fmt(s.nmax, 3)} об/с — при большей частоте тело сорвётся`]);
+      const task = `Тело массой m = ${fmt(p.m, 2)} кг лежит на горизонтальном диске на расстоянии R = ${fmt(p.R, 2)} м от оси. Диск вращается с частотой ν = ${fmt(p.n, 2)} об/с, коэффициент трения μ = ${fmt(p.mu, 2)}. Найдите скорость и ускорение тела. Удержится ли оно на диске? g = 10 м/с².`;
+      const steps = [
+        ["Угловая скорость, период и линейная скорость:", ["\\omega = 2\\pi\\nu", `\\omega = ${tx(s.w, 3)}\\ \\text{рад/с}`, `T = \\dfrac{1}{\\nu} = ${tx(s.T, 3)}\\ \\text{с}`, `v = \\omega R = \\dfrac{2\\pi R}{T} = ${tx(s.v, 3)}\\ \\text{м/с}`]],
+        ["Центростремительное ускорение направлено к оси:", ["a = \\dfrac{v^2}{R} = \\omega^2 R", `a = ${tx(s.a, 3)}\\ \\text{м/с}^2`]],
+        ["Это ускорение сообщает телу сила трения покоя. Второй закон Ньютона:", ["F_{\\text{тр}} = m a", `F_{\\text{тр}} = ${tx(s.F, 3)}\\ \\text{Н}`]],
+        ["Сила трения покоя не больше $\\mu N = \\mu m g$. Тело удержится, если", ["m\\omega^2 R \\le \\mu m g", "\\nu \\le \\dfrac{1}{2\\pi}\\sqrt{\\dfrac{\\mu g}{R}}", `\\nu_{\\max} = ${tx(s.nmax, 3)}\\ \\text{об/с}`]],
+      ];
+      steps.push([s.slips ? "Частота больше предельной — тело соскользнёт с диска." : "Частота меньше предельной — тело вращается вместе с диском.", []]);
+      return { rows, task, steps, note: "Предельная частота не зависит от массы тела. Чем дальше от оси, тем раньше тело сорвётся." };
+    },
+    create(p) {
+      const s = this.solve(p), st = { phi: 0, t: 0, done: false, free: null, path: [] };
+      return {
+        step(dt) {
+          if (st.done) return;
+          st.t += dt;
+          if (!st.free) {
+            st.phi += s.w * dt;
+            if (s.slips && st.t > 0.6) {  // сорвалось: дальше по касательной (вид сверху, трение не учитываем)
+              st.free = { x: p.R * Math.cos(st.phi), y: p.R * Math.sin(st.phi), vx: -s.v * Math.sin(st.phi), vy: s.v * Math.cos(st.phi) };
+            }
+            if (!s.slips && st.t > Math.max(2 * s.T, 3)) st.done = true;
+          } else {
+            st.free.x += st.free.vx * dt; st.free.y += st.free.vy * dt;
+            if (Math.hypot(st.free.x, st.free.y) > p.R * 3 || st.t > 6) st.done = true;
+          }
+        },
+        get done() { return st.done; },
+        draw(ctx, W, H) {
+          const cx = W / 2, cy = H / 2 + 6, rd = Math.min(W, H) * 0.36, k = rd / (p.R * 1.25);
+          ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx, cy, rd, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+          const ang = st.free ? Math.atan2(st.free.y, st.free.x) : st.phi;
+          // радиальные метки — видно, что диск вращается
+          ctx.strokeStyle = "rgba(59,108,246,.35)"; ctx.lineWidth = 1.2;
+          for (let i = 0; i < 6; i++) { const f = st.phi + (i * Math.PI) / 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + rd * Math.cos(f), cy - rd * Math.sin(f)); ctx.stroke(); }
+          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.arc(cx, cy, p.R * k, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 2 * Math.PI); ctx.fill();
+          let bx, by;
+          if (st.free) { bx = cx + st.free.x * k; by = cy - st.free.y * k; }
+          else { bx = cx + p.R * k * Math.cos(ang); by = cy - p.R * k * Math.sin(ang); }
+          if (!st.free) {
+            const vl = Math.min(60, 18 + s.v * 8), al = Math.min(50, 14 + s.a * 2);
+            arrow(ctx, bx, by, bx - vl * Math.sin(ang), by - vl * Math.cos(ang), C.violet, 2.4); label(ctx, "v", bx - vl * Math.sin(ang) + 6, by - vl * Math.cos(ang), C.violet);
+            arrow(ctx, bx, by, bx - al * Math.cos(ang), by + al * Math.sin(ang), C.red, 2.4); label(ctx, "a", bx - al * Math.cos(ang) + 6, by + al * Math.sin(ang) - 8, C.red);
+          }
+          block(ctx, bx, by, 18, 18, -ang);
+          label(ctx, `v = ${fmt(s.v, 2)} м/с`, 12, 16, C.violet);
+          label(ctx, `a = ${fmt(s.a, 2)} м/с²`, 12, 36, C.red);
+          if (st.free) label(ctx, "сорвалось!", W - 12, 16, C.red, "right");
+        },
+      };
+    },
+  };
+
+  // ---------- 11. Столкновение двух тел ----------
+  const collide = {
+    key: "collide",
+    title: "Столкновение тел",
+    sub: "Упругий и неупругий удар: закон сохранения импульса, куда уходит энергия",
+    params: [
+      { id: "m1", label: "Масса левого тела m₁", unit: "кг", min: 0.1, max: 10, step: 0.1, value: 2 },
+      { id: "v1", label: "Скорость левого v₁ (вправо +)", unit: "м/с", min: -10, max: 10, step: 0.5, value: 4 },
+      { id: "m2", label: "Масса правого тела m₂", unit: "кг", min: 0.1, max: 10, step: 0.1, value: 1 },
+      { id: "v2", label: "Скорость правого v₂ (вправо +)", unit: "м/с", min: -10, max: 10, step: 0.5, value: -2 },
+      { id: "e", label: "Удар: 0 — неупругий, 1 — упругий", unit: "", min: 0, max: 1, step: 1, value: 0 },
+    ],
+    solve(p) {
+      const { m1, v1, m2, v2 } = p, M = m1 + m2, P = m1 * v1 + m2 * v2;
+      const hit = v1 > v2 + 1e-9, elastic = p.e >= 0.5;
+      let u1, u2;
+      if (!hit) { u1 = v1; u2 = v2; }
+      else if (elastic) { u1 = ((m1 - m2) * v1 + 2 * m2 * v2) / M; u2 = ((m2 - m1) * v2 + 2 * m1 * v1) / M; }
+      else { u1 = u2 = P / M; }
+      const E0 = (m1 * v1 * v1 + m2 * v2 * v2) / 2, E1 = (m1 * u1 * u1 + m2 * u2 * u2) / 2;
+      return { P, hit, elastic, u1, u2, E0, E1, Q: E0 - E1 };
+    },
+    results(p) {
+      const s = this.solve(p);
+      if (!s.hit) return { rows: [["", "Тела не догонят друг друга: скорость левого не больше скорости правого"]], task: "Выберите скорости так, чтобы левое тело догоняло правое или тела двигались навстречу.", steps: [], note: "Скорость со знаком: вправо — плюс, влево — минус." };
+      const rows = [["p", `${fmt(s.P, 2)} кг·м/с — импульс системы до и после удара`]];
+      if (s.elastic) rows.push(["u_1", `${fmt(s.u1, 2)} м/с`], ["u_2", `${fmt(s.u2, 2)} м/с`], ["", `Кинетическая энергия сохраняется: ${fmt(s.E0, 2)} Дж`]);
+      else rows.push(["u", `${fmt(s.u1, 2)} м/с — общая скорость после удара`], ["Q", `${fmt(s.Q, 2)} Дж — перешло в тепло (было ${fmt(s.E0, 2)} Дж)`]);
+      const task = `Тело массой m₁ = ${fmt(p.m1, 2)} кг движется со скоростью v₁ = ${fmt(p.v1, 2)} м/с, тело массой m₂ = ${fmt(p.m2, 2)} кг — со скоростью v₂ = ${fmt(p.v2, 2)} м/с (скорости — проекции на ось, направленную вправо). Происходит ${s.elastic ? "абсолютно упругий" : "абсолютно неупругий"} центральный удар. Найдите скорости тел после удара${s.elastic ? "" : " и количество теплоты, выделившееся при ударе"}.`;
+      const steps = [["Внешние силы по горизонтали не действуют — импульс системы сохраняется (в проекции на ось):", ["m_1 v_1 + m_2 v_2 = \\text{const}", `p = ${tx(s.P, 2)}\\ \\text{кг}\\cdot\\text{м/с}`]]];
+      if (s.elastic) steps.push(
+        ["При упругом ударе сохраняется и кинетическая энергия:", ["\\dfrac{m_1 v_1^2}{2} + \\dfrac{m_2 v_2^2}{2} = \\dfrac{m_1 u_1^2}{2} + \\dfrac{m_2 u_2^2}{2}"]],
+        ["Решая систему двух уравнений, получаем:", ["u_1 = \\dfrac{(m_1 - m_2)\\,v_1 + 2 m_2 v_2}{m_1 + m_2}", `u_1 = ${tx(s.u1, 2)}\\ \\text{м/с}`, "u_2 = \\dfrac{(m_2 - m_1)\\,v_2 + 2 m_1 v_1}{m_1 + m_2}", `u_2 = ${tx(s.u2, 2)}\\ \\text{м/с}`]]);
+      else steps.push(
+        ["После неупругого удара тела движутся вместе:", ["m_1 v_1 + m_2 v_2 = (m_1 + m_2)\\,u", "u = \\dfrac{m_1 v_1 + m_2 v_2}{m_1 + m_2}", `u = ${tx(s.u1, 2)}\\ \\text{м/с}`]],
+        ["Кинетическая энергия не сохраняется — часть её переходит во внутреннюю:", ["Q = \\dfrac{m_1 v_1^2}{2} + \\dfrac{m_2 v_2^2}{2} - \\dfrac{(m_1 + m_2)\\,u^2}{2}", `Q = ${tx(s.E0, 2)} - ${tx(s.E1, 2)} = ${tx(s.Q, 2)}\\ \\text{Дж}`]]);
+      return { rows, task, steps, note: "Импульс сохраняется при любом ударе, а кинетическая энергия — только при упругом." };
+    },
+    create(p) {
+      const s = this.solve(p), st = { t: 0, done: false, hit: false };
+      const w1 = 22 + p.m1 * 3, w2 = 22 + p.m2 * 3, tHit = 1.4;
+      return {
+        step(dt) { if (st.done) return; st.t += dt; if (st.t > tHit + 1.8) st.done = true; },
+        get done() { return st.done; },
+        draw(ctx, W, H) {
+          const y = H * 0.55, cx = W / 2, vmax = Math.max(Math.abs(p.v1), Math.abs(p.v2), Math.abs(s.u1), Math.abs(s.u2), 1);
+          const k = (W * 0.38) / (vmax * tHit);     // пикселей на метр
+          ground(ctx, y + 22, 6, W - 6);
+          const t = st.t, before = !s.hit || t < tHit;
+          const dt1 = t - tHit;
+          // в момент удара тела соприкасаются в центре
+          let x1 = cx - w1 / 2 + (before ? p.v1 * dt1 : s.u1 * dt1) * k;
+          let x2 = cx + w2 / 2 + (before ? p.v2 * dt1 : s.u2 * dt1) * k;
+          if (!s.hit) { x1 = W * 0.3 + p.v1 * t * k; x2 = W * 0.7 + p.v2 * t * k; }
+          const sq = (x, w, col, soft) => { ctx.fillStyle = soft; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(x - w / 2, y + 20 - w, w, w); ctx.fill(); ctx.stroke(); };
+          sq(x1, w1, C.blue, C.blueSoft); sq(x2, w2, C.violet, C.violetSoft);
+          label(ctx, "m₁", x1, y + 20 - w1 / 2, C.blue, "center"); label(ctx, "m₂", x2, y + 20 - w2 / 2, C.violet, "center");
+          const va = before ? [p.v1, p.v2] : [s.u1, s.u2], sc = 40 / vmax;
+          if (Math.abs(va[0]) > 1e-6) arrow(ctx, x1, y - w1 - 2, x1 + va[0] * sc, y - w1 - 2, C.blue, 2.2);
+          if (Math.abs(va[1]) > 1e-6) arrow(ctx, x2, y - w2 - 2, x2 + va[1] * sc, y - w2 - 2, C.violet, 2.2);
+          label(ctx, before ? "до удара" : "после удара", 12, 16, C.ink);
+          label(ctx, `v₁ = ${fmt(va[0], 2)} м/с,  v₂ = ${fmt(va[1], 2)} м/с`, 12, 36, C.muted);
+        },
+      };
+    },
+  };
+
+  // ---------- 12. Разрыв снаряда ----------
+  const explode = {
+    key: "explode",
+    title: "Разрыв снаряда",
+    sub: "Снаряд разрывается на два осколка: скорость второго осколка из закона сохранения импульса",
+    params: [
+      { id: "M", label: "Масса снаряда M", unit: "кг", min: 0.5, max: 50, step: 0.5, value: 4 },
+      { id: "v", label: "Скорость снаряда v", unit: "м/с", min: 0, max: 1000, step: 10, value: 400 },
+      { id: "k", label: "Доля массы первого осколка", unit: "", min: 0.1, max: 0.9, step: 0.05, value: 0.5 },
+      { id: "u1", label: "Скорость первого осколка u₁ (вперёд +)", unit: "м/с", min: -1500, max: 2000, step: 10, value: 900 },
+    ],
+    solve(p) {
+      const m1 = p.M * p.k, m2 = p.M - m1, P = p.M * p.v, u2 = (P - m1 * p.u1) / m2;
+      const E0 = (p.M * p.v * p.v) / 2, E1 = (m1 * p.u1 * p.u1 + m2 * u2 * u2) / 2;
+      return { m1, m2, P, u2, E0, E1, dE: E1 - E0 };
+    },
+    results(p) {
+      const s = this.solve(p);
+      const rows = [["p", `${fmt(s.P, 1)} кг·м/с — импульс снаряда`], ["u_2", `${fmt(s.u2, 1)} м/с — ${s.u2 >= 0 ? "второй осколок летит вперёд" : "второй осколок летит назад"}`],
+        ["\\Delta E", `${fmt(s.dE / 1000, 2)} кДж — энергия взрыва, перешедшая в кинетическую`]];
+      const task = `Снаряд массой M = ${fmt(p.M, 2)} кг, летящий со скоростью v = ${fmt(p.v, 0)} м/с, разрывается на два осколка. Масса первого осколка — ${fmt(p.k * 100, 0)}% массы снаряда, его скорость u₁ = ${fmt(p.u1, 0)} м/с вдоль направления движения снаряда (минус — назад). Найдите скорость второго осколка и увеличение кинетической энергии при разрыве.`;
+      const steps = [
+        ["Разрыв длится очень короткое время — импульс снаряда сохраняется (силы взрыва внутренние):", ["M v = m_1 u_1 + m_2 u_2", `m_1 = ${tx(s.m1, 2)}\\ \\text{кг},\\quad m_2 = ${tx(s.m2, 2)}\\ \\text{кг}`]],
+        ["Скорость второго осколка:", ["u_2 = \\dfrac{M v - m_1 u_1}{m_2}", `u_2 = ${tx(s.u2, 1)}\\ \\text{м/с}`]],
+        ["Кинетическая энергия растёт за счёт энергии взрывчатки:", ["\\Delta E = \\dfrac{m_1 u_1^2}{2} + \\dfrac{m_2 u_2^2}{2} - \\dfrac{M v^2}{2}", `\\Delta E = ${tx(s.dE / 1000, 2)}\\ \\text{кДж}`]],
+      ];
+      return { rows, task, steps, note: "Знак скорости второго осколка показывает, полетит он вперёд или назад." };
+    },
+    create(p) {
+      const s = this.solve(p), st = { t: 0, done: false };
+      const tB = 1.2;
+      return {
+        step(dt) { if (st.done) return; st.t += dt; if (st.t > tB + 1.6) st.done = true; },
+        get done() { return st.done; },
+        draw(ctx, W, H) {
+          const y = H * 0.5, vmax = Math.max(Math.abs(p.v), Math.abs(p.u1), Math.abs(s.u2), 1), k = (W * 0.35) / (vmax * tB), cx = W * 0.5;
+          ctx.setLineDash([3, 5]); ctx.strokeStyle = C.line; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(6, y); ctx.lineTo(W - 6, y); ctx.stroke(); ctx.setLineDash([]);
+          const t = st.t - tB;
+          if (t < 0) {
+            const x = cx + p.v * t * k;
+            ball(ctx, x, y, 11, C.ink); if (p.v > 0) arrow(ctx, x + 14, y, x + 14 + 40 * p.v / vmax, y, C.ink, 2.2);
+            label(ctx, "до разрыва", 12, 16, C.ink);
+          } else {
+            if (t < 0.25) { ctx.fillStyle = "rgba(245,158,11,.5)"; ctx.beginPath(); ctx.arc(cx, y, 14 + t * 120, 0, 2 * Math.PI); ctx.fill(); }
+            const x1 = cx + p.u1 * t * k, x2 = cx + s.u2 * t * k, r1 = 6 + 8 * p.k, r2 = 6 + 8 * (1 - p.k);
+            ball(ctx, x1, y - 10, r1, C.blue); ball(ctx, x2, y + 10, r2, C.violet);
+            if (Math.abs(p.u1) > 1e-6) arrow(ctx, x1, y - 10 - r1 - 6, x1 + 40 * p.u1 / vmax, y - 10 - r1 - 6, C.blue, 2.2);
+            if (Math.abs(s.u2) > 1e-6) arrow(ctx, x2, y + 10 + r2 + 6, x2 + 40 * s.u2 / vmax, y + 10 + r2 + 6, C.violet, 2.2);
+            label(ctx, "после разрыва", 12, 16, C.ink);
+            label(ctx, `u₁ = ${fmt(p.u1, 0)} м/с,  u₂ = ${fmt(s.u2, 0)} м/с`, 12, 36, C.muted);
+          }
+        },
+      };
+    },
+  };
+
+  // ---------- 13. Брусок на доске ----------
+  const board = {
+    key: "board",
+    title: "Брусок на доске",
+    sub: "Доску (или брусок) тянут силой F по гладкому столу: поедут вместе или брусок проскользнёт",
+    params: [
+      { id: "M", label: "Масса доски M", unit: "кг", min: 0.2, max: 5, step: 0.1, value: 2 },
+      { id: "m", label: "Масса бруска m", unit: "кг", min: 0.1, max: 3, step: 0.1, value: 0.6 },
+      { id: "mu", label: "Трение бруска о доску μ", unit: "", min: 0.05, max: 1, step: 0.05, value: 0.3 },
+      { id: "F", label: "Сила F", unit: "Н", min: 0, max: 30, step: 0.5, value: 10 },
+      { id: "on", label: "Сила приложена: 0 — к доске, 1 — к бруску", unit: "", min: 0, max: 1, step: 1, value: 0 },
+      { id: "L", label: "Брусок от края доски L", unit: "м", min: 0.2, max: 2, step: 0.1, value: 0.8 },
+    ],
+    solve(p) {
+      const { M, m, mu, F } = p, toBlock = p.on >= 0.5, fr = mu * m * G;
+      const Fcrit = toBlock ? (fr * (M + m)) / M : fr * (M + m) / m;
+      const together = F <= Fcrit + 1e-9;
+      let ab, ad;   // ускорения бруска и доски
+      if (together) ab = ad = F / (M + m);
+      else if (toBlock) { ab = (F - fr) / m; ad = fr / M; }
+      else { ab = mu * G; ad = (F - fr) / M; }
+      const rel = Math.abs(ad - ab), t = together ? Infinity : Math.sqrt((2 * p.L) / rel);
+      return { toBlock, fr, Fcrit, together, ab, ad, t, Ffr: together ? (toBlock ? M * ab : m * ab) : fr };
+    },
+    results(p) {
+      const s = this.solve(p);
+      const rows = [["F_{\\text{кр}}", `${fmt(s.Fcrit, 2)} Н — при большей силе брусок проскальзывает`]];
+      if (s.together) rows.push(["a", `${fmt(s.ab, 3)} м/с² — доска и брусок едут вместе`], ["F_{\\text{тр}}", `${fmt(s.Ffr, 3)} Н — сила трения покоя между ними`]);
+      else rows.push(["a_{\\text{б}}", `${fmt(s.ab, 3)} м/с² — ускорение бруска`], ["a_{\\text{д}}", `${fmt(s.ad, 3)} м/с² — ускорение доски`],
+        ["t", `${fmt(s.t, 2)} с — брусок съедет с доски`]);
+      const task = `На гладком столе лежит доска массой M = ${fmt(p.M, 2)} кг, на ней брусок массой m = ${fmt(p.m, 2)} кг на расстоянии L = ${fmt(p.L, 2)} м от края доски. Коэффициент трения между бруском и доской μ = ${fmt(p.mu, 2)}. К ${s.toBlock ? "бруску" : "доске"} приложили горизонтальную силу F = ${fmt(p.F, 2)} Н. Найдите ускорения доски и бруска. g = 10 м/с².`;
+      const steps = [
+        ["Брусок и доску связывает только сила трения. Наибольшая сила трения покоя:", ["F_{\\text{тр}\\,\\max} = \\mu m g", `F_{\\text{тр}\\,\\max} = ${tx(s.fr, 3)}\\ \\text{Н}`]],
+        ["Пусть тела движутся вместе с ускорением $a = \\dfrac{F}{M + m}$. Трение должно разгонять " + (s.toBlock ? "доску" : "брусок") + ":",
+          [s.toBlock ? "F_{\\text{тр}} = M a = \\dfrac{M F}{M + m} \\le \\mu m g" : "F_{\\text{тр}} = m a = \\dfrac{m F}{M + m} \\le \\mu m g",
+            s.toBlock ? "F \\le \\dfrac{\\mu m g\\,(M + m)}{M}" : "F \\le \\mu g\\,(M + m)", `F_{\\text{кр}} = ${tx(s.Fcrit, 2)}\\ \\text{Н}`]],
+      ];
+      if (s.together) steps.push(["$F \\le F_{\\text{кр}}$ — едут вместе:", [`a = \\dfrac{F}{M + m} = ${tx(s.ab, 3)}\\ \\text{м/с}^2`]]);
+      else steps.push(
+        ["$F > F_{\\text{кр}}$ — брусок проскальзывает, трение становится силой трения скольжения $\\mu m g$:",
+          s.toBlock ? ["a_{\\text{б}} = \\dfrac{F - \\mu m g}{m}", `a_{\\text{б}} = ${tx(s.ab, 3)}\\ \\text{м/с}^2`, "a_{\\text{д}} = \\dfrac{\\mu m g}{M}", `a_{\\text{д}} = ${tx(s.ad, 3)}\\ \\text{м/с}^2`]
+            : ["a_{\\text{б}} = \\mu g", `a_{\\text{б}} = ${tx(s.ab, 3)}\\ \\text{м/с}^2`, "a_{\\text{д}} = \\dfrac{F - \\mu m g}{M}", `a_{\\text{д}} = ${tx(s.ad, 3)}\\ \\text{м/с}^2`]],
+        ["Относительно доски брусок движется равноускоренно из покоя:", ["L = \\dfrac{|a_{\\text{д}} - a_{\\text{б}}|\\, t^2}{2}", `t = ${tx(s.t, 2)}\\ \\text{с}`]]);
+      return { rows, task, steps, note: "Пока брусок не проскальзывает, сила трения покоя меньше μmg и подстраивается под нужное ускорение." };
+    },
+    create(p) {
+      const s = this.solve(p), st = { t: 0, done: false, xb: 0, xd: 0 };
+      const T = s.together ? 2 : Math.min(s.t, 4);
+      return {
+        step(dt) {
+          if (st.done) return;
+          st.t = Math.min(st.t + dt, T);
+          st.xd = (s.ad * st.t * st.t) / 2; st.xb = (s.ab * st.t * st.t) / 2;
+          if (st.t >= T) st.done = true;
+        },
+        get done() { return st.done; },
+        draw(ctx, W, H) {
+          const y = H * 0.62, boardLen = Math.max(p.L * 2.2, 1.2), maxX = Math.max(st.xd, 0.01) + (s.ad * T * T) / 2;
+          const k = Math.min((W - 40) / (boardLen + (s.ad * T * T) / 2), 220), ox = 16 - 0 * maxX;
+          ground(ctx, y + 14, 6, W - 6);
+          const d0 = ox + st.xd * k, bw = boardLen * k;
+          ctx.fillStyle = C.wood; ctx.strokeStyle = C.woodDark; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(d0, y, bw, 12); ctx.fill(); ctx.stroke();
+          // брусок: изначально на расстоянии L от правого края (при силе на доску) или от левого (сила на брусок тянет его вперёд)
+          const startRel = s.toBlock ? boardLen - p.L : p.L;
+          const bsz = 26 + p.m * 6, bx = ox + (startRel + st.xb) * k;
+          ctx.fillStyle = C.violetSoft; ctx.strokeStyle = C.violet; ctx.beginPath(); ctx.rect(bx - bsz / 2, y - bsz, bsz, bsz); ctx.fill(); ctx.stroke();
+          label(ctx, "m", bx, y - bsz / 2, C.violet, "center"); label(ctx, "M", d0 + 14, y + 6, C.ink);
+          const fx = s.toBlock ? bx + bsz / 2 : d0 + bw, fy = s.toBlock ? y - bsz / 2 : y + 6;
+          if (p.F > 0) { arrow(ctx, fx, fy, fx + 20 + p.F * 1.5, fy, C.red, 2.4); label(ctx, "F", fx + 24 + p.F * 1.5, fy - 8, C.red); }
+          label(ctx, s.together ? "едут вместе" : "брусок проскальзывает", 12, 16, s.together ? C.blue : C.red);
+          label(ctx, `t = ${fmt(st.t, 2)} с`, W - 12, 16, C.muted, "right");
+        },
+      };
+    },
+  };
+
+
+  // Иконки сюжетов для списка: маленькие схемы 32×32, чтобы по картинке было понятно, о чём задача
+  const ICON = (body) => `<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  const ICONS = {
+    hemisphere: ICON('<path d="M3 27h26"/><path d="M5 27a11 11 0 0 1 22 0"/><circle cx="16" cy="13" r="2.5" fill="#6d28d9"/>'),
+    ballistic: ICON('<path d="M6 3h20"/><path d="M19 3v13"/><rect x="15" y="16" width="8" height="7" rx="1" fill="#ede4ff"/><path d="M3 19.5h7"/><path d="M8 17.5l3 2-3 2"/>'),
+    pendulum: ICON('<path d="M8 4h16"/><path d="M16 4l7 17"/><circle cx="23.5" cy="23" r="3.5" fill="#ede4ff"/><path d="M16 4v19" stroke-dasharray="2 3" stroke-width="1.4"/>'),
+    spring: ICON('<path d="M4 6v20"/><path d="M4 16h3l2-4 3 8 3-8 3 8 2-4h1"/><rect x="21" y="11" width="8" height="10" rx="1" fill="#ede4ff"/><path d="M3 27h27"/>'),
+    incline: ICON('<path d="M3 27h26L3 9z" fill="#ede4ff"/><rect x="8" y="10" width="7" height="5" transform="rotate(34.7 11.5 12.5)" fill="#fff"/>'),
+    projectile: ICON('<path d="M3 27h26"/><path d="M5 26C10 6 20 6 27 26" stroke-dasharray="2.5 3"/><circle cx="16" cy="11" r="2.5" fill="#6d28d9"/>'),
+    loop: ICON('<path d="M2 4l9 23h19"/><circle cx="20" cy="18" r="8"/><circle cx="20" cy="10" r="2" fill="#6d28d9"/>'),
+    pulley: ICON('<path d="M2 14h20"/><rect x="5" y="8" width="8" height="6" rx="1" fill="#ede4ff"/><circle cx="24" cy="12" r="3"/><path d="M13 11h11"/><path d="M27 12v8"/><rect x="24" y="20" width="6" height="7" rx="1" fill="#ede4ff"/>'),
+    buoyancy: ICON('<path d="M4 8v19h24V8"/><path d="M4 15h24"/><path d="M4 15h24v12H4z" fill="#ede4ff" stroke="none"/><path d="M4 8v19h24V8M4 15h24"/><path d="M16 3v6"/><rect x="12" y="9" width="8" height="8" rx="1" fill="#fff"/><path d="M9 23v-4M9 19l-1.5 2M9 19l1.5 2" stroke-width="1.6"/>'),
+    circle: ICON('<circle cx="16" cy="16" r="11" fill="#ede4ff"/><circle cx="16" cy="16" r="1.5" fill="#6d28d9"/><rect x="23" y="13" width="5" height="5" fill="#fff"/><path d="M25.5 11V4M25.5 4l-2 3M25.5 4l2 3" stroke-width="1.6"/>'),
+    collide: ICON('<path d="M2 26h28"/><rect x="4" y="15" width="9" height="11" rx="1" fill="#ede4ff"/><rect x="19" y="18" width="8" height="8" rx="1" fill="#ede4ff"/><path d="M5 10h7M10 8l2 2-2 2M27 10h-7M22 8l-2 2 2 2"/>'),
+    explode: ICON('<path d="M16 9l2 4 4-2-1 4 4 1-4 2 2 4-4-1-1 4-2-4-2 4-1-4-4 1 2-4-4-2 4-1-1-4 4 2z" fill="#ede4ff"/><path d="M2 16h3M27 16h3"/>'),
+    board: ICON('<path d="M2 27h28"/><rect x="3" y="21" width="22" height="5" rx="1" fill="#ede4ff"/><rect x="7" y="14" width="7" height="7" rx="1" fill="#fff"/><path d="M25 23.5h5M28 21.5l2 2-2 2"/>'),
+  };
+  const SIMS = [hemisphere, ballistic, pendulum, spring, incline, projectile, loop, pulley, buoyancy, circle, collide, explode, board];
 
   // opts.params — числа из условия задачи (ползунок встанет на ближайшее деление, а считаем по точным);
   // opts.embedded — симуляция под решением задачи из банка: свой разбор не показываем, решение уже есть выше.
@@ -789,5 +1172,5 @@
     return () => { stopped = true; cancelAnimationFrame(raf); };
   }
 
-  window.PhysSims = { list: SIMS.map(({ key, title, sub }) => ({ key, title, sub })), mount, _sims: SIMS };
+  window.PhysSims = { list: SIMS.map(({ key, title, sub }) => ({ key, title, sub, icon: ICONS[key] || "" })), mount, _sims: SIMS };
 })();

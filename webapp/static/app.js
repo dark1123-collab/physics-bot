@@ -656,8 +656,8 @@
       <div class="hero violet"><div class="big">Симуляции</div><div class="sub">Задачи по механике в движении: меняй массу, скорость, длину — и смотри, как меняется ответ</div></div>
       ${sims.map((x) => {
         return `<button class="menu-btn" data-sim="${x.key}">
-          <span class="ico" style="background:var(--violet-soft)">${prem ? SIM_ICON : LOCK}</span>
-          <span><span class="t">${esc(x.title)}</span><span class="s" style="display:block">${esc(x.sub)}</span></span>
+          <span class="ico" style="background:var(--violet-soft)">${x.icon || SIM_ICON}</span>
+          <span><span class="t">${esc(x.title)}</span>${prem ? "" : '<span class="badge">Premium</span>'}<span class="s" style="display:block">${esc(x.sub)}</span></span>
         </button>`;
       }).join("")}
       ${prem ? "" : '<button class="btn violet" id="toprem">Открыть в Premium</button>'}`);
