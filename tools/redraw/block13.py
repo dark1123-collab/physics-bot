@@ -13,7 +13,7 @@ from style import save  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "preview")
-GREEN = "#16a34a"
+GREEN = "#2563eb"
 GRID = "#c9cfd4"
 DGREY = "#64748b"
 ONLY = set(sys.argv[1:])

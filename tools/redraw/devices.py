@@ -16,7 +16,7 @@ TOP = "#e2e8f0"
 COIL_DARK = "#334155"
 RED = "#dc2626"
 BLUE = "#3b82f6"
-GREEN = "#16a34a"
+GREEN = "#2563eb"
 
 
 def canvas_px(w, h, scale=150):
@@ -225,7 +225,7 @@ def zoom(ax, cx, cy, r, vmin, vmax, major, minor, labels, needle, letter=None, a
 LAMP_YEL = "#f6d06f"
 GLOW = "#fbe3a3"
 DARK = "#0f1f2c"
-GREEN_N = "#16a34a"
+GREEN_N = "#2563eb"
 
 
 def glow_lamp(ax, dx=0, dy=0):
@@ -461,7 +461,7 @@ def manometer_body(ax, cx, top, w_top=142, w_mid=320, bottom=557, mid_y=400, bul
         pts.append((cx + w_mid / 2 * math.cos(a), mid_y + (bottom - mid_y) * math.sin(a)))
     right = pts[:41]
     left = [(2 * cx - x, y) for x, y in reversed(right)]
-    ax.add_patch(Polygon(right + pts[41:] + left, closed=True, fc="#16a34a", ec=DARK, lw=2, zorder=2,
+    ax.add_patch(Polygon(right + pts[41:] + left, closed=True, fc="#2563eb", ec=DARK, lw=2, zorder=2,
                          joinstyle="round"))
 
 
@@ -493,7 +493,7 @@ def mask_outside_circle(ax, cx, cy, r, big=4000, z=20):
     ax.add_patch(Circle((cx, cy), r, fc="none", ec=DARK, lw=2.4, zorder=z + 1))
 
 
-def num_badge(ax, x, y, n, r=30, fc="#16a34a", fs=FONT + 8):
+def num_badge(ax, x, y, n, r=30, fc="#2563eb", fs=FONT + 8):
     ax.add_patch(Circle((x, y), r, fc=fc, ec="none", zorder=12))
     ax.text(x, y + 2, str(n), ha="center", va="center", color="white", fontsize=fs, fontweight="bold",
             zorder=13)

@@ -193,7 +193,7 @@ finish(fig, ax, "t13_lens_point", (-3.9 * K, 4.0 * K), (-1.95, 1.95))
 
 # Изображение AB → какой из предметов 1–4 его даёт (как в оригинале, 1687×448)
 fig, ax = dv.canvas_px(1687, 448)
-D_, G_ = dv.DARK, "#1f9a46"
+D_, G_ = dv.DARK, "#2563eb"
 
 
 def px_arrow(p0, p1, color, lw=2.4, ms=22):
@@ -389,7 +389,7 @@ cw = (x1_ - xh_) / 10
 frame = FancyBboxPatch((x0_, y0_), x1_ - x0_, y1_ - y0_, boxstyle="round,pad=0,rounding_size=9", fc="white",
                        ec="none", zorder=1)
 ax.add_patch(frame)
-hdr = Rectangle((x0_, y0_), xh_ - x0_, y1_ - y0_, fc="#1f9a46", ec="none", zorder=1.5)
+hdr = Rectangle((x0_, y0_), xh_ - x0_, y1_ - y0_, fc="#2563eb", ec="none", zorder=1.5)
 ax.add_patch(hdr)
 hdr.set_clip_path(frame)
 ax.plot([x0_, x1_], [ym_, ym_], color=GB, lw=2.2, zorder=2)
@@ -409,7 +409,7 @@ save(fig, out("t14_lc_table"))
 # Рис. 1: источник, амперметр, реостат (левый конец + ползунок), вольтметр на реостате. Рис. 2: U(I)
 # (как в оригинале, 1687×1054: квадратная сетка 13×12 клеток по 70 px)
 fig, ax = dv.canvas_px(1687, 1054)
-D_, G_ = dv.DARK, "#1f9a46"
+D_, G_ = dv.DARK, "#2563eb"
 X0, Y0, CS = 672, 918, 70
 GX = lambda v: X0 + v * CS  # noqa: E731
 GY = lambda v: Y0 - v * CS  # noqa: E731
@@ -520,7 +520,7 @@ for s in range(100, 801, 100):
 ax.text(1272, 950, "0", ha="center", va="center", fontsize=FS, color=D_)
 ax.text(2080, 950, "$t$, с", ha="center", va="center", fontsize=FS, color=D_)
 ax.text(1300, 48, "$S$, см²", ha="right", va="center", fontsize=FS, color=D_)
-ax.plot([X_(0), X_(4), X_(8), X_(14)], [Y_(800), Y_(800), Y_(400), Y_(100)], color="#1f9a46", lw=3.4, zorder=2,
+ax.plot([X_(0), X_(4), X_(8), X_(14)], [Y_(800), Y_(800), Y_(400), Y_(100)], color="#2563eb", lw=3.4, zorder=2,
         solid_joinstyle="round")
 ax.text(1640, 1030, "Рис. б", ha="center", va="center", fontsize=FS - 1, color=D_, fontweight="bold")
 # Рис. а
@@ -690,7 +690,7 @@ save(fig, out("t15_lc_switch_graphs"))
 # α-частица между пластинами (+ сверху, − снизу), отклоняется к «−» на угол α
 # (как в оригинале, в координатах 2576×770: частица на траектории, её скорость и угол α к горизонтали)
 fig, ax = dv.canvas_px(2576, 770)
-D_, GR_, G_ = dv.DARK, "#6b7880", "#1f9a46"
+D_, GR_, G_ = dv.DARK, "#6b7880", "#2563eb"
 FS = FONT + 22
 for y_, s_ in ((99, "+"), (675, "−")):
     ax.plot([764, 1853], [y_, y_], color=D_, lw=10 * 72 / 150, solid_capstyle="round", zorder=2)
@@ -948,8 +948,8 @@ def dyn_scale(ax, X, Y, x_edge, y0, clip=None, fs=FONT - 2, lw=2.0, inside=None)
 
 def dyn_pointer(ax, xc, y, k=1.0, clip=None):
     pts = [(xc - 102 * k, y), (xc + 108 * k, y), (xc + 30 * k, y + 13 * k), (xc - 25 * k, y + 13 * k)]
-    arts = [Polygon(pts, fc="#16a34a", ec=dv.DARK, lw=1.4, zorder=5),
-            Rectangle((xc - 31 * k, y + 5 * k), 57 * k, 23 * k, fc="#16a34a", ec=dv.DARK, lw=1.6, zorder=5)]
+    arts = [Polygon(pts, fc="#2563eb", ec=dv.DARK, lw=1.4, zorder=5),
+            Rectangle((xc - 31 * k, y + 5 * k), 57 * k, 23 * k, fc="#2563eb", ec=dv.DARK, lw=1.6, zorder=5)]
     for art in arts:
         ax.add_patch(art)
         if clip is not None:
@@ -979,7 +979,7 @@ ax.add_patch(Arc((682, 918), 75, 56, theta1=180, theta2=360, color=dv.DARK, lw=1
 ax.plot([645, 645], [905, 918], color=dv.DARK, lw=1.6)
 ax.plot([719, 719], [905, 918], color=dv.DARK, lw=1.6)
 ax.plot([682, 682, 676, 682, 690, 682, 682], [918, 975, 985, 995, 1005, 1015, 1068], color=dv.DARK, lw=1.6)
-ax.add_patch(FancyBboxPatch((647, 1068), 76, 140, boxstyle="round,pad=0,rounding_size=8", fc="#16a34a",
+ax.add_patch(FancyBboxPatch((647, 1068), 76, 140, boxstyle="round,pad=0,rounding_size=8", fc="#2563eb",
                             ec=dv.DARK, lw=1.8, zorder=2))
 for j in range(6):
     ax.add_patch(Circle((685, 1083 + j * 22), 7, fc="white", ec=dv.DARK, lw=1.2, zorder=3))
@@ -1033,7 +1033,7 @@ dv.manometer_body(ax, 1129, 157, bulge=0.5)
 dv.gauge(ax, 1129, 399, 134, 136, FONT - 8)
 # вставка-увеличение
 ia = dv.inset_px(fig, ax, 793, 628, 1118, 950)
-ia.add_patch(Rectangle((793, 628), 325, 322, fc="#16a34a", ec="none"))
+ia.add_patch(Rectangle((793, 628), 325, 322, fc="#2563eb", ec="none"))
 dv.gauge(ia, 1062, 950, 134 * 2.28, 136, FONT + 4, lw_k=2.2, lab_r=0.645, lab_dy=12)
 ax.add_patch(FancyBboxPatch((793, 628), 325, 322, boxstyle="round,pad=0,rounding_size=8", fc="none", ec=dv.DARK,
                             lw=2, zorder=8))
@@ -1079,14 +1079,14 @@ ax.text(497, 187, "°C", ha="center", va="center", fontsize=FONT - 6, color=D_, 
 cap = [(510 + 48 * math.cos(math.radians(a)), 55 - 13 * math.sin(math.radians(a))) for a in range(0, 181, 10)]
 cap += [(470, 168)] + [(512 + 42 * math.cos(math.radians(a)), 160 + 8 * math.sin(math.radians(a)))
                        for a in range(180, -1, -10)][1:] + [(553, 168)]
-ax.add_patch(Polygon(cap, fc="#16a34a", ec=D_, lw=2, zorder=5.5, joinstyle="round"))
+ax.add_patch(Polygon(cap, fc="#2563eb", ec=D_, lw=2, zorder=5.5, joinstyle="round"))
 bx = list(range(467, 557, 4))
 ax.plot(bx, [113 + 10 * ((x - 511) / 45) ** 2 for x in bx], color=D_, lw=2, zorder=5.6)
 ax.add_patch(Circle((512, 215), 53, fc="none", ec=D_, lw=2, zorder=7))
 # зелёная манжета термометра в стакане
 ax.add_patch(Polygon([(494, 733), (586, 733)] + [(540 + 46 * math.cos(math.radians(a)), 780 + 12 * math.sin(math.radians(a)))
-                                                for a in range(0, 181, 10)], fc="#16a34a", ec=D_, lw=2, zorder=7))
-ax.add_patch(Ellipse((540, 733), 92, 26, fc="#15803d", ec=D_, lw=2, zorder=7.1))
+                                                for a in range(0, 181, 10)], fc="#2563eb", ec=D_, lw=2, zorder=7))
+ax.add_patch(Ellipse((540, 733), 92, 26, fc="#1d4ed8", ec=D_, lw=2, zorder=7.1))
 # вода: поверхность (эллипс) и толща
 WC = "#7fb5f5"
 wpts = [(648 + 158 * math.cos(math.radians(a)), 757 - 38 * math.sin(math.radians(a))) for a in range(180, -1, -5)]
@@ -1112,7 +1112,7 @@ for i, t in enumerate(range(10, 81, 10)):
 body = [(895, 662), (1028, 662), (1043, 675), (1052, 700), (1058, 760), (1063, 820), (1062, 870), (1055, 915),
         (1035, 945), (1000, 966), (950, 972), (900, 966), (860, 945), (843, 915), (838, 870), (839, 820), (846, 760),
         (860, 710), (872, 680), (884, 666)]
-ax.add_patch(Polygon(body, fc="#16a34a", ec=D_, lw=2, zorder=3, joinstyle="round"))
+ax.add_patch(Polygon(body, fc="#2563eb", ec=D_, lw=2, zorder=3, joinstyle="round"))
 ax.plot([871, 884, 898], [690, 703, 713], color=D_, lw=1.8, zorder=3.1)
 ax.plot([898, 940, 988], [713, 711, 717], color=D_, lw=1.8, zorder=3.1)
 ax.plot([988, 1010, 1035], [717, 698, 687], color=D_, lw=1.8, zorder=3.1)
@@ -1165,7 +1165,7 @@ save(fig, out("t19_manometer_half"))
 # Комнатный термометр 0–50 °C, цена деления 1 °C, показание 22 °C (как в оригинале, 1687×928)
 fig, ax = dv.canvas_px(1687, 928)
 D_ = dv.DARK
-ax.add_patch(FancyBboxPatch((722, 19), 243, 891, boxstyle="round,pad=0,rounding_size=12", fc="#16a34a", ec=D_,
+ax.add_patch(FancyBboxPatch((722, 19), 243, 891, boxstyle="round,pad=0,rounding_size=12", fc="#2563eb", ec=D_,
                             lw=2.2))
 ax.add_patch(FancyBboxPatch((746, 46), 194, 714, boxstyle="round,pad=0,rounding_size=10", fc="white", ec="none"))
 TY = lambda v: 714 - v * 11.5  # noqa: E731
@@ -1253,15 +1253,15 @@ def incline_panel(ax, n, badge_xy, tri, block_x, blk, mass, m_xy, alab, a_xy, ar
     bl, bh = blk
     ax.add_patch(Polygon([(px, py), (px + bl * d[0], py + bl * d[1]),
                           (px + bl * d[0] + bh * nrm[0], py + bl * d[1] + bh * nrm[1]),
-                          (px + bh * nrm[0], py + bh * nrm[1])], fc="#16a34a", ec=D_, lw=2.2, joinstyle="round",
+                          (px + bh * nrm[0], py + bh * nrm[1])], fc="#2563eb", ec=D_, lw=2.2, joinstyle="round",
                          zorder=3))
     ang = math.degrees(math.atan2(yb - yt, xt - xr))
     ax.add_patch(Arc((xt, yb), 2 * arc_r, 2 * arc_r, theta1=180, theta2=180 + ang, color=D_, lw=1.8, zorder=2))
     ax.text(*m_xy, mass, ha="center", va="center", fontsize=fs, color=D_, zorder=4)
     ax.text(*a_xy, alab, ha="center", va="center", fontsize=fs + 2, color=D_, zorder=4)
-    ax.text(*mu_xy, mu, ha="center", va="center", fontsize=fs + 1, color="#16a34a", zorder=4)
+    ax.text(*mu_xy, mu, ha="center", va="center", fontsize=fs + 1, color="#2563eb", zorder=4)
     ax.annotate("", xy=arr[1], xytext=arr[0],
-                arrowprops=dict(arrowstyle="-|>", color="#16a34a", lw=2, mutation_scale=20, shrinkA=0, shrinkB=0),
+                arrowprops=dict(arrowstyle="-|>", color="#2563eb", lw=2, mutation_scale=20, shrinkA=0, shrinkB=0),
                 zorder=4)
     dv.num_badge(ax, *badge_xy, n, r=33, fc=D_, fs=FONT + 5)
 

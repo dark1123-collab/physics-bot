@@ -1003,7 +1003,7 @@ if want("t24_two_vessels_partition"):
     for _ in range(7):
         ax.add_patch(Circle((rnd.uniform(0.2, 1.7), rnd.uniform(0.2, 0.75)), 0.06, fc="#7fb2ff", ec="#2f6fd0", lw=1, zorder=3))
     for _ in range(12):
-        ax.add_patch(Circle((rnd.uniform(3.0, 6.2), rnd.uniform(0.2, 1.05)), 0.06, fc="#86d19a", ec="#1e9e48", lw=1, zorder=3))
+        ax.add_patch(Circle((rnd.uniform(3.0, 6.2), rnd.uniform(0.2, 1.05)), 0.06, fc="#93c5fd", ec="#2563eb", lw=1, zorder=3))
     save(fig, out("t24_two_vessels_partition"))
 
 # №25: груз на пружине колеблется перпендикулярно главной оси, за ним F и линза O
@@ -1457,7 +1457,7 @@ if want("t19_manometer_94"):
     dv.manometer_body(ax, 1129, 157, bulge=0.5)
     dv.gauge(ax, 1129, 399, 134, 94, FONT - 8)
     ia = dv.inset_px(fig, ax, 793, 628, 1118, 950)
-    ia.add_patch(Rectangle((793, 628), 325, 322, fc="#16a34a", ec="none"))
+    ia.add_patch(Rectangle((793, 628), 325, 322, fc="#2563eb", ec="none"))
     dv.gauge(ia, 1095, 925, 134 * 2.28, 94, FONT + 4, lw_k=2.2, lab_r=0.645, lab_dy=12)
     ax.add_patch(FancyBboxPatch((793, 628), 325, 322, boxstyle="round,pad=0,rounding_size=8", fc="none", ec=dv.DARK,
                                 lw=2, zorder=8))

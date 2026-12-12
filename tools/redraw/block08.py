@@ -21,7 +21,7 @@ from style import save  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "preview")
 ORIG = os.path.join(HERE, "orig")
-GREEN = "#16a34a"
+GREEN = "#2563eb"
 RED = dv.RED
 SBLUE = "#3b82f6"
 LBLUE = "#bfdbfe"

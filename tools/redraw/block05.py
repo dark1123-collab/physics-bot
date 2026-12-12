@@ -16,7 +16,7 @@ from style import FONT, save  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview")
 METER = "#e5e7eb"          # заливка приборов
-GREEN = "#16a34a"
+GREEN = "#2563eb"
 RED = dv.RED
 
 
@@ -1224,7 +1224,7 @@ lever(True)
 done(fig, "t22_lever_lift_s0")
 
 
-PALE = "#d4f2dc"
+PALE = "#dbeafe"
 BLUE2 = "#3b8ff0"
 
 
@@ -1353,7 +1353,7 @@ from matplotlib.patches import FancyBboxPatch
 ax.add_patch(FancyBboxPatch((527, 182), 630, 233, boxstyle="round,pad=0,rounding_size=22", fc="#add2ff", ec="none", zorder=1))
 line(ax, [(527, 182), (1157, 182)], color="#3190ff", lw=2, z=2)
 px.rect(ax, 634, 81, 419, 101, fc=GREEN, ec="none", lw=0, z=3)
-px.rect(ax, 634, 182, 419, 103, fc="#23958e", ec="none", lw=0, z=3)
+px.rect(ax, 634, 182, 419, 103, fc="#1d4ed8", ec="none", lw=0, z=3)
 blk(ax, 634, 81, 1053, 285, fc="none", lw=2.4, r=4, z=4)
 dash(ax, [(527, 81), (634, 81)], color=GREY, lw=2.2, on=4, off=3)
 arrow(ax, (567, 131), (567, 83), lw=2.4, ms=22, z=6)
@@ -1442,9 +1442,9 @@ for nm in ("t22_incline_collision_s0", "t22_incline_collision_s1"):
     arrow(ax, (77, 274), (77, 119), color=GREY, lw=2, ms=18)
     arrow(ax, (77, 274), (77, 429), color=GREY, lw=2, ms=18)
     ax.add_patch(Arc((936, 431), 230, 230, theta1=180, theta2=200.06, lw=2, color=D, zorder=4))
-    blk(ax, 936, 351, 1043, 431, fc="#a3d9b1", ls=(0, (4, 2)), r=2)
+    blk(ax, 936, 351, 1043, 431, fc="#bfdbfe", ls=(0, (4, 2)), r=2)
     blk(ax, 1127, 351, 1234, 431, r=2)
-    blk(ax, 1350, 351, 1536, 431, fc="#a3d9b1", ls=(0, (4, 2)), r=2)
+    blk(ax, 1350, 351, 1536, 431, fc="#bfdbfe", ls=(0, (4, 2)), r=2)
     arrow(ax, (1043, 391), (1105, 391), lw=2.4, ms=20, z=5)
     arrow(ax, (1536, 391), (1595, 391), lw=2.4, ms=20, z=5)
     tx(ax, (88, 22), "$m_1$", fs=FS)
@@ -1611,7 +1611,7 @@ def ball_parts(ax, c, r, bands, z=4):
 
 
 LBLUE = "#4a90e2"
-LIME = "#7ed321"
+LIME = "#3b82f6"
 # шар на нити у дна: два сосуда, слой h·S, объёмы V1 − V2 и V2
 fig, ax = px.new((610, 19, 3028, 912), k=0.5)
 FS = 64
@@ -1660,7 +1660,27 @@ done(fig, "t22_ball_thread_bottom_s0")
 
 
 # крокетный шар в ямке: оригинал — рисунок от руки (ямка со штриховкой, трава), а не схема;
-# перерисовывать штрихи нельзя без потери вида — берём оригинальные картинки как есть
-import shutil
+# перерисовывать штрихи нельзя без потери вида — берём оригинал и перекрашиваем в нашу палитру:
+# зелёный шар → ACCENT, ярко-синяя вода → светлая заливка, зелёная трава (над ямкой) → серый.
+import numpy as np
+from PIL import Image
+
+
+def recolor_croquet(src, dst):
+    im = np.asarray(Image.open(src).convert("RGBA")).astype(float)
+    rgb, alpha = im[..., :3], im[..., 3:]
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    hexrgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)  # noqa: E731
+    green = (g - np.maximum(r, b)) > 25
+    water = (b - np.maximum(r, g)) > 40
+    rows = np.arange(rgb.shape[0])[:, None]
+    grass = green & (rows < rgb.shape[0] * 0.3)
+    out = rgb.copy()
+    out = np.where((green & ~grass)[..., None], hexrgb("#2563eb") * (rgb.max(axis=-1, keepdims=True) / 165), out)
+    out = np.where(grass[..., None], hexrgb("#64748b"), out)
+    out = np.where(water[..., None], hexrgb("#bfdbfe"), out)
+    Image.fromarray(np.dstack([np.clip(out, 0, 255), alpha]).astype(np.uint8), "RGBA").save(dst)
+
+
 for nm in ("t22_croquet_ball", "t22_croquet_ball_s0"):
-    shutil.copyfile(os.path.join(os.path.dirname(OUT), "orig", nm + ".png"), os.path.join(OUT, nm + ".png"))
+    recolor_croquet(os.path.join(os.path.dirname(OUT), "orig", nm + ".png"), os.path.join(OUT, nm + ".png"))

@@ -17,7 +17,7 @@ from px import BLUE, D, GREY, arrow, ball, dash, line, tx  # noqa: E402
 from style import save  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview")
-GREEN = "#16a34a"
+GREEN = "#2563eb"
 RED = dv.RED
 GRID = "#e1e5e7"           # мелкая сетка графиков
 GRID2 = "#c2c8cc"          # крупная сетка
@@ -28,7 +28,7 @@ def done(fig, name):
     save(fig, os.path.join(OUT, name + ".png"))
 
 
-def matplotlib_wedge(c, r, t1, t2, fc="#d6ebc8", ec=None, lw=1.3):
+def matplotlib_wedge(c, r, t1, t2, fc="#dbeafe", ec=None, lw=1.3):
     """Закрашенный сектор угла (в координатах с осью y вниз углы идут по часовой)."""
     return Wedge(c, r, t1, t2, fc=fc, ec=ec or D, lw=lw, zorder=3)
 
@@ -334,7 +334,7 @@ def bline(ax, x, y0, y1, lw=1.5, ms=20, z=2):
     arrow(ax, (x, y0), (x, y1), color=GREEN, lw=lw, ms=ms, z=z)
 
 
-LGREEN = "#8fd0a3"
+LGREEN = "#93c5fd"
 
 # проводник на двух пружинах в вертикальном поле: вид спереди и сбоку
 fig, ax = px.new((117, 10, 1567, 634))

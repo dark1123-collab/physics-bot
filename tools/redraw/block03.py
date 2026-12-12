@@ -323,7 +323,7 @@ def vessel(name, w, h, piston_y, piston_h=0.32, ball_r=0.0, rod=False, liquid=0.
         ax.add_patch(Rectangle((w / 2 - 0.09, piston_y + piston_h), 0.18, 1.0, fc="#64748b", ec=INK, lw=1.2,
                                zorder=4))
     if ball_r:
-        ball(ax, w / 2, ball_r + (0.08 if thick else 0), ball_r, fc="#86efac" if thick else "#cbd5e1")
+        ball(ax, w / 2, ball_r + (0.08 if thick else 0), ball_r, fc="#93c5fd" if thick else "#cbd5e1")
     if arrow:
         ax.annotate("", xy=(w + 0.3, piston_y + piston_h + 0.15), xytext=(w + 0.3, piston_y + piston_h + 1.2),
                     arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))

@@ -177,13 +177,13 @@ def cart(ax, sunk=None):
     for wx in (0.85, 3.45):
         spoked_wheel(ax, wx, 0.5, 0.33)
     if sunk:
-        ball(ax, sunk[0], sunk[1], 0.28, "m", fc="#86efac")
+        ball(ax, sunk[0], sunk[1], 0.28, "m", fc="#93c5fd")
 
 
 fig, ax = canvas(size=(6.4, 3.6))
 cart(ax)
 sx, sy = 0.9, 4.0
-ball(ax, sx, sy, 0.28, "m", fc="#86efac")
+ball(ax, sx, sy, 0.28, "m", fc="#93c5fd")
 a = math.radians(60)
 vec(ax, sx + 0.28 * math.cos(-a), sy + 0.28 * math.sin(-a), sx + 1.5 * math.cos(-a), sy + 1.5 * math.sin(-a),
     None, color=INK, lw=1.8)
@@ -211,7 +211,7 @@ mx, my = 3.2, 0.0
 d = 1 / math.sqrt(2)
 ax.plot([-0.9, 5.6], [0, 0], color=MUTED, lw=1.2, ls=(0, (5, 4)), zorder=1)
 ax.plot([mx, mx + 3.7], [my, my + 3.7], color=MUTED, lw=1.2, ls=(0, (5, 4)), zorder=1)
-ax.add_patch(Wedge((mx, my), 0.45, 45, 180, fc="#bbf7d0", ec=INK, lw=1.2, zorder=2))
+ax.add_patch(Wedge((mx, my), 0.45, 45, 180, fc="#bfdbfe", ec=INK, lw=1.2, zorder=2))
 ax.text(mx - 0.25, my + 0.55, "135°", ha="right", va="bottom", fontsize=FONT)
 ball(ax, 0.0, 0.0, 0.3, fc=FILL)
 vec(ax, 0.3, 0, 1.9, 0, None)
@@ -230,7 +230,7 @@ save(fig, out("graph40"))
 fig, ax = canvas(size=(5.6, 4.6))
 from matplotlib.patches import Ellipse, Wedge  # noqa: E402
 A_, B_ = -1.2, 3.2
-body = "#16a34a"
+body = "#2563eb"
 hatch(ax, -3.6, 5.0, -4.25, step=0.3, lw=1.1)
 hip, knee1, foot1, knee2, foot2 = (-0.24, -2.1), (-1.06, -3.17), (-2.16, -3.98), (1.06, -2.78), (1.54, -3.98)
 ax.plot(*zip(hip, knee1, foot1), color=INK, lw=1.6, zorder=2)
@@ -247,7 +247,7 @@ ax.plot([0.62, 1.35], [0.98, 0.95], color=INK, lw=1.4, zorder=5)                
 ax.plot([A_, B_], [0, 0], color="#92400e", lw=4, solid_capstyle="round", zorder=5)              # палка
 # груз на конце A — чашка на трёх нитях
 ax.plot([A_, A_ - 0.35, A_ + 0.35, A_], [0, -0.7, -0.7, 0], color=INK, lw=1.1, zorder=4)
-ax.add_patch(Wedge((A_, -0.7), 0.38, 180, 360, fc="#bbf7d0", ec=INK, lw=1.2, zorder=4))
+ax.add_patch(Wedge((A_, -0.7), 0.38, 180, 360, fc="#bfdbfe", ec=INK, lw=1.2, zorder=4))
 for x_, nm in ((A_, "A"), (0.0, "O"), (B_, "B")):
     ax.text(x_ - (0.12 if nm == "O" else 0), 0.18, nm, ha="right" if nm == "O" else "center", va="bottom",
             fontsize=FONT, style="italic", zorder=6)
@@ -295,8 +295,8 @@ def vessel_two_blocks(name, closed):
         ax.plot(xs, ys, color=INK, lw=LW, zorder=4)
     bw, bh = (1.2, 0.35) if closed else (1.25, 0.27)
     bx = (w - bw) / 2
-    block(ax, bx, water - bh, bw, bh, fc="#86efac")   # нижний — в воде
-    block(ax, bx, water, bw, bh, fc="#86efac")        # верхний — над водой
+    block(ax, bx, water - bh, bw, bh, fc="#93c5fd")   # нижний — в воде
+    block(ax, bx, water, bw, bh, fc="#93c5fd")        # верхний — над водой
     ax.plot([0, bx], [water, water], color=ACCENT, lw=1.6, zorder=2)
     ax.plot([bx + bw, w], [water, water], color=ACCENT, lw=1.6, zorder=2)
     if closed:
@@ -329,8 +329,8 @@ p.axes("h, м", "p, кПа")
 p.xticks(rng(10, 50, 10))
 p.yticks(rng(100, 900, 100))
 p.line([(0, 100), (50, 600)])
-p.line([(0, 100), (25, 900)], color="#16a34a")
-p.text(31, 640, "дийодметан", color="#16a34a", fontsize=FONT - 1, bbox=dict(fc="white", ec="none", pad=1))
+p.line([(0, 100), (25, 900)], color="#2563eb")
+p.text(31, 640, "дийодметан", color="#2563eb", fontsize=FONT - 1, bbox=dict(fc="white", ec="none", pad=1))
 p.text(41, 430, "вода", color=ACCENT, fontsize=FONT - 1, bbox=dict(fc="white", ec="none", pad=1))
 p.finish(out("graph73_pressure_depth"))
 
@@ -367,9 +367,9 @@ p = Plot((0, 6), (-2, 2), size=(7.2, 4.2), grid_x=rng(0, 6, 0.5), grid_y=rng(-2,
 p.axes("t, с", "x, см", yneg=-2)
 p.xticks(rng(1, 6, 1))
 p.yticks([-2, -1, 1, 2])
-p.curve(lambda t: 2 * math.sin(math.pi * t / 2), 0, 6, color="#16a34a")
+p.curve(lambda t: 2 * math.sin(math.pi * t / 2), 0, 6, color="#2563eb")
 p.curve(lambda t: math.cos(math.pi * t / 2), 0, 6)
-p.text(5.05, 2.05, "1", color="#16a34a", fontsize=FONT)
+p.text(5.05, 2.05, "1", color="#2563eb", fontsize=FONT)
 p.text(3.75, 1.1, "2", color=ACCENT, fontsize=FONT)
 p.finish(out("graph76_two_springs"))
 
@@ -382,7 +382,7 @@ ang = math.degrees(math.atan2(-H_, L_))
 hyp = math.hypot(L_, H_)
 ux, uy = L_ / hyp, -H_ / hyp
 s0 = 0.36 * hyp
-block(ax, ux * s0, H_ + uy * s0, 1.0, 0.45, "m", fc="#bbf7d0", angle=ang, fontsize=FONT)
+block(ax, ux * s0, H_ + uy * s0, 1.0, 0.45, "m", fc="#bfdbfe", angle=ang, fontsize=FONT)
 ax.add_patch(Arc((L_, 0), 1.6, 1.6, theta1=180 + ang, theta2=180, color=INK, lw=1.4))
 ax.text(L_ - 1.12, 0.1, "α", fontsize=FONT + 1, style="italic")
 ax.set_xlim(-0.4, 7.0)
@@ -391,7 +391,7 @@ save(fig, out("graph50_incline_block"))
 
 fig, ax = canvas(size=(5.4, 5))
 hatch(ax, -0.4, 5.0, 0)
-ball(ax, 0.8, 4.0, 0.22, fc="#bbf7d0")
+ball(ax, 0.8, 4.0, 0.22, fc="#bfdbfe")
 vec(ax, 1.02, 4.0, 2.2, 4.0, r"$\vec v_0$", lx=-0.3, ly=0.35)
 ax.plot([0.8, 0.8], [0, 3.78], color=MUTED, lw=1.2, ls=(0, (5, 4)))
 xs = [0.8 + 3.4 * i / 40 for i in range(41)]
@@ -471,7 +471,7 @@ fig, ax = canvas(size=(6.4, 2.8))
 hatch_v(ax, 0, 0, 1.3)
 ax.plot([0, 5.4], [0, 0], color=INK, lw=LW)
 spring(ax, 0, 3.15, 0.38, coils=9)
-block(ax, 3.15, 0, 0.7, 0.75, fc="#bbf7d0")
+block(ax, 3.15, 0, 0.7, 0.75, fc="#bfdbfe")
 for x, nm in ((2.5, "1"), (3.5, "2"), (4.5, "3")):
     ax.plot([x, x], [0, -0.2], color=INK, lw=1.4)
     ax.text(x, -0.25, nm, ha="center", va="top", fontsize=FONT)
@@ -641,7 +641,7 @@ p.finish(out("graph70_abcd_wave"))
 fig, ax = canvas(size=(4.2, 3.4))
 hatch(ax, 1.75, 2.85, 3.05, down=False, step=0.18)
 ax.plot([2.3, 2.3], [3.05, 1.2], color=INK, lw=1.4)
-ball(ax, 2.3, 1.0, 0.2, fc="#bbf7d0")
+ball(ax, 2.3, 1.0, 0.2, fc="#bfdbfe")
 ax.add_patch(Polygon([(0.85, 0.94), (1.2, 0.94), (1.32, 1.0), (1.2, 1.06), (0.85, 1.06)], closed=True,
                      fc="#94a3b8", ec=INK, lw=1.2, zorder=3))
 ax.plot([1.38, 2.08], [1.0, 1.0], color=MUTED, lw=1.1, ls=(0, (4, 3)))

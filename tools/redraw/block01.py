@@ -101,7 +101,7 @@ save(fig, out("o18_dynamometer_stop"))
 def bottle(ax, x, y, balloon):
     body = [(x - 0.55, y), (x + 0.55, y), (x + 0.55, y + 1.5), (x + 0.2, y + 2.1), (x + 0.2, y + 2.6),
             (x - 0.2, y + 2.6), (x - 0.2, y + 2.1), (x - 0.55, y + 1.5)]
-    ax.add_patch(Polygon(body, closed=True, fc="#ecfdf5", ec=INK, lw=LW, zorder=3))
+    ax.add_patch(Polygon(body, closed=True, fc="#eff6ff", ec=INK, lw=LW, zorder=3))
     ax.add_patch(Rectangle((x - 0.24, y + 2.55), 0.48, 0.22, fc="#fde68a", ec=INK, lw=1.4, zorder=4))
     if balloon == "flat":
         ax.add_patch(Ellipse((x + 0.22, y + 3.08), 0.5, 0.75, angle=-35, fc="#fde68a", ec=INK, lw=1.6, zorder=4))
