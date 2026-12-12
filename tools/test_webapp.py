@@ -91,8 +91,14 @@ def check_exam_parse():
     # округление: 0,628 → «0,63»; одна значащая цифра, «посередине» и неточное целое — нет
     for value, typed, want in [(0.628, "0,63", 0), (0.628, "0,6", 99), (6.28, "6,3", 0), (12.5, "13", 99), (12.5, "12", 99),
                                (121, "120", 99), (6.28e-19, "6,3·10^-19", 0), (0.628, "0,64", 99), (0.25, "0,3", 99)]:
-        if answers.errors({"kind": "number", "value": value}, typed) != want:
-            fail(f"округление {value} ← «{typed}»: {answers.errors({'kind': 'number', 'value': value}, typed)}")
+        if answers.errors({"kind": "number", "value": value}, typed, rounded=True) != want:
+            fail(f"округление {value} ← «{typed}»: {answers.errors({'kind': 'number', 'value': value}, typed, rounded=True)}")
+    # в первой части округлённый ответ не засчитывается
+    if answers.errors({"kind": "number", "value": 1.44}, "1,4") != 99 or answers.errors({"kind": "number", "value": 1.44}, "1,44") != 0:
+        fail("часть 1: «1,4» при 1,44")
+    if not answers.part2_section("ege", "task23") or answers.part2_section("ege", "task04") \
+            or not answers.part2_section("oge", "task20m") or answers.part2_section("oge", "task06"):
+        fail("part2_section")
     # маленькие ответы: допуск относительный — «0» или 5·10⁻¹⁹ вместо 4·10⁻¹⁹ не засчитываются
     b = {"kind": "number", "value": 4e-19}
     for typed, want in {"4·10^-19": 0, "4*10^(-19)": 0, "0": 99, "5e-19": 99, "1e-12": 99}.items():

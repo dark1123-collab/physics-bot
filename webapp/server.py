@@ -342,7 +342,7 @@ async def api_answer(request: web.Request) -> web.Response:
     track_key, section_key, q = QUESTION_INDEX[qid]
     if "typed" in body:
         blank = ans.blank_answer(q)
-        errs = ans.errors(blank, body["typed"]) if blank else None
+        errs = ans.errors(blank, body["typed"], ans.part2_section(track_key, section_key)) if blank else None
         if errs is None:
             raise web.HTTPBadRequest(text="Ответ не распознан")
         left = exam_left(uid)

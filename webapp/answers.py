@@ -196,7 +196,16 @@ def _same(x: float, v: float) -> bool:
     return abs(x - v) <= 1e-9 * abs(v) if v else x == 0
 
 
-def errors(blank: dict, typed) -> int | None:
+def part2_section(track_key: str, section_key: str) -> bool:
+    """Расчётные задачи второй части: ЕГЭ №21–26, ОГЭ №20–22 (task20e/m/t и т.п.)."""
+    m = re.match(r"task(\d+)", section_key or "")
+    if not m:
+        return False
+    n = int(m.group(1))
+    return n in EGE_PART2 if track_key == "ege" else track_key == "oge" and n >= 20
+
+
+def errors(blank: dict, typed, rounded: bool = False) -> int | None:
     """Сколько ошибок в ответе (0 — верно); None — ответ не распознан (пусто или не те символы)."""
     kind = blank["kind"]
     if kind == "number":
@@ -207,7 +216,8 @@ def errors(blank: dict, typed) -> int | None:
             x = parse_number(typed)
         if x is None:
             return None
-        return 0 if _same(x, blank["value"]) or _rounded_ok(typed, x, blank["value"]) else 99
+        # округлённый ответ («0,63» вместо 0,628) — только во второй части; в первой нужен точный
+        return 0 if _same(x, blank["value"]) or (rounded and _rounded_ok(typed, x, blank["value"])) else 99
     if kind == "pm":
         if not isinstance(typed, (list, tuple)) or len(typed) != 2:
             return None
