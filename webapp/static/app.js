@@ -166,7 +166,7 @@
       </button>
       <button class="menu-btn" data-go="sims">
         <span class="ico" style="background:var(--violet-soft)">${SIM_ICON}</span>
-        <span><span class="t">Симуляции</span>${me.premium ? "" : '<span class="badge">Premium</span>'}<span class="s" style="display:block">Маятники, пружины, удар пули — меняй параметры и смотри движение</span></span>
+        <span><span class="t">Симуляции</span>${me.premium ? "" : '<span class="badge">Premium</span>'}<span class="s" style="display:block">Маятник, рычаг, сила Архимеда, удары — 14 сюжетов: меняй числа и смотри движение</span></span>
       </button>
       <button class="menu-btn" data-go="ach">
         <span class="ico" style="background:#fef3c7">${achIcon("star", "#b45309")}</span>

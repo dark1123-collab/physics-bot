@@ -1077,6 +1077,115 @@
     },
   };
 
+  // ---------- 14. Рычаг: правило моментов ----------
+  const lever = {
+    key: "lever",
+    title: "Рычаг",
+    sub: "Грузы на рычаге или стержне с опорой: моменты сил, равновесие, какую силу приложить",
+    params: [
+      { id: "a", label: "Длина рычага слева от опоры", unit: "м", min: 0, max: 4, step: 0.01, value: 0.5 },
+      { id: "b", label: "Длина рычага справа от опоры", unit: "м", min: 0.05, max: 4, step: 0.01, value: 0.5 },
+      { id: "M", label: "Масса рычага M (0 — невесомый)", unit: "кг", min: 0, max: 20, step: 0.1, value: 0 },
+      { id: "m1", label: "Груз слева m₁", unit: "кг", min: 0, max: 100, step: 0.1, value: 0.4 },
+      { id: "d1", label: "Плечо груза слева d₁", unit: "м", min: 0, max: 4, step: 0.01, value: 0.2 },
+      { id: "m2", label: "Груз справа m₂", unit: "кг", min: 0, max: 100, step: 0.1, value: 0.2 },
+      { id: "d2", label: "Плечо груза справа d₂", unit: "м", min: 0, max: 4, step: 0.01, value: 0.4 },
+    ],
+    solve(p) {
+      const d1 = Math.min(p.d1, p.a), d2 = Math.min(p.d2, p.b), c = (p.b - p.a) / 2;   // c — центр масс рычага от опоры (вправо +)
+      const M1 = p.m1 * G * d1, M2 = p.m2 * G * d2, Mr = p.M * G * c;                    // моменты: M1 — против часовой, M2 и Mr (если c > 0) — по часовой
+      const tau = M2 + Mr - M1;                                                         // по часовой стрелке +
+      const eq = Math.abs(tau) < 1e-6 * Math.max(1, M1 + M2 + Math.abs(Mr));
+      const Fup = tau / p.b;                                                             // вертикальная сила на правом конце для равновесия (вверх +)
+      const m2bal = d2 > 0 ? (M1 - Mr) / (G * d2) : NaN;
+      const I = p.m1 * d1 * d1 + p.m2 * d2 * d2 + p.M * ((p.a + p.b) ** 2 / 12 + c * c);
+      return { d1, d2, c, M1, M2, Mr, tau, eq, Fup, m2bal, I, N: (p.M + p.m1 + p.m2) * G };
+    },
+    results(p) {
+      const s = this.solve(p);
+      const rows = [["M_1", `${fmt(s.M1, 3)} Н·м — момент груза слева (против часовой стрелки)`],
+        ["M_2", `${fmt(s.M2, 3)} Н·м — момент груза справа (по часовой стрелке)`]];
+      if (p.M > 0) rows.push(["M_{\\text{р}}", `${fmt(Math.abs(s.Mr), 3)} Н·м — момент силы тяжести рычага${Math.abs(s.c) < 1e-9 ? " (опора под серединой — ноль)" : s.c > 0 ? " (по часовой)" : " (против часовой)"}`]);
+      rows.push(s.eq ? ["", "Рычаг в равновесии: моменты по часовой и против часовой стрелки равны"]
+        : ["", `Рычаг повернётся ${s.tau > 0 ? "по часовой стрелке (правый конец вниз)" : "против часовой стрелки (левый конец вниз)"}`]);
+      if (!s.eq) {
+        rows.push(["F", `${fmt(Math.abs(s.Fup), 3)} Н — такую силу нужно приложить к правому концу ${s.Fup > 0 ? "вверх" : "вниз"}, чтобы уравновесить`]);
+        if (s.m2bal >= 0 && isFinite(s.m2bal)) rows.push(["m_2", `${fmt(s.m2bal, 3)} кг — такой груз справа уравновесил бы рычаг`]);
+      }
+      const task = `Рычаг${p.M > 0 ? ` массой M = ${fmt(p.M, 2)} кг (однородный стержень)` : " (невесомый)"} опирается на опору; длина слева от опоры ${fmt(p.a, 2)} м, справа ${fmt(p.b, 2)} м. Слева на расстоянии d₁ = ${fmt(s.d1, 2)} м от опоры подвешен груз m₁ = ${fmt(p.m1, 2)} кг, справа на расстоянии d₂ = ${fmt(s.d2, 2)} м — груз m₂ = ${fmt(p.m2, 2)} кг. Будет ли рычаг в равновесии? Какую вертикальную силу нужно приложить к правому концу, чтобы он был в равновесии? g = 10 м/с².`;
+      const steps = [
+        ["Рычаг в равновесии, если сумма моментов сил, вращающих его по часовой стрелке, равна сумме моментов против часовой (правило моментов). Момент силы — сила, умноженная на плечо:", ["M = F\\,d"]],
+        ["Момент груза слева (вращает против часовой стрелки):", [`M_1 = m_1 g\\,d_1 = ${tx(p.m1, 2)}\\cdot 10\\cdot ${tx(s.d1, 2)} = ${tx(s.M1, 3)}\\ \\text{Н}\\cdot\\text{м}`]],
+        ["Момент груза справа (по часовой стрелке):", [`M_2 = m_2 g\\,d_2 = ${tx(p.m2, 2)}\\cdot 10\\cdot ${tx(s.d2, 2)} = ${tx(s.M2, 3)}\\ \\text{Н}\\cdot\\text{м}`]],
+      ];
+      if (p.M > 0) steps.push(["Сила тяжести однородного рычага приложена к его середине. Середина находится на расстоянии от опоры", [
+        "c = \\dfrac{b - a}{2}", `c = ${tx(s.c, 3)}\\ \\text{м}`, `M_{\\text{р}} = M g\\,|c| = ${tx(Math.abs(s.Mr), 3)}\\ \\text{Н}\\cdot\\text{м}`]]);
+      steps.push(s.eq ? ["Моменты по часовой и против часовой стрелки равны — рычаг в равновесии.", []]
+        : ["Моменты не равны — рычаг повернётся. Чтобы уравновесить его, к правому концу (плечо b) нужно приложить вертикальную силу F, момент которой компенсирует разность:",
+          ["F\\,b = \\left|M_2 + M_{\\text{р}} - M_1\\right|", `F = ${tx(Math.abs(s.Fup), 3)}\\ \\text{Н}`]]);
+      return { rows, task, steps, note: "Выигрыш в силе равен отношению плеч: чем длиннее плечо, тем меньшая сила нужна для того же момента." };
+    },
+    create(p) {
+      const s = this.solve(p), st = { th: 0, w: 0, t: 0, done: false };
+      const lim = rad(18);
+      return {
+        step(dt) {
+          if (st.done) return;
+          st.t += dt;
+          if (s.eq || s.I <= 0) { if (st.t > 1.2) st.done = true; return; }
+          st.w += ((s.tau * Math.cos(st.th)) / s.I) * dt; st.th += st.w * dt;
+          if (Math.abs(st.th) >= lim) { st.th = Math.sign(st.th) * lim; st.done = true; }
+          if (st.t > 6) st.done = true;
+        },
+        get done() { return st.done; },
+        draw(ctx, W, H) {
+          const span = Math.max(p.a, p.b) * 2 || 1, k = (W - 60) / span;
+          const px = W / 2 - ((p.b - p.a) / 2) * k * 0, py = H * 0.42;
+          const cos = Math.cos(st.th), sin = Math.sin(st.th);
+          const P = (d) => [px + d * k * cos, py + d * k * sin];   // точка рычага на расстоянии d от опоры (вправо +)
+          // опора
+          ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 16, py + 28); ctx.lineTo(px + 16, py + 28); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ground(ctx, py + 28, px - 40, px + 40);
+          // рычаг
+          const [lx, ly] = P(-p.a), [rx, ry] = P(p.b);
+          ctx.strokeStyle = p.M > 0 ? C.woodDark : C.ink; ctx.lineWidth = p.M > 0 ? 8 : 4; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); ctx.stroke();
+          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(px, py, 4, 0, 2 * Math.PI); ctx.fill();
+          // деления через 0,1 м
+          ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1;
+          for (let d = -Math.floor(p.a * 10) / 10; d <= p.b + 1e-9; d += 0.1) { const [x, y] = P(d); ctx.beginPath(); ctx.moveTo(x - 3 * sin, y + 3 * cos); ctx.lineTo(x + 3 * sin, y - 3 * cos); ctx.stroke(); }
+          // грузы
+          const F = 60 / Math.max(p.m1, p.m2, p.M, 0.1) / G;
+          const load = (d, m, col, soft, name) => {
+            if (m <= 0) return;
+            const [x, y] = P(d), h = 30, sz = Math.min(34, 14 + Math.cbrt(m) * 8);
+            ctx.strokeStyle = C.ink; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + h); ctx.stroke();
+            ctx.fillStyle = soft; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(x - sz / 2, y + h, sz, sz); ctx.fill(); ctx.stroke();
+            label(ctx, name, x, y + h + sz / 2, col, "center");
+            arrow(ctx, x, y + h + sz, x, y + h + sz + m * G * F, C.red, 2.2);
+          };
+          load(-s.d1, p.m1, C.blue, C.blueSoft, "m₁"); load(s.d2, p.m2, C.violet, C.violetSoft, "m₂");
+          if (p.M > 0) { const [x, y] = P(s.c); arrow(ctx, x, y, x, y + p.M * G * F, C.red, 2); label(ctx, "Mg", x + 5, y + p.M * G * F - 4, C.red); }
+          // плечи
+          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
+          const yl = py - 22;
+          ctx.beginPath(); ctx.moveTo(px - s.d1 * k * cos, yl); ctx.lineTo(px + s.d2 * k * cos, yl); ctx.stroke(); ctx.setLineDash([]);
+          if (s.d1 > 0) label(ctx, `d₁ = ${fmt(s.d1, 2)} м`, px - (s.d1 * k * cos) / 2, yl - 10, C.blue, "center");
+          if (s.d2 > 0) label(ctx, `d₂ = ${fmt(s.d2, 2)} м`, px + (s.d2 * k * cos) / 2, yl - 10, C.violet, "center");
+          // нужная сила на правом конце
+          if (!s.eq && st.done) {
+            const L = Math.min(60, 20 + Math.abs(s.Fup) * F * G / 2), dir = s.Fup > 0 ? -1 : 1;
+            ctx.setLineDash([4, 3]); arrow(ctx, rx + 10, ry, rx + 10, ry + dir * L, C.green, 2.2); ctx.setLineDash([]);
+            label(ctx, `F = ${fmt(Math.abs(s.Fup), 2)} Н`, rx + 4, ry + dir * (L + 10), C.green, "right");
+          }
+          label(ctx, s.eq ? "равновесие" : s.tau > 0 ? "поворот по часовой" : "поворот против часовой", 12, 16, s.eq ? C.blue : C.red);
+          label(ctx, `↺ ${fmt(s.M1 + Math.max(-s.Mr, 0), 2)}   ↻ ${fmt(s.M2 + Math.max(s.Mr, 0), 2)} Н·м`, W - 12, 16, C.muted, "right");
+        },
+      };
+    },
+  };
+
 
   // Иконки сюжетов для списка: маленькие схемы 32×32, чтобы по картинке было понятно, о чём задача
   const ICON = (body) => `<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -1093,9 +1202,10 @@
     circle: ICON('<circle cx="16" cy="16" r="11" fill="#ede4ff"/><circle cx="16" cy="16" r="1.5" fill="#6d28d9"/><rect x="23" y="13" width="5" height="5" fill="#fff"/><path d="M25.5 11V4M25.5 4l-2 3M25.5 4l2 3" stroke-width="1.6"/>'),
     collide: ICON('<path d="M2 26h28"/><rect x="4" y="15" width="9" height="11" rx="1" fill="#ede4ff"/><rect x="19" y="18" width="8" height="8" rx="1" fill="#ede4ff"/><path d="M5 10h7M10 8l2 2-2 2M27 10h-7M22 8l-2 2 2 2"/>'),
     explode: ICON('<path d="M16 9l2 4 4-2-1 4 4 1-4 2 2 4-4-1-1 4-2-4-2 4-1-4-4 1 2-4-4-2 4-1-1-4 4 2z" fill="#ede4ff"/><path d="M2 16h3M27 16h3"/>'),
+    lever: ICON('<path d="M3 13h26" stroke-width="2.6"/><path d="M16 13l-4 8h8z" fill="#ede4ff"/><path d="M10 25h12"/><path d="M6 13v4M25 13v4" stroke-width="1.4"/><rect x="3" y="17" width="6" height="6" rx="1" fill="#ede4ff"/><rect x="22.5" y="17" width="5" height="5" rx="1" fill="#ede4ff"/>'),
     board: ICON('<path d="M2 27h28"/><rect x="3" y="21" width="22" height="5" rx="1" fill="#ede4ff"/><rect x="7" y="14" width="7" height="7" rx="1" fill="#fff"/><path d="M25 23.5h5M28 21.5l2 2-2 2"/>'),
   };
-  const SIMS = [hemisphere, ballistic, pendulum, spring, incline, projectile, loop, pulley, buoyancy, circle, collide, explode, board];
+  const SIMS = [hemisphere, ballistic, pendulum, spring, incline, projectile, loop, pulley, buoyancy, circle, collide, explode, board, lever];
 
   // opts.params — числа из условия задачи (ползунок встанет на ближайшее деление, а считаем по точным);
   // opts.embedded — симуляция под решением задачи из банка: свой разбор не показываем, решение уже есть выше.
