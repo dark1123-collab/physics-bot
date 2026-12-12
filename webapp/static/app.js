@@ -188,7 +188,11 @@
     $screen.querySelector('[data-go="sims"]').onclick = showSims;
     $screen.querySelector('[data-go="plan"]').onclick = showPlan;
     showDailyCard();
-    $screen.querySelector('[data-go="mistakes"]').onclick = () => (me.mistakes || me.reviews ? startSession("mistakes") : null);
+    $screen.querySelector('[data-go="mistakes"]').onclick = () => {
+      if (me.mistakes || me.reviews) return startSession("mistakes");
+      haptic("warning");
+      alert("Ошибок пока нет. Сюда попадут задачи, в которых ты ошибёшься.");
+    };
   }
 
   // ───── Задача дня: одна на всех, своя для ЕГЭ и ОГЭ, новая в полночь по Москве
@@ -918,6 +922,18 @@
     const box = document.getElementById("buy");
     if (!box) return;
     const me = state.me;
+    if (me.premium && me.paid === false) {
+      // пробные или бонусные дни: показываем, до какого числа, и даём оформить Premium заранее
+      box.outerHTML = `<div id="buy">
+          <div class="card"><div class="h2">Бесплатный Premium до ${esc(me.premium_until)}</div>
+          <div class="muted">Пробные или бонусные дни. Чтобы Premium не прервался, оформите его заранее.</div></div>
+          <button class="btn violet" data-plan="month">${me.prices.month} звёзд в месяц</button>
+          <button class="btn ghost" data-plan="season">${me.prices.season} звёзд — до ${esc(me.season_until)}</button>
+          <div class="muted" style="text-align:center;font-size:13px">Оплата звёздами Telegram. Подписку можно отменить в любой момент</div>
+        </div>`;
+      $screen.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = () => buy(b.dataset.plan, b)));
+      return;
+    }
     if (me.premium) {
       box.outerHTML = me.premium_until
         ? `<div class="card"><div class="h2">Premium активен до ${esc(me.premium_until)}</div>
@@ -992,7 +1008,7 @@
 
   async function showProbnik() {
     stopTimer();
-    setTab("probnik"); setTitle("Пробник", false); state.session = null; state.prob = null;
+    setTab("probnik"); setTitle("Пробник", false); state.session = null; state.prob = null; state.cardsScreen = null;
     render('<div class="loading">Загрузка…</div>');
     const t = navId;
     let d;

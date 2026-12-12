@@ -104,7 +104,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             r"За $Q = 136 - 100 = 36$ кДж температура выросла на $\Delta T = 293 - 273 = 20$ К." "\n"
-            r"$$c = \frac{Q}{m\Delta T} = \frac{36\,000}{2 \cdot 20} = 900\ \text{Дж/(кг·К)}$$"
+            r"$$c = \frac{Q}{m\Delta T} = \frac{36\,000}{2 \cdot 20} = 900\ \text{Дж/(кг}\cdot\text{К)}$$"
         ),
         "source": "Демоверсия 2020",
     },
@@ -115,7 +115,7 @@ QUESTIONS = [
         "correct": 2,
         "explanation": (
             "Каждые 20 кДж поднимают температуру на 100 К.\n"
-            r"$$c = \frac{Q}{m\Delta T} = \frac{20\,000}{0{,}4 \cdot 100} = 500\ \text{Дж/(кг·К)}$$"
+            r"$$c = \frac{Q}{m\Delta T} = \frac{20\,000}{0{,}4 \cdot 100} = 500\ \text{Дж/(кг}\cdot\text{К)}$$"
         ),
         "source": "ЕГЭ 2026 резервная волна, Центр",
     },
@@ -285,7 +285,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Деталь получила $136 - 100 = 36$ кДж и нагрелась на $293 - 273 = 20$ К:\n"
-            r"$$c = \frac{Q}{m\Delta T} = \frac{36\,000}{3{,}6 \cdot 20} = 500\ \text{Дж/(кг·К)}$$"
+            r"$$c = \frac{Q}{m\Delta T} = \frac{36\,000}{3{,}6 \cdot 20} = 500\ \text{Дж/(кг}\cdot\text{К)}$$"
         ),
         "source": "ЕГЭ 2026 резервная волна, Центр",
     },

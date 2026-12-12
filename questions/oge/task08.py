@@ -59,7 +59,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "По графику на нагревание на 300 °C ушло 300 кДж.\n"
-            r"$$c = \frac{Q}{m\Delta t} = \frac{300\,000}{5 \cdot 300} = 200\ \text{Дж/(кг·°C)}$$"
+            r"$$c = \frac{Q}{m\Delta t} = \frac{300\,000}{5 \cdot 300} = 200\ \text{Дж/(кг}\cdot\text{°C)}$$"
         ),
         "source": "Банк ФИПИ",
     },
@@ -90,7 +90,7 @@ QUESTIONS = [
         "explanation": (
             "Твёрдое состояние — участок до горизонтальной площадки: нагрев с 30 до 80 °C за 300 кДж.\n"
             r"$$c = \frac{Q}{m\Delta t} = \frac{300\,000}{5 \cdot 50}$$" "\n"
-            r"$$c = 1200\ \text{Дж/(кг·°C)}$$"
+            r"$$c = 1200\ \text{Дж/(кг}\cdot\text{°C)}$$"
         ),
         "source": "Банк ФИПИ",
     },
@@ -112,7 +112,7 @@ QUESTIONS = [
         "correct": 2,
         "explanation": (
             "Для нагревания 1 кг на 10 °C первому веществу нужно 2 кДж:\n"
-            r"$$c = \frac{Q}{m\Delta t} = \frac{2000}{1 \cdot 10} = 200\ \text{Дж/(кг·°C)}$$" "\n"
+            r"$$c = \frac{Q}{m\Delta t} = \frac{2000}{1 \cdot 10} = 200\ \text{Дж/(кг}\cdot\text{°C)}$$" "\n"
             "Столбики плавления здесь не нужны."
         ),
         "source": "Банк ФИПИ",
@@ -129,7 +129,7 @@ QUESTIONS = [
         "correct": 3,
         "explanation": (
             "Твёрдое вещество нагревается до 250 °C (дальше — площадка плавления). От 50 до 150 °C ушло 2,4 кДж:\n"
-            r"$$c = \frac{Q}{m\Delta t} = \frac{2400}{0{,}1 \cdot 100} = 240\ \text{Дж/(кг·°C)}$$"
+            r"$$c = \frac{Q}{m\Delta t} = \frac{2400}{0{,}1 \cdot 100} = 240\ \text{Дж/(кг}\cdot\text{°C)}$$"
         ),
         "source": "Банк ФИПИ",
     },

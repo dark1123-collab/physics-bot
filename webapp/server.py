@@ -9,6 +9,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import os
 import random
 import re
@@ -109,6 +110,7 @@ def premium_info(user_id: int) -> dict:
         "premium": is_premium(user_id),
         "premium_until": msk_date(until),
         "subscribed": core.has_active_subscription(user_id),
+        "paid": core.paid_premium(user_id),
         "trial_available": core.trial_available(user_id),
         "trial_days": core.TRIAL_DAYS,
         "prices": core.PREMIUM_PLANS,
@@ -335,7 +337,7 @@ async def api_answer(request: web.Request) -> web.Response:
     uid = current_user(request)["id"]
     body = await request.json()
     qid = body.get("id")
-    if qid not in QUESTION_INDEX:
+    if qid not in QUESTION_INDEX or QUESTION_INDEX[qid][2].get("probnik_only"):
         raise web.HTTPNotFound(text="Вопрос не найден")
     track_key, section_key, q = QUESTION_INDEX[qid]
     if "typed" in body:
@@ -349,7 +351,7 @@ async def api_answer(request: web.Request) -> web.Response:
         correct = errs == 0
     else:
         choice = body.get("choice")
-        if not isinstance(choice, int) or not 0 <= choice < len(q["options"]):
+        if not isinstance(choice, int) or isinstance(choice, bool) or not 0 <= choice < len(q["options"]):
             raise web.HTTPBadRequest(text="Нет такого варианта")
         correct = choice == q["correct"]
     rewards = core.record_answer(uid, core_section_key(track_key, section_key), correct, qid,
@@ -384,6 +386,18 @@ async def telegram_notify(token: str, chat_id: int, text: str) -> None:
 # ───────────── приложение
 
 @web.middleware
+async def bad_input(request: web.Request, handler):
+    """Кривое тело запроса (не JSON, не объект, не те типы полей) — 400, а не 500."""
+    try:
+        return await handler(request)
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as e:
+        if not request.path.startswith("/api/"):
+            raise
+        logging.warning("bad input %s %s: %r", request.method, request.path, e, exc_info=True)
+        raise web.HTTPBadRequest(text="Некорректный запрос") from None
+
+
+@web.middleware
 async def no_cache_html(request: web.Request, handler):
     resp = await handler(request)
     if request.path == "/" or request.path.endswith(".html"):
@@ -409,7 +423,7 @@ async def index(request: web.Request) -> web.Response:
 
 
 def make_app(token: str | None = None) -> web.Application:
-    app = web.Application(middlewares=[no_cache_html])
+    app = web.Application(middlewares=[bad_input, no_cache_html])
     app["token"] = bot_token() if token is None else token
     app["auth"] = current_user
     app["premium"] = is_premium

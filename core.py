@@ -276,6 +276,16 @@ def premium_until(user_id: int) -> datetime | None:
     return until if until and until > datetime.utcnow() else None
 
 
+def paid_premium(user_id: int) -> bool:
+    """Действует ли оплаченный Premium (месяц или сезон), а не только пробные или бонусные дни."""
+    conn = connect()
+    row = conn.execute(
+        "SELECT 1 FROM premium_payments WHERE user_id = ? AND plan IN ('month', 'season') AND refunded = 0 "
+        "AND until > ?", (user_id, datetime.utcnow().isoformat())).fetchone()
+    conn.close()
+    return row is not None
+
+
 def trial_available(user_id: int) -> bool:
     """Пробные дни — один раз и только тем, кто ещё ни разу не оформлял Premium (бонус за приглашения не в счёт)."""
     conn = connect()
@@ -498,11 +508,21 @@ def _days_word(n: int) -> str:
     return "дней"
 
 
+def msk_today():
+    """Сегодняшняя дата по Москве: «день» серии, лимитов и задачи дня — московский."""
+    return (datetime.utcnow() + timedelta(hours=3)).date()
+
+
+def msk_day_start_utc() -> str:
+    """Начало московских суток в UTC — для сравнения с created_at (UTC, isoformat)."""
+    return (datetime.combine(msk_today(), datetime.min.time()) - timedelta(hours=3)).isoformat()
+
+
 def update_streak(user_id: int) -> int:
     """Обновляет серию пользователя при ответе на вопрос и возвращает текущую
     длину серии. Серия растёт, если пользователь отвечал вчера, сохраняется,
     если уже отвечал сегодня, и сбрасывается до 1 при любом другом раскладе."""
-    today = datetime.utcnow().date()
+    today = msk_today()
     conn = connect()
     row = conn.execute(
         "SELECT current_streak, longest_streak, last_activity_date FROM users WHERE user_id = ?",
@@ -544,7 +564,7 @@ def get_streak(user_id: int) -> dict:
     longest = longest or 0
     if last_date_str:
         last_date = datetime.strptime(last_date_str, "%Y-%m-%d").date()
-        if last_date < datetime.utcnow().date() - timedelta(days=1):
+        if last_date < msk_today() - timedelta(days=1):
             current = 0  # серия прервалась, но ещё не сброшена в БД до следующего ответа
     return {"current": current, "longest": longest}
 
@@ -588,7 +608,7 @@ def mark_reminder_sent(user_id: int) -> None:
 def get_streak_reminder_users() -> list[tuple[int, int]]:
     """Пользователи, у которых серия жива, но сегодня они ещё не отвечали —
     им и напоминаем не терять серию."""
-    yesterday = (datetime.utcnow().date() - timedelta(days=1)).isoformat()
+    yesterday = (msk_today() - timedelta(days=1)).isoformat()
     conn = connect()
     rows = conn.execute(
         "SELECT user_id, current_streak FROM users WHERE last_activity_date = ?",
@@ -738,19 +758,19 @@ def get_section_stats(user_id: int) -> dict[str, dict]:
 
 
 def answered_today(user_id: int) -> int:
-    """Сколько ответов пользователь дал сегодня (UTC) — для экрана серии."""
+    """Сколько ответов пользователь дал сегодня (по Москве) — для экрана серии."""
     conn = connect()
     n = conn.execute("SELECT COUNT(*) FROM answers WHERE user_id = ? AND created_at >= ?",
-                     (user_id, datetime.utcnow().strftime("%Y-%m-%d"))).fetchone()[0]
+                     (user_id, msk_day_start_utc())).fetchone()[0]
     conn.close()
     return n
 
 
 def exam_questions_today(user_id: int) -> set[str]:
-    """Вопросы, на которые сегодня (UTC) вписан ответ в режиме «как на экзамене»."""
+    """Вопросы, на которые сегодня (по Москве) вписан ответ в режиме «как на экзамене»."""
     conn = connect()
     rows = conn.execute(
         "SELECT DISTINCT question_id FROM answers WHERE user_id = ? AND mode = 'exam' AND created_at >= ?",
-        (user_id, datetime.utcnow().strftime("%Y-%m-%d"))).fetchall()
+        (user_id, msk_day_start_utc())).fetchall()
     conn.close()
     return {r[0] for r in rows}

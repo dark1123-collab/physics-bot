@@ -55,9 +55,11 @@ def parse_number(text) -> float | None:
     if m:
         base, exp = parse_number(m.group(1)), m.group(2).translate(_SUPD).replace("−", "-")
         try:
-            return None if base is None else base * 10 ** int(exp)
+            e = int(exp)
         except ValueError:
             return None
+        # показатель ограничен: 10**N с огромным N считается долго и блокирует сервер
+        return None if base is None or abs(e) > 60 else base * 10.0 ** e
     try:
         return float(t.replace("−", "-").replace(",", ".").replace(" ", ""))
     except ValueError:
@@ -176,10 +178,17 @@ def _rounded_ok(typed: str, x: float, v: float) -> bool:
     m = _POW.fullmatch(t)
     mant, exp = (m.group(1), int(m.group(2).translate(_SUPD).replace("−", "-"))) if m else (t, 0)
     frac = re.search(r"[.,](\d+)$", mant)
+    if not m and not frac:
+        return False          # целое без степени — только точно («10» при ответе 10,3 — неверно)
+    if abs(exp) > 60:
+        return False
     ulp = 10.0 ** (exp - (len(frac.group(1)) if frac else 0))
     if _sig(mant) < 2 or _sig(f"{abs(v):.12e}".split("e")[0].rstrip("0")) < 3:
         return False
     return abs(x - v) < ulp / 2 * (1 - 1e-9)
+
+
+_UNIT_TAIL = re.compile(r"(?<=[\d)])\s*[A-Za-zА-Яа-яЁёΩμ°%][A-Za-zА-Яа-яЁёΩμ°%/·*.²³⁻¹\s^\d()-]*$")
 
 
 def _same(x: float, v: float) -> bool:
@@ -192,6 +201,10 @@ def errors(blank: dict, typed) -> int | None:
     kind = blank["kind"]
     if kind == "number":
         x = parse_number(typed)
+        if x is None:
+            # «2,5 м/с» — единицы писать не нужно, но и ошибкой распознавания это не считаем
+            typed = _UNIT_TAIL.sub("", str(typed))
+            x = parse_number(typed)
         if x is None:
             return None
         return 0 if _same(x, blank["value"]) or _rounded_ok(typed, x, blank["value"]) else 99

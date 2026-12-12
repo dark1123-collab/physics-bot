@@ -205,6 +205,37 @@ async def check_api():
             r = await client.post("/api/answer", json={"id": q["id"], "typed": "abc"}, headers=h)
             if r.status != 400:
                 fail(f"ввод «abc»: {r.status}")
+            # огромная степень не вешает сервер и не даёт 500; единицы в ответе отрезаются
+            t0 = time.time()
+            for big in ("1*10^400", "1·10^10000000", "10^100000000"):
+                r = await client.post("/api/answer", json={"id": q["id"], "typed": big}, headers=h)
+                if r.status not in (200, 400):
+                    fail(f"ввод «{big}»: {r.status}")
+            if time.time() - t0 > 2:
+                fail("ответ с огромной степенью считается слишком долго")
+            if blank["kind"] == "number":
+                res = await (await client.post("/api/answer", json={"id": q["id"], "typed": good + " м/с"}, headers=h)).json()
+                if not res["correct"]:
+                    fail(f"«{good} м/с» не засчитан")
+        # кривые тела запросов — 400, не 500
+        for path, body in (("/api/answer", [1, 2]), ("/api/answer", None), ("/api/answer", "s"), ("/api/answer", {"id": [1]}),
+                           ("/api/cards/mark", {"id": ["x"]}), ("/api/profile", [1]), ("/api/premium/invoice", "x"),
+                           ("/api/answer", {"id": qs[0]["id"], "choice": True})):
+            r = await client.post(path, json=body, headers=h)
+            if r.status != 400:
+                fail(f"{path} {body!r}: {r.status}")
+        r = await client.post("/api/answer", data="not json", headers=h)
+        if r.status != 400:
+            fail(f"не-JSON: {r.status}")
+        r = await client.get("/api/probnik/99999999999999999999999", headers=h)
+        if r.status not in (400, 404):
+            fail(f"огромный id пробника: {r.status}")
+        # задачи «только для пробника» через /api/answer не отдаются
+        po = next((k for k, v in QUESTION_INDEX.items() if v[2].get("probnik_only")), None)
+        if po:
+            r = await client.post("/api/answer", json={"id": po, "choice": 0}, headers=h)
+            if r.status != 404:
+                fail(f"задача только для пробника через /api/answer: {r.status}")
 
         # по умолчанию тренировка без лимитов
         if server.FREE_EXAM_PER_DAY is not None or server.FREE_MISTAKES is not None or me["exam_left"] is not None:

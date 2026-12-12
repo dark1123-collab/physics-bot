@@ -258,7 +258,7 @@ QUESTIONS = [
             r"$$t = \sqrt{\frac{2h}{g}} = \sqrt{\frac{2 \cdot 5}{10}} = 1\ \text{с}, \quad v_{\text{с}} = \frac{L}{t} = 600\ \text{м/с}$$" "\n"
             "\n"
             "2) Закон сохранения импульса:\n"
-            r"$$Mv = m_{\text{с}} v_{\text{с}} = 6000\ \text{кг·м/с}$$" "\n"
+            r"$$Mv = m_{\text{с}} v_{\text{с}} = 6000\ \text{кг}\cdot\text{м/с}$$" "\n"
             "\n"
             "3) Энергия отдачи:\n"
             r"$$\eta\,\frac{Mv^2}{2} = \frac{kx^2}{2} \Rightarrow \frac{Mv^2}{2} = \frac{kx^2}{2\eta}$$" "\n"

@@ -135,6 +135,11 @@ async def api_save(request: web.Request) -> web.Response:
         except (TypeError, ValueError):
             raise web.HTTPBadRequest(text="Дата в формате ГГГГ-ММ-ДД")
     conn = core.connect()
+    # поле, которого нет в запросе, не трогаем (null — явная очистка)
+    old = conn.execute("SELECT goal, exam_date FROM user_profile WHERE user_id = ?", (uid,)).fetchone()
+    if old:
+        goal = goal if "goal" in body else old[0]
+        when = when if "date" in body else old[1]
     conn.execute("INSERT OR REPLACE INTO user_profile (user_id, exam, goal, exam_date) VALUES (?, ?, ?, ?)",
                  (uid, exam, goal, when))
     conn.commit()

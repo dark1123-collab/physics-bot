@@ -132,18 +132,32 @@ def expired(a: dict, now: datetime | None = None) -> bool:
 
 # ───────────── подсчёт
 
+# Задания части 1, где у нас в базе варианты ответа, а на экзамене вписывают число.
+# Варианты в пробнике — подсказка, поэтому для них бланк задан вручную.
+BLANK_OVERRIDES = {
+    "ege:8b8ae6917f": {"kind": "number", "value": 6.0, "unit": "клеток", "shown": "6"},
+    "ege:5ef79c8a38": {"kind": "number", "value": 1430.0, "unit": "", "shown": "Z = 14, A = 30 (в бланке: 1430)",
+                       "hint": "Сначала Z, потом A — цифры подряд, без пробелов (например, 1225)"},
+    "ege:9656d78534": {"kind": "number", "value": 3.0, "unit": "", "shown": "3"},
+}
+
+
+def exam_blank(q: dict) -> dict | None:
+    return BLANK_OVERRIDES.get(q.get("id")) or ans.blank_answer(q)
+
+
 def item_view(i: int, item: dict) -> dict:
     q = QUESTION_INDEX[item["qid"]][2]
     n = item["n"]
     part2 = n in ans.EGE_PART2
-    blank = None if part2 else ans.blank_answer(q)
+    blank = None if part2 else exam_blank(q)
     return {
         "i": i, "n": n, "max": ans.EGE_MAX[n], "part2": part2,
         "text": ans.question_text_for_blank(q, blank),
         "image": "/" + q["image"].replace("\\", "/") if q.get("image") else None,
         "kind": blank["kind"] if blank else None,
         "unit": blank["unit"] if blank else None,
-        "hint": ans.hint(blank) if blank else None,
+        "hint": (blank.get("hint") or ans.hint(blank)) if blank else None,
         "options": q["options"] if not part2 and not blank else None,
     }
 
@@ -151,7 +165,7 @@ def item_view(i: int, item: dict) -> dict:
 def score_item(item: dict, answer) -> int:
     q = QUESTION_INDEX[item["qid"]][2]
     n = item["n"]
-    blank = ans.blank_answer(q)
+    blank = exam_blank(q)
     if answer is None:
         return 0
     if isinstance(answer, dict) and "choice" in answer:
@@ -181,7 +195,7 @@ def results(a: dict) -> dict:
         mx = ans.EGE_MAX[n]
         max_total += mx
         answer = a["answers"].get(str(i))
-        blank = ans.blank_answer(q)
+        blank = exam_blank(q)
         if n in ans.EGE_PART2:
             pts = a["self_scores"].get(str(i))
         else:
@@ -327,6 +341,11 @@ async def api_get(request: web.Request) -> web.Response:
     return web.json_response(attempt_payload(a))
 
 
+def _int(x) -> bool:
+    """Целое число, но не True/False (bool в Python — подкласс int)."""
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
 async def api_save_answer(request: web.Request) -> web.Response:
     uid = auth_user(request)
     a = load(int(request.match_info["id"]), uid)
@@ -334,12 +353,12 @@ async def api_save_answer(request: web.Request) -> web.Response:
         raise web.HTTPConflict(text="Время вышло — пробник завершён")
     body = await request.json()
     i = body.get("i")
-    if not isinstance(i, int) or not 0 <= i < len(a["items"]) or a["items"][i]["n"] in ans.EGE_PART2:
+    if not _int(i) or not 0 <= i < len(a["items"]) or a["items"][i]["n"] in ans.EGE_PART2:
         raise web.HTTPBadRequest(text="Нет такого задания")
     value = body.get("value")
     if value in (None, "", [], ["", ""]):
         a["answers"].pop(str(i), None)
-    elif isinstance(value, dict) and isinstance(value.get("choice"), int):
+    elif isinstance(value, dict) and _int(value.get("choice")):
         a["answers"][str(i)] = {"choice": value["choice"]}
     elif isinstance(value, list) and len(value) == 2:
         a["answers"][str(i)] = [str(value[0])[:20], str(value[1])[:20]]
@@ -363,9 +382,9 @@ async def api_self_score(request: web.Request) -> web.Response:
         raise web.HTTPConflict(text="Сначала завершите пробник")
     body = await request.json()
     i, pts = body.get("i"), body.get("points")
-    if not isinstance(i, int) or not 0 <= i < len(a["items"]) or a["items"][i]["n"] not in ans.EGE_PART2:
+    if not _int(i) or not 0 <= i < len(a["items"]) or a["items"][i]["n"] not in ans.EGE_PART2:
         raise web.HTTPBadRequest(text="Нет такого задания второй части")
-    if not isinstance(pts, int) or not 0 <= pts <= ans.EGE_MAX[a["items"][i]["n"]]:
+    if not _int(pts) or not 0 <= pts <= ans.EGE_MAX[a["items"][i]["n"]]:
         raise web.HTTPBadRequest(text="Неверный балл")
     a["self_scores"][str(i)] = pts
     r = results(a)
