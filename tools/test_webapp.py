@@ -244,9 +244,10 @@ async def check_api():
             if r.status != 404:
                 fail(f"задача только для пробника через /api/answer: {r.status}")
 
-        # по умолчанию тренировка без лимитов
-        if server.FREE_EXAM_PER_DAY is not None or server.FREE_MISTAKES is not None or me["exam_left"] is not None:
-            fail(f"лимиты включены: {server.FREE_EXAM_PER_DAY}, {server.FREE_MISTAKES}, {me['exam_left']}")
+        # «как на экзамене» — 20 задач в день бесплатно (у Premium — без лимита); «Работа над ошибками» без лимита
+        if server.FREE_EXAM_PER_DAY != 20 or server.FREE_MISTAKES is not None:
+            fail(f"лимиты: {server.FREE_EXAM_PER_DAY}, {server.FREE_MISTAKES}")
+        saved_limit = server.FREE_EXAM_PER_DAY
         # если лимит включить — FREE_EXAM_PER_DAY разных задач в день, дальше 402
         server.FREE_EXAM_PER_DAY = 5
         h2 = {"X-Init-Data": init_data(77)}
@@ -267,7 +268,7 @@ async def check_api():
         me2 = await (await client.get("/api/me", headers=h2)).json()
         if me2["exam_left"] != 0 or me2["exam_limit"] != server.FREE_EXAM_PER_DAY:
             fail(f"/api/me после лимита: {me2}")
-        server.FREE_EXAM_PER_DAY = None
+        server.FREE_EXAM_PER_DAY = saved_limit
 
         # названия без значков-эмодзи
         for t in tracks:

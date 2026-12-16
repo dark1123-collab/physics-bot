@@ -34,9 +34,9 @@ DEV = os.environ.get("WEBAPP_DEV") == "1"
 # Тестировщики: могут включать себе Premium переключателем в приложении (без оплаты).
 TESTERS = {881618387} | {int(x) for x in os.environ.get("WEBAPP_TESTERS", "").split(",") if x.strip().isdigit()}
 INIT_DATA_MAX_AGE = 24 * 3600
-# Тренировка бесплатна без ограничений; Premium — пробник, свой вариант, прогноз балла, повтор ошибок.
-# Лимиты можно включить обратно числом: задач в день «как на экзамене» / ошибок в «Работе над ошибками».
-FREE_EXAM_PER_DAY: int | None = None
+# Квиз бесплатен без ограничений; «как на экзамене» — 20 разных задач в день бесплатно, с Premium без лимита.
+# None — без лимита. FREE_MISTAKES — лимит ошибок в «Работе над ошибками» (выключен).
+FREE_EXAM_PER_DAY: int | None = 20
 FREE_MISTAKES: int | None = None
 TRACK_ORDER = ["ege", "oge", "grades_7_9"]
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "physics112_bot")
