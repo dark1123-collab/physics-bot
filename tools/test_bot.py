@@ -468,7 +468,7 @@ async def test_stats_and_streak() -> None:
     conn = sqlite3.connect(core.DB_PATH)
 
     def set_last(days_ago, streak):
-        d = (datetime.utcnow().date() - timedelta(days=days_ago)).isoformat()
+        d = (core.msk_today() - timedelta(days=days_ago)).isoformat()  # серия — по московским суткам
         conn.execute("UPDATE users SET last_activity_date=?, current_streak=? WHERE user_id=?", (d, streak, uid))
         conn.commit()
 

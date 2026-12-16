@@ -333,6 +333,23 @@ async def check_api():
             fail("подарок Premium не сработал")
         if not core.trial_available(GIFT_UID):
             fail("подарок съел пробные дни")
+        # сообщения об ошибках и ошибки JS: пустое и кривое — 400, нормальное — сохраняется и видно в сводке
+        sent = []
+        async def grab(token, chat, text): sent.append((chat, text))
+        old_notify = client.server.app["notify"]; client.server.app["notify"] = grab
+        for bad in ([], {"text": ""}, {"text": "   "}, {"text": True}):
+            if (await client.post("/api/report", json=bad, headers=hg)).status != 400:
+                fail(f"сообщение принято: {bad}")
+        qid0 = next(iter(QUESTION_INDEX))
+        if (await client.post("/api/report", json={"qid": qid0, "text": "опечатка", "screen": "ЕГЭ №4"}, headers=hg)).status != 200:
+            fail("сообщение об ошибке не принято")
+        if not sent or sent[0][0] not in admin.ADMIN_IDS or qid0 not in sent[0][1]:
+            fail(f"админу не пришло: {sent}")
+        client.server.app["notify"] = old_notify
+        await client.post("/api/log", json={"msg": "TypeError: x is undefined", "src": "app.js", "line": "1:2"}, headers=hg)
+        st = await (await client.get("/api/admin/stats", headers=ha)).json()
+        if st["feedback"]["reports_d7"] != 1 or st["feedback"]["reports"][0]["qid"] != qid0 or st["feedback"]["js_d1"] != 1:
+            fail(f"сводка сообщений: {st['feedback']}")
         if "Сводка" not in admin.digest() or not admin.users_csv().decode("utf-8").startswith("\ufeffid;"):
             fail("сводка / CSV")
         tester = next(iter(server.TESTERS))

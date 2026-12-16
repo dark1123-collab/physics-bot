@@ -232,7 +232,7 @@ button:not(:disabled):active { transform: scale(.97); filter: brightness(.95); }
 @media (prefers-reduced-motion: reduce) { #screen.anim-fwd, #screen.anim-back, #screen.anim-fade, .skel { animation: none; } }
 
 /* Админ */
-.ad-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 6px; }
+.ad-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 6px; }
 .ad-tiles div { background: var(--bg); border-radius: 14px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ad-tiles b { font-size: 20px; font-weight: 800; }
 .ad-tiles b small { font-size: 12px; color: var(--muted); font-weight: 700; }
@@ -256,3 +256,15 @@ button:not(:disabled):active { transform: scale(.97); filter: brightness(.95); }
 .ad-hard { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
 .ad-q { color: var(--muted); font-size: 13px; }
 .ad-user { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); margin-top: 6px; }
+.rep-link { align-self: center; color: var(--muted); font-size: 13px; }
+.rep-form { gap: 10px; }
+.rep-form textarea { width: 100%; box-sizing: border-box; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; resize: vertical; background: var(--bg); }
+.rep-form textarea:focus { outline: none; border-color: var(--blue); }
+
+/* Вердикт и решение раскрываются мягко; значок активной вкладки чуть «подпрыгивает» */
+@keyframes softIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.verdict, .card.solution, .card.extra, .rep-form { animation: softIn .22s ease-out both; }
+.tabs button { transition: color .2s ease; }
+.tabs button svg { transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.tabs button.on svg { transform: translateY(-2px) scale(1.1); }
+@media (prefers-reduced-motion: reduce) { .verdict, .card.solution, .card.extra, .rep-form { animation: none; } .tabs button svg { transition: none; } .tabs button.on svg { transform: none; } }

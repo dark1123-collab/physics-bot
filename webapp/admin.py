@@ -6,7 +6,10 @@
 GET  /api/admin/stats
 GET  /api/admin/user?q=<id или часть имени>
 POST /api/admin/premium {"uid": int, "days": 1..365}
+POST /api/report {"qid"?: str, "text": str, "screen"?: str} — ученик сообщает об ошибке (в задаче или в приложении)
+POST /api/log {"msg", "src", "line", "screen"} — ошибка JavaScript на устройстве ученика (не больше 20 в час с человека)
 """
+import logging
 import os
 import re
 import time
@@ -22,6 +25,15 @@ ADMIN_IDS = {881618387}
 STARTED = time.time()
 # счётчики с момента запуска сервера (заполняет middleware в server.py)
 METRICS = {"requests": 0, "ms_total": 0.0, "slow": 0, "status": defaultdict(int)}
+
+
+def _init_db() -> None:
+    conn = core.connect()
+    conn.execute("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, "
+                 "kind TEXT NOT NULL, qid TEXT, text TEXT NOT NULL, ctx TEXT, created_at TEXT NOT NULL)")
+    conn.execute("CREATE INDEX IF NOT EXISTS feedback_kind ON feedback (kind, id)")
+    conn.commit()
+    conn.close()
 
 
 def is_admin(uid: int) -> bool:
@@ -167,6 +179,14 @@ def collect() -> dict:
                   "learned": one("SELECT COUNT(*) FROM card_progress WHERE box >= ?", core.CARD_LEARNED_BOX),
                   "d7": one("SELECT COUNT(*) FROM card_progress WHERE updated_at >= ?", d7)},
     }
+    _init_db()
+    reports = [{"uid": u, "qid": qid, "text": t, "ctx": c, "at": _d(at)} for u, qid, t, c, at in
+               q("SELECT user_id, qid, text, ctx, created_at FROM feedback WHERE kind = 'report' ORDER BY id DESC LIMIT 15")]
+    js_errors = [{"text": t, "ctx": c, "n": n, "at": _d(at)} for t, c, n, at in
+                 q("SELECT text, MAX(ctx), COUNT(*), MAX(created_at) FROM feedback WHERE kind = 'js' AND created_at >= ? "
+                   "GROUP BY text ORDER BY COUNT(*) DESC LIMIT 10", d7)]
+    feedback = {"reports": reports, "reports_d7": one("SELECT COUNT(*) FROM feedback WHERE kind = 'report' AND created_at >= ?", d7),
+                "js_errors": js_errors, "js_d1": one("SELECT COUNT(*) FROM feedback WHERE kind = 'js' AND created_at >= ?", _since(0))}
     conn.close()
 
     # ── техническое
@@ -178,7 +198,8 @@ def collect() -> dict:
         "slow": m["slow"], "errors_4xx": sum(v for k, v in m["status"].items() if 400 <= k < 500 and k not in (401, 402, 404)),
         "errors_5xx": sum(v for k, v in m["status"].items() if k >= 500),
     }
-    return {"at": _msk_now().strftime("%d.%m.%Y %H:%M"), "users": users, "money": money, "learning": learning, "tech": tech}
+    return {"at": _msk_now().strftime("%d.%m.%Y %H:%M"), "users": users, "money": money, "learning": learning,
+            "feedback": feedback, "tech": tech}
 
 
 def _num(key: str) -> int:
@@ -209,6 +230,7 @@ def digest(s: dict | None = None) -> str:
         f"📝 Ответов: сегодня <b>{le['answers']['today']}</b> · 7 дней {le['answers']['d7']} · верно {pc(le['answers']['pct'])}\n"
         f"🕓 Пробников: начато {le['probnik']['started']}, закончено {le['probnik']['finished']}"
         + (f", средний первичный {le['probnik']['avg_full']}" if le["probnik"]["avg_full"] is not None else "")
+        + f"\n\n🐞 Жалоб за неделю: {s['feedback']['reports_d7']} · ошибок JS сегодня: {s['feedback']['js_d1']}"
     )
 
 
@@ -287,7 +309,75 @@ async def api_premium(request: web.Request) -> web.Response:
     return web.json_response({"until": (until + timedelta(hours=3)).strftime("%d.%m.%Y")})
 
 
+_LOG_RATE: dict[int, list[float]] = defaultdict(list)
+
+
+def _rate_ok(uid: int, limit: int) -> bool:
+    now = time.time()
+    hits = _LOG_RATE[uid] = [t for t in _LOG_RATE[uid] if now - t < 3600]
+    if len(hits) >= limit:
+        return False
+    hits.append(now)
+    return True
+
+
+def _save_feedback(uid: int, kind: str, text: str, qid: str | None, ctx: str | None) -> None:
+    _init_db()
+    conn = core.connect()
+    conn.execute("INSERT INTO feedback (user_id, kind, qid, text, ctx, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                 (uid, kind, qid, text, ctx, datetime.utcnow().isoformat()))
+    conn.commit()
+    conn.close()
+
+
+def _str(body: dict, key: str, limit: int) -> str | None:
+    v = body.get(key)
+    return str(v)[:limit] if isinstance(v, (str, int, float)) and not isinstance(v, bool) and str(v).strip() else None
+
+
+async def api_report(request: web.Request) -> web.Response:
+    """Ученик сообщает об ошибке: в задаче (qid) или вообще в приложении. Админу — сразу сообщение в бот."""
+    user = request.app["auth"](request)
+    uid = user["id"]
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text="Некорректный запрос")
+    text = _str(body, "text", 1000)
+    if not text:
+        raise web.HTTPBadRequest(text="Опиши, что не так")
+    if not _rate_ok(-uid, 10):
+        raise web.HTTPTooManyRequests(text="Слишком много сообщений — попробуй позже")
+    qid = _str(body, "qid", 40)
+    qid = qid if qid in QUESTION_INDEX else None
+    ctx = _str(body, "screen", 200)
+    _save_feedback(uid, "report", text, qid, ctx)
+    name = " ".join(x for x in (user.get("first_name"), user.get("last_name")) if x) or str(uid)
+    msg = f"🐞 Сообщение об ошибке от {name} (id {uid})\n" + (f"Задача: {qid}\n" if qid else "") + (f"Экран: {ctx}\n" if ctx else "") + f"\n{text}"
+    for admin in ADMIN_IDS:
+        try:  # сообщение уже сохранено; не дошло в бот — ученику всё равно «спасибо»
+            await request.app["notify"](request.app["token"], admin, msg[:4000])
+        except Exception:  # noqa: BLE001
+            logging.exception("Не удалось переслать сообщение об ошибке админу")
+    return web.json_response({"ok": True})
+
+
+async def api_log(request: web.Request) -> web.Response:
+    """Ошибка JavaScript с устройства ученика — чтобы видеть баги, которые у нас не воспроизводятся."""
+    uid = request.app["auth"](request)["id"]
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text="Некорректный запрос")
+    msg = _str(body, "msg", 300)
+    if msg and _rate_ok(uid, 20):
+        ctx = " · ".join(x for x in (_str(body, "src", 120), _str(body, "line", 12), _str(body, "screen", 80),
+                                     request.headers.get("User-Agent", "")[:160]) if x)
+        _save_feedback(uid, "js", msg, None, ctx)
+    return web.json_response({"ok": True})
+
+
 def add_routes(app: web.Application) -> None:
+    app.router.add_post("/api/report", api_report)
+    app.router.add_post("/api/log", api_log)
     app.router.add_get("/api/admin/stats", api_stats)
     app.router.add_get("/api/admin/user", api_user)
     app.router.add_post("/api/admin/premium", api_premium)

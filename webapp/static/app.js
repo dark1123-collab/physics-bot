@@ -55,6 +55,38 @@
     return r.json();
   }
 
+  // ───── ошибки JavaScript на устройстве ученика → сервер (видно в «Админ»); не больше 5 за запуск
+  let logged = 0;
+  function logError(msg, src, line) {
+    if (!msg || logged++ >= 5) return;
+    api("/api/log", { msg: String(msg).slice(0, 300), src: String(src || "").slice(-120), line: String(line || ""), screen: $title.textContent }).catch(() => {});
+  }
+  window.addEventListener("error", (e) => logError(e.message, e.filename, `${e.lineno}:${e.colno}`));
+  window.addEventListener("unhandledrejection", (e) => { const r = e.reason; if (!(r && r.status)) logError("promise: " + (r && (r.message || r))); });
+
+  // Форма «Сообщить об ошибке» прямо на экране (prompt() в Telegram на iPhone ненадёжен)
+  function openReport(box, qid) {
+    if (box.innerHTML) { box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="card rep-form">
+        <div class="h2">${qid ? "Что не так с задачей?" : "Что пошло не так?"}</div>
+        <textarea id="reptext" rows="3" maxlength="1000" placeholder="${qid ? "Например: в ответе должно быть 2,5, а не 25" : "Например: на экране профиля не нажимается кнопка"}"></textarea>
+        <div class="btns"><button class="btn ghost" id="repno">Отмена</button><button class="btn" id="repgo">Отправить</button></div>
+      </div>`;
+    const ta = document.getElementById("reptext");
+    ta.focus();
+    document.getElementById("repno").onclick = () => (box.innerHTML = "");
+    document.getElementById("repgo").onclick = async () => {
+      const text = ta.value.trim();
+      if (!text) return ta.focus();
+      const go = document.getElementById("repgo");
+      go.disabled = true; go.textContent = "Отправляю…";
+      try { await api("/api/report", { qid: qid || null, text, screen: $title.textContent }); }
+      catch (e) { go.disabled = false; go.textContent = "Отправить"; return alert(e.message || e); }
+      haptic("success");
+      box.innerHTML = '<div class="muted" style="text-align:center">Спасибо! Сообщение отправлено — посмотрим и поправим.</div>';
+    };
+  }
+
   // ───── мелочи
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Таблица из <pre>: столбцы разделены двумя и более пробелами. Если в первой строке
@@ -368,7 +400,14 @@
     if (!data.questions.length) {
       state.session = { key: sectionKey, back, count: 0 };
       setTitle(data.title || "Задания", true);
-      return render('<div class="empty">Здесь пока нет вопросов</div>');
+      if (sectionKey !== "mistakes") return render('<div class="empty">Здесь пока нет вопросов</div>');
+      // все ошибки исправлены — итог, а не пустой экран
+      render(`<div class="card result"><div class="big">Ошибок нет</div>
+          <div class="muted" style="text-align:center">Все ошибки исправлены${state.me && state.me.premium ? ". Исправленные вернутся на повтор через 1, 3 и 7 дней" : ""} — так держать!</div></div>
+        <div class="btns"><button class="btn ghost" id="tosec">К заданиям</button><button class="btn" id="home">На главную</button></div>`);
+      document.getElementById("tosec").onclick = showSections;
+      document.getElementById("home").onclick = showHome;
+      return;
     }
     state.session = { ...data, key: sectionKey, back, i: 0, right: 0, count: 0, newDone: 0, fresh: new Set(data.fresh || []), answered: null };
     state.tracks = null;  // проценты обновятся после захода
@@ -476,6 +515,7 @@
       ${res.extra_images.map((x) => `<div class="card extra"><div class="h2">${esc(x.title)}</div><img src="${esc(x.url)}" alt="${esc(x.title)}"></div>`).join("")}
       ${hasSol ? '<button class="btn ghost" id="sol">Полное решение</button>' : ""}
       ${simButton(res.sim)}
+      <button class="linkbtn rep-link" id="rep">Нашёл ошибку в задаче? Сообщи</button><div id="repbox"></div>
       <div class="btns">
         ${last ? "" : '<button class="btn ghost" id="stop">Закончить</button>'}
         <button class="btn" id="next">${last ? (s.key === "daily" ? "На главную" : "Итог") : "Дальше"}</button>
@@ -489,6 +529,7 @@
         box.innerHTML = box.innerHTML ? "" : `<div class="card solution">${rich(res.solution)}${res.solution_images.map((u) => `<img src="${esc(u)}" alt="Решение">`).join("")}</div>`;
       };
     }
+    document.getElementById("rep").onclick = () => openReport(document.getElementById("repbox"), q.id);
     if (!last) document.getElementById("stop").onclick = showResult;
     document.getElementById("next").onclick = () => {
       if (last) return showResult();
@@ -527,7 +568,11 @@
         <button class="btn ghost" id="again">${againText}</button>
         <button class="btn" id="home">На главную</button>
       </div>`);
-    document.getElementById("again").onclick = () => startSession(s.key, s.back);
+    // все ошибки исправлены — «Ещё раз» открыл бы пустой круг: предлагаем задания
+    const allFixed = s.key === "mistakes" && s.right === n;
+    const again = document.getElementById("again");
+    if (allFixed) { again.textContent = "К заданиям"; again.onclick = showSections; }
+    else again.onclick = () => startSession(s.key, s.back);
     document.getElementById("home").onclick = showHome;
   }
 
@@ -925,6 +970,10 @@
         <span class="ico" style="background:#e0e7ff">${ADMIN_ICON}</span>
         <span><span class="t">Админ</span><span class="s" style="display:block">Пользователи, деньги, задачи, поиск ученика</span></span>
       </button>` : ""}
+      <button class="menu-btn" id="preport">
+        <span class="ico" style="background:#fee2e2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4h12l-1.5 4L16 12H4"/></svg></span>
+        <span><span class="t">Сообщить об ошибке</span><span class="s" style="display:block">Что-то не работает или неудобно — напиши, поправим</span></span>
+      </button><div id="prepbox"></div>
       <button class="menu-btn" id="pcards">
         <span class="ico" style="background:#ccfbf1">${CARD_ICON}</span>
         <span><span class="t">Карточки формул</span><span class="s" style="display:block">Выучено ${d.cards.learned} из ${d.cards.total}</span></span>
@@ -939,6 +988,7 @@
     const tp = document.getElementById("toprob"); if (tp) tp.onclick = showProbnik;
     const ps = document.getElementById("pscale"); if (ps) ps.onclick = () => showScale("profile", exam);
     const pa = document.getElementById("padmin"); if (pa) pa.onclick = showAdmin;
+    const pr = document.getElementById("preport"); if (pr) pr.onclick = () => openReport(document.getElementById("prepbox"), null);
     const pe = document.getElementById("pedit"); if (pe) pe.onclick = () => showProfile(true);
     if (editing) {
       let grade = d.goal;
@@ -1200,6 +1250,14 @@
         <div class="muted" style="font-size:13px">Не меньше 10 ответов, меньше всего верных — стоит проверить условие и ответ.</div>
         ${l.hardest.length ? l.hardest.map((h) => `<div class="ad-hard"><div><b>${pcs(h.pct)}</b> верно · ${nf(h.n)} отв. · <span class="muted">${esc(h.section)} · ${esc(h.id)}</span></div><div class="ad-q">${esc(h.text.replace(/<[^>]+>/g, "").replace(/\$/g, ""))}…</div></div>`).join("") : '<div class="muted">Пока мало ответов</div>'}
       </div>
+      <div class="group-title">Сообщения об ошибках</div>
+      <div class="card">
+        <div class="muted" style="font-size:13px">От учеников за 7 дней: ${nf(s.feedback.reports_d7)}. Новые сразу приходят в бот.</div>
+        ${s.feedback.reports.length ? s.feedback.reports.map((r) => `<div class="ad-hard"><div class="muted" style="font-size:13px">${esc(r.at)} · id ${r.uid}${r.qid ? " · задача " + esc(r.qid) : ""}${r.ctx ? " · " + esc(r.ctx) : ""}</div><div>${esc(r.text)}</div></div>`).join("") : '<div class="muted">Пока никто не писал</div>'}
+        <div class="h2" style="margin-top:6px">Ошибки JavaScript у учеников</div>
+        <div class="muted" style="font-size:13px">За сегодня: ${nf(s.feedback.js_d1)}. Ниже — самые частые за 7 дней.</div>
+        ${s.feedback.js_errors.length ? s.feedback.js_errors.map((r) => `<div class="ad-hard"><div><b>${nf(r.n)}×</b> ${esc(r.text)}</div><div class="ad-q">${esc(r.ctx || "")} · последний раз ${esc(r.at)}</div></div>`).join("") : '<div class="muted">Ошибок нет</div>'}
+      </div>
       <div class="group-title">Ученик</div>
       <div class="card">
         <div class="answer-row"><input id="adq" ${TEXT_IN} placeholder="id или часть имени"></div>
@@ -1402,7 +1460,12 @@
       const r = await api("/api/probnik/start", body);
       if (t === navId) openAttempt(r.id);
     } catch (e) {
-      if (e.status === 409) { alert("Сначала заверши текущий пробник."); return showProbnik(); }
+      if (e.status === 409) {  // уже идёт другой пробник — предлагаем вернуться в него, а не просто отказываем
+        let id = null;
+        try { id = JSON.parse(e.message).active; } catch (x) { /* старый ответ сервера */ }
+        if (id && confirm("Сейчас уже идёт другой пробник — одновременно можно решать только один. Открыть его?")) return openAttempt(id);
+        return showProbnik();
+      }
       if (e.status === 402) return showPremium();
       alert(e.message || e);
     }
