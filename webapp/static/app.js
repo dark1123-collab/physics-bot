@@ -34,6 +34,9 @@
   // KaTeX грузится с defer: всё, что нарисовали до него, дорендериваем, когда он готов
   window.addEventListener("load", () => renderMath($screen));
 
+  // без слушателя касаний iOS не включает :active — кнопки не «проседают» под пальцем
+  document.addEventListener("touchstart", () => {}, { passive: true });
+
   const state = { tab: "home", mode: "quiz", track: "ege", tracks: null, me: null, session: null, history: [] };
 
   if (tg) {
@@ -72,6 +75,9 @@
   const rich = (s) => String(s || "")
     .replace(/\n*<pre>([\s\S]*?)<\/pre>\n*/g, (m, body) => preTable(body) || m)
     .replace(/(\$\$[^$]+\$\$)\n/g, "$1").replace(/\n/g, "<br>");  // текст задач — наш HTML (<b>, <i>, <sub>)
+  // картинку следующей задачи грузим заранее, пока решается текущая
+  const preloaded = new Set();
+  function preload(url) { if (url && !preloaded.has(url)) { preloaded.add(url); new Image().src = url; } }
   const tone = (pct) => (pct == null ? "" : pct >= 75 ? "g" : pct >= 50 ? "y" : "r");
   const haptic = (kind) => { try { tg && tg.HapticFeedback.notificationOccurred(kind); } catch (e) { /* нет */ } };
   function daysWord(n) {
@@ -81,21 +87,22 @@
     return "дней";
   }
 
+  const TEXT_IN = 'inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"';
   // Поле(я) ответа «как в бланке»: число, цифры утверждений или значение ± погрешность.
   function blankFields(q, val) {
     const v = val == null ? "" : val;
     if (q.kind === "pm") {
       const [a, b] = Array.isArray(v) ? v : ["", ""];
       return `<div class="answer-row pm">
-          <input id="ans" inputmode="decimal" autocomplete="off" placeholder="значение" value="${esc(a)}" aria-label="Значение">
+          <input id="ans" ${TEXT_IN} placeholder="значение" value="${esc(a)}" aria-label="Значение">
           <span class="pm-sign">±</span>
-          <input id="ans2" inputmode="decimal" autocomplete="off" placeholder="погрешность" value="${esc(b)}" aria-label="Погрешность">
+          <input id="ans2" ${TEXT_IN} placeholder="погрешность" value="${esc(b)}" aria-label="Погрешность">
         </div>`;
     }
     const ph = q.kind === "number" ? "например, 2,5" : q.kind === "seq" ? "например, 21" : "например, 134";
-    // ответ со степенью десяти («2·10^5») на цифровой клавиатуре не набрать
-    const mode = q.kind === "number" ? (q.hint && q.hint.includes("10^") ? "text" : "decimal") : "numeric";
-    return `<div class="answer-row"><input id="ans" inputmode="${mode}" autocomplete="off" placeholder="${ph}" value="${esc(v)}" aria-label="Ответ"></div>`;
+    // число — обычная клавиатура: на цифровой в iPhone нет минуса и «^»; цифры утверждений — цифровая
+    const attrs = q.kind === "number" ? TEXT_IN : 'inputmode="numeric" autocomplete="off" enterkeyhint="done"';
+    return `<div class="answer-row"><input id="ans" ${attrs} placeholder="${ph}" value="${esc(v)}" aria-label="Ответ"></div>`;
   }
   function readBlank(q) {
     const a = document.getElementById("ans").value.trim();
@@ -118,7 +125,23 @@
   }
   // Каждый показ экрана меняет navId: ответ сервера, пришедший после ухода с экрана, не рисуется поверх нового.
   let navId = 0, renderedAt = 0;
-  function render(html) { navId++; renderedAt = Date.now(); $screen.innerHTML = html; $screen.scrollTop = 0; }
+  function render(html) {
+    navId++; renderedAt = Date.now();
+    // поле ответа в фокусе на телефоне прокручивает всю страницу (под клавиатуру) — сбрасываем и её
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    $screen.innerHTML = html; $screen.scrollTop = 0;
+    if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0);
+    centerChips();
+  }
+  // ленты номеров (пробник и т. п.): текущий номер — в середину видимой части
+  function centerChips(smooth) {
+    $screen.querySelectorAll(".chips").forEach((box) => {
+      const cur = box.querySelector(".cur");
+      if (!cur) return;
+      const x = cur.offsetLeft - box.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2;
+      box.scrollTo({ left: Math.max(0, x), behavior: smooth ? "smooth" : "auto" });
+    });
+  }
   // второй тап двойного клика попадает уже в новый экран — не считаем его выбором ответа
   const tooSoon = () => Date.now() - renderedAt < 350;
   function fail(e) { render(`<div class="empty">Не получилось загрузить. ${esc(e.message || e)}</div>`); }
@@ -333,6 +356,8 @@
     const q = s.questions[s.i];
     const n = s.questions.length;
     setTitle(s.title, true);
+    const nq = s.questions[s.i + 1];
+    if (nq && nq.image) preload(nq.image);
     const longOpts = q.options && q.options.some((o) => o.replace(/\\[a-zA-Z]+|[{}$^_]/g, "").length > 16);  // длина без разметки формул
     const limited = !q.options && s.exam_left === 0;
     const answerBlock = limited
@@ -379,6 +404,12 @@
     const s = state.session;
     if (s.answered === q.id) return;
     s.answered = q.id;
+    // отклик сразу, не дожидаясь сервера: нажатый вариант подсвечен, кнопка «Проверить» — «Проверяю…»
+    if ("choice" in body) { const b = $screen.querySelector(`.opt[data-k="${body.choice}"]`); if (b) b.classList.add("sel"); }
+    const chk = document.getElementById("check"), chkText = chk && chk.textContent;
+    if (chk) chk.textContent = "Проверяю…";
+    const unpress = () => { $screen.querySelectorAll(".opt.sel").forEach((b) => b.classList.remove("sel")); if (chk) chk.textContent = chkText; };
+    try { tg && tg.HapticFeedback.impactOccurred("light"); } catch (e) { /* нет */ }
     $screen.querySelectorAll(".opt, #check").forEach((b) => (b.disabled = true));
     const t = navId;
     let res;
@@ -386,9 +417,11 @@
       s.answered = null;
       if (e.status === 402) { s.exam_left = 0; if (state.me) state.me.exam_left = 0; return t === navId && showQuestion(); }
       if (t !== navId) return;
+      unpress();
       $screen.querySelectorAll(".opt, #check").forEach((b) => (b.disabled = false));
       return alert(e.message || e);
     }
+    if (t === navId) unpress();
     if (res.correct) s.right += 1;
     s.count += 1;
     if (s.fresh.has(q.id)) s.newDone += 1;
@@ -541,7 +574,11 @@
     const r = state.run;
     const c = r.queue[r.i];
     setTitle(r.title, true);
-    const head = `<div class="progress"><div class="bar"><i style="width:${(100 * Math.min(r.i, r.n)) / r.n}%"></i></div><span>${Math.min(r.i + 1, r.n)} из ${r.n}</span></div>`;
+    // забытые карточки возвращаются в очередь — считаем по всей очереди, иначе счётчик застревал на «10 из 10»
+    const total = r.queue.length;
+    const repeat = r.queue.indexOf(c) < r.i;
+    const firstNo = new Set(r.queue.slice(0, r.i + 1).map((x) => x.id)).size;  // номер среди новых карточек
+    const head = `<div class="progress"><div class="bar"><i style="width:${(100 * r.i) / total}%"></i></div><span>${repeat ? "повтор забытой" : `${firstNo} из ${r.n}`}</span></div>`;
     if (r.mode === "choose") {
       render(`${head}
         <div class="card"><div class="muted" style="font-weight:700">Выбери верную формулу</div><div class="fc-name">${esc(c.name)}</div></div>
@@ -594,7 +631,7 @@
         <div class="big">${r.known} из ${r.n}</div>
         <div class="muted" style="text-align:center">${r.again ? `${r.mode === "choose" ? "Ошибся" : "Не вспомнил"} в ${r.again} — эти карточки будут первыми в следующий раз.` : "Всё помнишь — отлично! Повторим через несколько дней."}</div>
       </div>
-      <div class="btns"><button class="btn ghost" id="again">Ещё карточки</button><button class="btn" id="tolist">К темам</button></div>`);
+      <div class="btns"><button class="btn ghost" id="again">Пройти ещё раз</button><button class="btn" id="tolist">К темам</button></div>`);
     document.getElementById("again").onclick = () => startCards(r.deck, r.mode);
     document.getElementById("tolist").onclick = showCards;
   }
@@ -1187,6 +1224,8 @@
       field = `<div class="card"><label for="ans" class="muted" style="font-weight:700">${unitLabel(it)}</label>${blankFields(it, saved)}<div class="muted" style="font-size:13px">${esc(it.hint || "")}</div></div>`;
     }
     const last = p.i + 1 >= a.items.length;
+    const oldChips = $screen.querySelector(".chips");
+    const chipsX = oldChips ? oldChips.scrollLeft : null;
     render(`
       <div class="timer" id="timer">${CLOCK}<span id="tleft">${hms(probLeft())}</span></div>
       <div class="chips">${nav}</div>
@@ -1201,6 +1240,10 @@
         <button class="btn" id="next">${last ? "К бланку" : "Дальше"}</button>
       </div>
       <button class="btn violet" id="fin">Завершить пробник</button>`);
+    // лента номеров плавно доезжает от прошлой позиции до текущего номера
+    if (chipsX != null) { $screen.querySelector(".chips").scrollLeft = chipsX; centerChips(true); }
+    const nextIt = a.items[p.i + 1];
+    if (nextIt && nextIt.image) preload(nextIt.image);
     const t = navId;
     const go = async (k) => { await saveProbAnswer(); if (t === navId && state.prob === p) { p.i = k; showProbTask(); } };
     $screen.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(+b.dataset.go)));

@@ -191,3 +191,11 @@ main > * { flex-shrink: 0; }
 /* двухэтажные формулы в условии и на кнопках — место сверху и снизу, чтобы строки не слипались */
 .q-text .katex, .opt .katex { display: inline-block; padding: 3px 0; }
 .q-text .katex:has(.mfrac), .opt .katex:has(.mfrac) { padding: 6px 0; }
+
+/* Отклик на нажатие как в приложении: без синей вспышки тапа и задержки двойного тапа,
+   кнопка мягко «проседает» под пальцем */
+button, a, input, [data-go], [data-sim] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button { transition: transform .12s ease, filter .12s ease, background-color .15s ease, border-color .15s ease; }
+button:not(:disabled):active { transform: scale(.97); filter: brightness(.95); }
+.tabs button:not(:disabled):active, .chip:not(:disabled):active { transform: scale(.92); }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:not(:disabled):active { transform: none; } }

@@ -49,8 +49,12 @@ _PICK = re.compile(r"(?:на\s+|в\s+|через\s+|для\s+)?(?:участ[а-
 CHOICE_SECTIONS = {("oge", "task03")}
 
 
+_DASHES = str.maketrans({"−": "-", "–": "-", "—": "-", "‐": "-", "‑": "-", "﹣": "-", "－": "-"})
+
+
 def parse_number(text) -> float | None:
-    t = re.sub(r"(?<=\d)[\s\u00a0](?=\d{3}\b)", "", str(text).strip())   # «156 000» → 156000
+    # минус с телефонной клавиатуры бывает разным: «−», «–» (долгое нажатие на «-» в iOS), «—»
+    t = re.sub(r"(?<=\d)[\s\u00a0](?=\d{3}\b)", "", str(text).strip().translate(_DASHES))   # «156 000» → 156000
     m = _POW.fullmatch(t)
     if m:
         base, exp = parse_number(m.group(1)), m.group(2).translate(_SUPD).replace("−", "-")

@@ -110,7 +110,8 @@ def check_exam_parse():
         fail("баллы ОГЭ по номерам: 22 задания, всего 39")
     if sum(answers.EGE_MAX.values()) != 45 or answers.test_score(45) != 100 or answers.test_score(8) != 36:
         fail("шкала ЕГЭ")
-    for typed, want in {"6": 6.0, " 4,5 ": 4.5, "−2": -2.0, "abc": None, "": None}.items():
+    # минус с телефона: «-», «−», «–» (iOS: долгое нажатие), «—»; и в показателе степени
+    for typed, want in {"6": 6.0, " 4,5 ": 4.5, "−2": -2.0, "–2,5": -2.5, "—3": -3.0, "-0,5": -0.5, "2·10^–3": 2e-3, "abc": None, "": None}.items():
         if answers.parse_number(typed) != want:
             fail(f"ввод «{typed}» → {answers.parse_number(typed)}")
     n = sum(1 for _, _, q in QUESTION_INDEX.values() if answers.blank_answer(q))
