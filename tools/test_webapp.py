@@ -797,6 +797,24 @@ def check_sim_links():
             fail(f"симуляция {qid}: не попала в ответ сервера")
 
 
+def check_images():
+    """У каждого рисунка — свежая WebP-копия (иначе приложение отдаёт тяжёлый PNG): python tools/make_webp.py."""
+    from webapp import images
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    pngs = [n for n in os.listdir(os.path.join(root, "images")) if n.lower().endswith(".png")]
+    stale = [n for n in pngs if "images/" + n not in images.WEBP]
+    if stale:
+        fail(f"нет свежего WebP для {len(stale)} рисунков ({', '.join(stale[:5])}…) — запусти tools/make_webp.py")
+    for qid, (_, _, q) in QUESTION_INDEX.items():
+        for path in [q.get("image"), q.get("solution_image"), *q.get("solution_images", [])]:
+            u = images.url(path)
+            if u and not os.path.exists(os.path.join(root, u.lstrip("/"))):
+                fail(f"{qid}: рисунок {u} не найден")
+        if q.get("image") and server.question_payload(qid, "quiz")["image_size"] is None and "images/" + os.path.basename(q["image"].replace("\\", "/")) in images.WEBP:
+            fail(f"{qid}: нет размеров рисунка")
+
+
+check_images()
 check_sim_links()
 check_latex_plain()
 check_formula_cards()

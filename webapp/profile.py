@@ -9,6 +9,7 @@
 
 GET  /api/profile?exam=ege|oge
 POST /api/profile {"exam", "goal": int|null, "date": "YYYY-MM-DD"|null}
+GET  /api/scale — шкалы перевода баллов (ЕГЭ: первичные → тестовые, ОГЭ: первичные → оценка) и цели ученика
 """
 import json
 from datetime import date, timedelta
@@ -121,6 +122,15 @@ async def api_profile(request: web.Request) -> web.Response:
     })
 
 
+async def api_scale(request: web.Request) -> web.Response:
+    """Перевод баллов — для всех, без Premium: шкала ФИПИ и цели ученика из профиля."""
+    uid = request.app["auth"](request)["id"]
+    return web.json_response({
+        "ege": {"scale": ans.EGE_SCALE, "pass": ans.EGE_PASS, "total": EGE_TOTAL, "goal": get_settings(uid, "ege")["goal"]},
+        "oge": {"grades": [[low, g] for low, g in OGE_GRADES], "total": OGE_TOTAL, "goal": get_settings(uid, "oge")["goal"]},
+    })
+
+
 async def api_save(request: web.Request) -> web.Response:
     uid = request.app["auth"](request)["id"]
     body = await request.json()
@@ -150,4 +160,5 @@ async def api_save(request: web.Request) -> web.Response:
 def add_routes(app: web.Application) -> None:
     init_table()
     app.router.add_get("/api/profile", api_profile)
+    app.router.add_get("/api/scale", api_scale)
     app.router.add_post("/api/profile", api_save)

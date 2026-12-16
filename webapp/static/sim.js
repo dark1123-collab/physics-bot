@@ -681,31 +681,41 @@
         get done() { return st.done; },
         get pos() { return st.x; },
         draw(ctx, W, H) {
-          const edge = W * 0.66, tableY = 56, r = 12;
+          // стол с блоком на краю; нить от середины бруска идёт к верху блока строго горизонтально,
+          // с другой стороны блока — вертикально к грузу
+          const edge = W * 0.62, tableY = 60, th = 10, r = 11;
           const bw = 30 + p.M * 7, bh = 18 + p.M * 3, mw = 18 + p.m * 6, mh = 18 + p.m * 8;
-          const k = Math.min((H - tableY - mh - 40) / p.h, (edge - 30 - bw - 20) / p.h);
-          const floorY = tableY + r + 14 + mh + p.h * k;
-          // стол
+          const yS = tableY - bh / 2;                  // высота нити = середина бруска
+          const cx = edge + r + 4, cy = yS + r;        // ось блока: верх блока на уровне нити
+          const top0 = cy + 16;                        // верх груза в начале
+          const k = Math.max(10, Math.min((H - top0 - mh - 24) / p.h, (edge - 24 - bw - 10) / p.h));
+          const floorY = top0 + mh + p.h * k;
+          // стол: столешница и две ножки
           ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.rect(10, tableY, edge - 10, 10); ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(edge - 14, tableY + 10); ctx.lineTo(edge - 14, floorY); ctx.stroke();
+          ctx.beginPath(); ctx.rect(12, tableY, edge - 12, th); ctx.fill(); ctx.stroke();
+          for (const lx of [22, edge - 10]) { ctx.beginPath(); ctx.moveTo(lx, tableY + th); ctx.lineTo(lx, floorY); ctx.stroke(); }
           ground(ctx, floorY, 6, W - 6);
-          // блок
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(edge + r, tableY - r + 2, r, 0, 2 * Math.PI); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(edge - 2, tableY); ctx.lineTo(edge + r, tableY - r + 2); ctx.stroke();
-          // брусок и груз
-          const bx = edge - 20 - bw / 2 - (p.h - st.x) * k, by = tableY - bh / 2;
-          const gx = edge + 2 * r, gy = tableY + r + 14 + mh / 2 + st.x * k;
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4; ctx.beginPath();
-          ctx.moveTo(bx + bw / 2, by); ctx.lineTo(edge + r, tableY - 2 * r + 2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(gx, tableY - r + 2); ctx.lineTo(gx, gy - mh / 2); ctx.stroke();
+          // кронштейн и блок
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(edge, tableY + th / 2); ctx.lineTo(cx, cy); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, 2 * Math.PI); ctx.fill();
+          // брусок: в конце правый край останавливается перед краем стола
+          const bx = edge - 10 - bw / 2 - (p.h - st.x) * k, by = tableY - bh / 2;
+          const gx = cx + r, gTop = top0 + st.x * k;
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(bx + bw / 2, yS); ctx.lineTo(cx, yS);
+          ctx.arc(cx, cy, r, -Math.PI / 2, 0); ctx.lineTo(gx, gTop); ctx.stroke();
           block(ctx, bx, by, bw, bh); label(ctx, "M", bx, by, C.ink, "center");
-          ctx.fillStyle = C.violetSoft; ctx.strokeStyle = C.violet; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(gx - mw / 2, gy - mh / 2, mw, mh); ctx.fill(); ctx.stroke();
-          label(ctx, "m", gx, gy, C.violet, "center");
+          ctx.fillStyle = C.violetSoft; ctx.strokeStyle = C.violet; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.rect(gx - mw / 2, gTop, mw, mh); ctx.fill(); ctx.stroke();
+          label(ctx, "m", gx, gTop + mh / 2, C.violet, "center");
+          // высота h: от низа груза в начале до пола
+          const hx = gx + mw / 2 + 16, y0 = top0 + mh;
           ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(gx + mw / 2 + 6, tableY + r + 14 + mh); ctx.lineTo(gx + mw / 2 + 30, tableY + r + 14 + mh); ctx.stroke(); ctx.setLineDash([]);
-          arrow(ctx, gx + mw / 2 + 18, tableY + r + 14 + mh, gx + mw / 2 + 18, floorY, C.violet, 1.6);
-          label(ctx, `h = ${fmt(p.h, 2)} м`, gx + mw / 2 + 24, (tableY + r + 14 + mh + floorY) / 2, C.violet);
+          ctx.beginPath(); ctx.moveTo(gx + mw / 2 + 4, y0); ctx.lineTo(hx + 10, y0); ctx.stroke(); ctx.setLineDash([]);
+          arrow(ctx, hx, y0, hx, floorY, C.violet, 1.6);
+          label(ctx, `h = ${fmt(p.h, 2)} м`, hx + 6, (y0 + floorY) / 2, C.violet);
           label(ctx, s.moves ? `v = ${fmt(st.v, 2)} м/с` : "покоятся", 12, 20, s.moves ? C.blue : C.muted);
         },
       };
@@ -1199,7 +1209,7 @@
     incline: ICON('<path d="M3 27h26L3 9z" fill="#ede4ff"/><rect x="8" y="10" width="7" height="5" transform="rotate(34.7 11.5 12.5)" fill="#fff"/>'),
     projectile: ICON('<path d="M3 27h26"/><path d="M5 26C10 6 20 6 27 26" stroke-dasharray="2.5 3"/><circle cx="16" cy="11" r="2.5" fill="#6d28d9"/>'),
     loop: ICON('<path d="M2 4l9 23h19"/><circle cx="20" cy="18" r="8"/><circle cx="20" cy="10" r="2" fill="#6d28d9"/>'),
-    pulley: ICON('<path d="M2 14h20"/><rect x="5" y="8" width="8" height="6" rx="1" fill="#ede4ff"/><circle cx="24" cy="12" r="3"/><path d="M13 11h11"/><path d="M27 12v8"/><rect x="24" y="20" width="6" height="7" rx="1" fill="#ede4ff"/>'),
+    pulley: ICON('<path d="M2 16h16"/><path d="M4 16v12M16 16v12"/><rect x="4" y="9" width="8" height="7" rx="1" fill="#ede4ff"/><path d="M12 12.5h11"/><circle cx="23" cy="16.5" r="4"/><path d="M27 16.5v5"/><rect x="24" y="21.5" width="6" height="6" rx="1" fill="#ede4ff"/>'),
     buoyancy: ICON('<path d="M4 8v19h24V8"/><path d="M4 15h24"/><path d="M4 15h24v12H4z" fill="#ede4ff" stroke="none"/><path d="M4 8v19h24V8M4 15h24"/><path d="M16 3v6"/><rect x="12" y="9" width="8" height="8" rx="1" fill="#fff"/><path d="M9 23v-4M9 19l-1.5 2M9 19l1.5 2" stroke-width="1.6"/>'),
     circle: ICON('<circle cx="16" cy="16" r="11" fill="#ede4ff"/><circle cx="16" cy="16" r="1.5" fill="#6d28d9"/><rect x="23" y="13" width="5" height="5" fill="#fff"/><path d="M25.5 11V4M25.5 4l-2 3M25.5 4l2 3" stroke-width="1.6"/>'),
     collide: ICON('<path d="M2 26h28"/><rect x="4" y="15" width="9" height="11" rx="1" fill="#ede4ff"/><rect x="19" y="18" width="8" height="8" rx="1" fill="#ede4ff"/><path d="M5 10h7M10 8l2 2-2 2M27 10h-7M22 8l-2 2 2 2"/>'),

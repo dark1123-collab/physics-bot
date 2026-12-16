@@ -75,6 +75,8 @@
   const rich = (s) => String(s || "")
     .replace(/\n*<pre>([\s\S]*?)<\/pre>\n*/g, (m, body) => preTable(body) || m)
     .replace(/(\$\$[^$]+\$\$)\n/g, "$1").replace(/\n/g, "<br>");  // текст задач — наш HTML (<b>, <i>, <sub>)
+  // рисунок задачи: размеры известны заранее — место на экране занято сразу, текст не прыгает
+  const qImg = (q) => !q.image ? "" : `<img class="q-img" src="${esc(q.image)}" alt="Рисунок к задаче" onload="this.style.background='none'"${q.image_size ? ` width="${q.image_size[0]}" height="${q.image_size[1]}"` : ""}>`;
   // картинку следующей задачи грузим заранее, пока решается текущая
   const preloaded = new Set();
   function preload(url) { if (url && !preloaded.has(url)) { preloaded.add(url); new Image().src = url; } }
@@ -379,7 +381,7 @@
       ${s.key === "daily" ? "" : `<div class="progress"><div class="bar"><i style="width:${(100 * s.i) / n}%"></i></div><span>${s.i + 1} из ${n}</span></div>`}
       <div class="card">
         ${s.key === "mistakes" ? `<div class="q-origin">${q.review ? '<span class="pill y">повтор</span> ' : ""}${esc(q.origin)}</div>` : ""}
-        ${q.image ? `<img class="q-img" src="${esc(q.image)}" alt="Рисунок к задаче">` : ""}
+        ${qImg(q)}
         <div class="q-text">${rich(q.text)}</div>
       </div>
       ${answerBlock}
@@ -565,8 +567,11 @@
       document.getElementById("back2").onclick = showCards;
       return;
     }
+    runCards(d, d.cards);
+  }
+  function runCards(d, cards) {
     state.cardsScreen = "run";
-    state.run = { ...d, queue: d.cards.slice(), i: 0, known: 0, again: 0, retried: new Set(), n: d.cards.length };
+    state.run = { ...d, cards, queue: cards.slice(), i: 0, known: 0, again: 0, retried: new Set(), forgot: [], n: cards.length };
     showCard();
   }
 
@@ -615,7 +620,7 @@
 
   function markCard(c, known) {
     const r = state.run;
-    if (!r.retried.has(c.id)) { known ? r.known++ : r.again++; }
+    if (!r.retried.has(c.id)) { known ? r.known++ : (r.again++, r.forgot.push(c)); }
     // забытую карточку показываем ещё раз в этом же заходе — через пару карточек
     if (!known && !r.retried.has(c.id)) { r.retried.add(c.id); r.queue.splice(Math.min(r.i + 3, r.queue.length), 0, c); }
     api("/api/cards/mark", { id: c.id, known }).catch(() => {});
@@ -631,8 +636,10 @@
         <div class="big">${r.known} из ${r.n}</div>
         <div class="muted" style="text-align:center">${r.again ? `${r.mode === "choose" ? "Ошибся" : "Не вспомнил"} в ${r.again} — эти карточки будут первыми в следующий раз.` : "Всё помнишь — отлично! Повторим через несколько дней."}</div>
       </div>
+      ${r.forgot.length ? `<button class="btn violet" id="forgot">Только забытые (${r.forgot.length})</button>` : ""}
       <div class="btns"><button class="btn ghost" id="again">Пройти ещё раз</button><button class="btn" id="tolist">К темам</button></div>`);
     document.getElementById("again").onclick = () => startCards(r.deck, r.mode);
+    if (r.forgot.length) document.getElementById("forgot").onclick = () => runCards(r, r.forgot);
     document.getElementById("tolist").onclick = showCards;
   }
 
@@ -860,6 +867,7 @@
           <div class="plan-head"><b>${countdown}</b><button class="linkbtn" id="pedit">${d.goal == null && !d.date ? "Указать" : "Изменить"}</button></div>
           <div>${d.goal == null ? '<span class="muted">Цель не задана</span>' : `Цель: <b>${goalText}</b>`}</div>
           ${fc}
+          <button class="linkbtn" id="pscale" style="align-self:flex-start">${exam === "ege" ? "Перевод первичных баллов в тестовые" : "Перевод баллов в оценку"} →</button>
         </div>`;
     const cells = d.numbers.map((s) => `<button class="ncell ${PLAN_STATUS[s.status][1] || "n"}" data-sec="${s.key}" title="${esc(s.title)}"><b>${s.n}</b><span>${NCELL_TAG[s.key] || (s.pct == null ? "" : s.pct + "%")}</span></button>`).join("");
     let hist;
@@ -903,6 +911,7 @@
     document.getElementById("pcards").onclick = () => { showCards(); state.fromProfile = true; };
     ["fclock", "hlock", "toprem"].forEach((id) => { const b = document.getElementById(id); if (b) b.onclick = showPremium; });
     const tp = document.getElementById("toprob"); if (tp) tp.onclick = showProbnik;
+    const ps = document.getElementById("pscale"); if (ps) ps.onclick = () => showScale("profile", exam);
     const pe = document.getElementById("pedit"); if (pe) pe.onclick = () => showProfile(true);
     if (editing) {
       let grade = d.goal;
@@ -919,6 +928,7 @@
           goal = v ? +v : null;
           if (goal != null && (!Number.isInteger(goal) || goal < lo || goal > hi)) { alert(`Цель — от ${lo} до ${hi} баллов`); return; }
         }
+        state.scale = null;  // цель в калькуляторе баллов — свежая
         const ps = document.getElementById("psave");
         ps.disabled = true;
         const t2 = navId;
@@ -1067,6 +1077,60 @@
     };
   }
 
+  // ───── Перевод баллов: ЕГЭ — первичные → тестовые, ОГЭ — первичные → оценка (шкалы ФИПИ 2026)
+  async function showScale(back, exam) {
+    stopTimer(); state.prob = null; state.session = null;
+    state.cardsScreen = "scale"; state.scaleBack = back;
+    setTitle("Перевод баллов", true);
+    if (!state.scale) {
+      render('<div class="loading">Загрузка…</div>');
+      const t = navId;
+      try { state.scale = await api("/api/scale"); } catch (e) { return t === navId && fail(e); }
+      if (t !== navId) return;
+    }
+    drawScale(exam || prefExam());
+  }
+
+  function drawScale(exam) {
+    const d = state.scale, ege = exam === "ege", x = d[exam];
+    const grade = (p) => (x.grades.find(([low]) => p >= low) || [0, 2])[1];
+    const value = (p) => (ege ? x.scale[p] : grade(p));
+    // с какого первичного балла достигается цель (или порог, если цели нет)
+    const need = (target) => { for (let p = 0; p <= x.total; p++) if (value(p) >= target) return p; return null; };
+    const goalP = x.goal != null ? need(x.goal) : null;
+    const start = goalP != null ? goalP : ege ? need(x.pass) : x.grades[x.grades.length - 1][0];
+    const table = ege
+      ? `<div class="scale-grid">${x.scale.map((t, p) => `<div class="${t < x.pass ? "low" : ""} ${p === goalP ? "goal" : ""}"><b>${p}</b><span>${t}</span></div>`).join("")}</div>`
+      : `<div class="scale-rows">${[[0, 2], ...x.grades.slice().reverse()].map(([low, g], i, arr) => {
+          const hi = i + 1 < arr.length ? arr[i + 1][0] - 1 : x.total;
+          return `<div class="${g === x.goal ? "goal" : ""}"><span>${low}–${hi} первичных</span><b>«${g}»</b></div>`;
+        }).join("")}</div>`;
+    render(`
+      <div class="ttabs">${[["ege", "ЕГЭ"], ["oge", "ОГЭ"]].map(([k, t]) => `<button data-exam="${k}" class="${k === exam ? "on" : ""}">${t}</button>`).join("")}</div>
+      <div class="card scale-calc">
+        <div class="scale-big"><span><b id="scP">${start}</b><small>первичных</small></span><span class="arrow">→</span><span><b id="scT"></b><small>${ege ? "тестовых" : "оценка"}</small></span></div>
+        <input type="range" id="scR" min="0" max="${x.total}" step="1" value="${start}" aria-label="Первичные баллы">
+        <div class="muted" id="scNote" style="text-align:center"></div>
+      </div>
+      <div class="card">
+        <div class="h2">${ege ? "Шкала ЕГЭ по физике 2026" : "Оценка за ОГЭ по физике 2026"}</div>
+        <div class="muted" style="font-size:13px">${ege ? `Первичный балл (из ${x.total}) → тестовый (из 100). В клетке сверху — первичный балл, снизу — тестовый. Минимум для аттестата и поступления — ${x.pass} тестовых.` : `Всего ${x.total} первичных баллов.`}${x.goal != null ? " Твоя цель отмечена." : ""}</div>
+        ${table}
+      </div>`);
+    const upd = () => {
+      const p = +document.getElementById("scR").value, v = value(p);
+      document.getElementById("scP").textContent = p;
+      document.getElementById("scT").textContent = ege ? v : `«${v}»`;
+      let note = ege ? (v < x.pass ? `Ниже порога — нужно хотя бы ${need(x.pass)} первичных` : "Порог пройден") : "";
+      if (x.goal != null) note += (note ? " · " : "") + (v >= x.goal ? "цель достигнута" : `до цели ${ege ? x.goal : "«" + x.goal + "»"} ещё ${goalP - p} перв. б.`);
+      else note += (note ? " · " : "") + "цель можно задать в профиле";
+      document.getElementById("scNote").textContent = note;
+    };
+    document.getElementById("scR").oninput = upd;
+    upd();
+    $screen.querySelectorAll("[data-exam]").forEach((b) => (b.onclick = () => drawScale(b.dataset.exam)));
+  }
+
   // ───── Пробник
   const CLOCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>';
   let timerId = null;
@@ -1144,9 +1208,11 @@
       ${active}
       <div class="group-title">Варианты ФИПИ</div>
       ${variants}
+      <button class="row-btn" id="scale"><span>Перевод баллов<span class="muted" style="display:block;font-weight:600;font-size:13px">Первичные → тестовые по шкале ФИПИ 2026</span></span><span class="pill">45 → 100</span></button>
       ${builder}
       ${history}`);
     ["toprem", "toprem2"].forEach((id) => { const b = document.getElementById(id); if (b) b.onclick = showPremium; });
+    document.getElementById("scale").onclick = () => showScale("probnik", "ege");
     if (d.active) document.getElementById("cont").onclick = () => openAttempt(d.active.id);
     $screen.querySelectorAll("[data-var]").forEach((b) => (b.onclick = () => (open ? startProbnik({ variant: b.dataset.var }) : showPremium())));
     $screen.querySelectorAll("[data-att]").forEach((b) => (b.onclick = () => openAttempt(+b.dataset.att)));
@@ -1231,7 +1297,7 @@
       <div class="chips">${nav}</div>
       <div class="card">
         <div class="q-origin">Задание ${it.n} · ${it.max} ${it.max === 1 ? "балл" : it.max < 5 ? "балла" : "баллов"}</div>
-        ${it.image ? `<img class="q-img" src="${esc(it.image)}" alt="Рисунок к задаче">` : ""}
+        ${qImg(it)}
         <div class="q-text">${rich(it.text)}</div>
       </div>
       ${field}
@@ -1390,6 +1456,7 @@
     }
     if (state.cardsScreen === "deck") return showCards();
     if (state.cardsScreen === "sim") return showSims();
+    if (state.cardsScreen === "scale") return state.scaleBack === "profile" ? showProfile() : showProbnik();
     if (["list", "list-ach"].includes(state.cardsScreen) && state.fromProfile) return showProfile();
     if (["list", "list-ach", "list-plan", "list-profile", "list-sims"].includes(state.cardsScreen)) return showHome();
     if (state.prob) {

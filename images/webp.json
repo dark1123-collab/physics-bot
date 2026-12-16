@@ -1,0 +1,3157 @@
+{
+"forces1.png": {
+"h": 888,
+"sha": "9e47a1cff2138197",
+"w": 804
+},
+"forces1_solution.png": {
+"h": 821,
+"sha": "92690d3216a9941b",
+"w": 1362
+},
+"forces2.png": {
+"h": 491,
+"sha": "711635db0b091871",
+"w": 1249
+},
+"graph1.png": {
+"h": 768,
+"sha": "b609860715260fb8",
+"w": 1222
+},
+"graph10.png": {
+"h": 737,
+"sha": "26288e9b10576411",
+"w": 939
+},
+"graph11.png": {
+"h": 799,
+"sha": "d90314472cf7e2f9",
+"w": 889
+},
+"graph12.png": {
+"h": 706,
+"sha": "770b22f980f3aa8b",
+"w": 1142
+},
+"graph13.png": {
+"h": 737,
+"sha": "7aa27f0914a5a79e",
+"w": 1100
+},
+"graph14.png": {
+"h": 706,
+"sha": "3ec27a5b85333ab7",
+"w": 1113
+},
+"graph15.png": {
+"h": 768,
+"sha": "686b7dec8904605f",
+"w": 1104
+},
+"graph16.png": {
+"h": 768,
+"sha": "ad3915821176c3d1",
+"w": 1020
+},
+"graph17.png": {
+"h": 706,
+"sha": "ece0ba71d42d5c31",
+"w": 897
+},
+"graph18.png": {
+"h": 737,
+"sha": "08abc4e50d0ef15a",
+"w": 1013
+},
+"graph19.png": {
+"h": 799,
+"sha": "4ad24d152c657e00",
+"w": 866
+},
+"graph2.PNG": {
+"h": 768,
+"sha": "dafaee276054c3ee",
+"w": 1176
+},
+"graph21.png": {
+"h": 830,
+"sha": "603fc74d20d81849",
+"w": 928
+},
+"graph22.png": {
+"h": 737,
+"sha": "5b1dc45f0f7b8243",
+"w": 862
+},
+"graph23.png": {
+"h": 617,
+"sha": "0225bc1d8e0e6b6c",
+"w": 928
+},
+"graph24.png": {
+"h": 948,
+"sha": "15e9bc493a7c8ec4",
+"w": 1139
+},
+"graph25.png": {
+"h": 274,
+"sha": "349504d4108d71a1",
+"w": 1167
+},
+"graph26.png": {
+"h": 898,
+"sha": "6d5881c02d7025e9",
+"w": 1219
+},
+"graph27.png": {
+"h": 862,
+"sha": "3242cd00d17f378f",
+"w": 1372
+},
+"graph28.png": {
+"h": 717,
+"sha": "6a52dfa1c08365c5",
+"w": 1436
+},
+"graph29.png": {
+"h": 810,
+"sha": "f743b226c63d87a6",
+"w": 1286
+},
+"graph3.png": {
+"h": 768,
+"sha": "3f10093da936a07f",
+"w": 1176
+},
+"graph30.png": {
+"h": 711,
+"sha": "d8a45de08075b50a",
+"w": 942
+},
+"graph31.png": {
+"h": 741,
+"sha": "c5154031a63f5d11",
+"w": 762
+},
+"graph32.png": {
+"h": 513,
+"sha": "477d0110c9d635d7",
+"w": 1142
+},
+"graph33.png": {
+"h": 848,
+"sha": "c0703aa23ad85453",
+"w": 929
+},
+"graph34.png": {
+"h": 1057,
+"sha": "c7a4f6d4a1b047d6",
+"w": 801
+},
+"graph35.png": {
+"h": 1365,
+"sha": "880be053af7c87b4",
+"w": 1687
+},
+"graph36.png": {
+"h": 1005,
+"sha": "b368150278001adf",
+"w": 1687
+},
+"graph37.png": {
+"h": 836,
+"sha": "c5389176aeeb7cd4",
+"w": 1240
+},
+"graph38.png": {
+"h": 737,
+"sha": "be9cbaf7d6ad6831",
+"w": 935
+},
+"graph39.png": {
+"h": 223,
+"sha": "08c21dc972d508e3",
+"w": 1279
+},
+"graph4.png": {
+"h": 768,
+"sha": "3c7c21d5dd24d5ae",
+"w": 1176
+},
+"graph40.png": {
+"h": 645,
+"sha": "b02bf2a13a18676b",
+"w": 1139
+},
+"graph5.png": {
+"h": 830,
+"sha": "cd7f7c5b2c5c94f9",
+"w": 1256
+},
+"graph50_incline_block.png": {
+"h": 522,
+"sha": "cc52c7dcaa94e5bb",
+"w": 1036
+},
+"graph51_projectile_HL.png": {
+"h": 830,
+"sha": "8d3bfc886af8bf08",
+"w": 830
+},
+"graph52_q10.png": {
+"h": 886,
+"sha": "75aaeb34963bf345",
+"w": 866
+},
+"graph53_q11.png": {
+"h": 886,
+"sha": "5ca4e26cda9033b6",
+"w": 866
+},
+"graph54_q12.png": {
+"h": 886,
+"sha": "0c95a0d27094a7e3",
+"w": 866
+},
+"graph55_q13.png": {
+"h": 886,
+"sha": "65dd5cba7cdef67a",
+"w": 866
+},
+"graph56_q18.png": {
+"h": 886,
+"sha": "ad379484e8042af2",
+"w": 866
+},
+"graph57_q19.png": {
+"h": 886,
+"sha": "f5ba16c25be06737",
+"w": 866
+},
+"graph58_q20.png": {
+"h": 886,
+"sha": "9424be77bad9298d",
+"w": 866
+},
+"graph59_spring_M.png": {
+"h": 395,
+"sha": "8fc49485df735638",
+"w": 1052
+},
+"graph6.png": {
+"h": 891,
+"sha": "8826fddf042cf7d9",
+"w": 1176
+},
+"graph60_spring_x.png": {
+"h": 491,
+"sha": "9215a40ec8a12e32",
+"w": 949
+},
+"graph7.png": {
+"h": 617,
+"sha": "1c87417870ec1511",
+"w": 1145
+},
+"graph70_abcd_wave.png": {
+"h": 768,
+"sha": "f18d1d4285e1db3e",
+"w": 897
+},
+"graph71_brick_cup.png": {
+"h": 768,
+"sha": "53b7c1447cea36eb",
+"w": 563
+},
+"graph72_F_A_graphs.png": {
+"h": 706,
+"sha": "928379d1b07ecdaf",
+"w": 1765
+},
+"graph73_pressure_depth.png": {
+"h": 922,
+"sha": "153d1f5cbdf20c29",
+"w": 1101
+},
+"graph74_pendulum_bullet.png": {
+"h": 583,
+"sha": "73057f462dea44f1",
+"w": 639
+},
+"graph75_velocity_table.png": {
+"h": 304,
+"sha": "b9190d3afc5aedf6",
+"w": 1300
+},
+"graph76_two_springs.png": {
+"h": 706,
+"sha": "4696c962d2fad101",
+"w": 1176
+},
+"graph8.png": {
+"h": 706,
+"sha": "778e3627d2c973cf",
+"w": 1147
+},
+"graph80_vt_planet.png": {
+"h": 1137,
+"sha": "90b4d7669a6a388c",
+"w": 1400
+},
+"graph81_ht_planet1.png": {
+"h": 777,
+"sha": "33bd4e8c8002ccf3",
+"w": 807
+},
+"graph82_ht_planet2.png": {
+"h": 782,
+"sha": "3b642791042c8c78",
+"w": 800
+},
+"graph83_bounce_options.png": {
+"h": 1083,
+"sha": "83fce41b48e537c7",
+"w": 1716
+},
+"graph84_trajectory_points.png": {
+"h": 1053,
+"sha": "c1e43204324bb9ce",
+"w": 391
+},
+"graph9.png": {
+"h": 830,
+"sha": "c82da540541fbc82",
+"w": 934
+},
+"img1.png": {
+"h": 1126,
+"sha": "2a9a649554a13b9f",
+"w": 2326
+},
+"img2.png": {
+"h": 1126,
+"sha": "b7fd93a75af68253",
+"w": 2326
+},
+"o10_em_scale.png": {
+"h": 640,
+"sha": "b38ddf135f85775a",
+"w": 1719
+},
+"o10_magnet_needles.png": {
+"h": 875,
+"sha": "8510878f70a0ac95",
+"w": 1700
+},
+"o10_magnet_points.png": {
+"h": 749,
+"sha": "77bff8644520622d",
+"w": 999
+},
+"o10_magnet_points_sol.png": {
+"h": 899,
+"sha": "4038527f403a2020",
+"w": 1242
+},
+"o10_wire_needles.png": {
+"h": 1100,
+"sha": "9627385cb646fdb2",
+"w": 1114
+},
+"o10_wire_turn.png": {
+"h": 560,
+"sha": "4d1b03c6dd4eb821",
+"w": 720
+},
+"o11_table.png": {
+"h": 330,
+"sha": "528279b06db71356",
+"w": 2283
+},
+"o12_block_down_friction.png": {
+"h": 793,
+"sha": "ae41a25454508ffb",
+"w": 953
+},
+"o12_block_up.png": {
+"h": 606,
+"sha": "d9d9bff545a8cfde",
+"w": 826
+},
+"o12_disk.png": {
+"h": 789,
+"sha": "e632351440af51c9",
+"w": 820
+},
+"o12_dyn_lift.png": {
+"h": 1214,
+"sha": "d287b4ff0448d8ae",
+"w": 628
+},
+"o12_dyn_lower.png": {
+"h": 1214,
+"sha": "75c9d02799e8d29e",
+"w": 628
+},
+"o12_pendulum_ab.png": {
+"h": 999,
+"sha": "77c9ba9ea758f485",
+"w": 1048
+},
+"o12_two_vessels.png": {
+"h": 732,
+"sha": "a89affc2ab2b29fa",
+"w": 1694
+},
+"o13_ammeters_key.png": {
+"h": 536,
+"sha": "e9cd7a4d812c953c",
+"w": 1420
+},
+"o13_electromagnet.png": {
+"h": 1336,
+"sha": "0b7ff9e1052790a8",
+"w": 2730
+},
+"o13_key_short.png": {
+"h": 598,
+"sha": "39d905d70a5d4cf0",
+"w": 842
+},
+"o13_parallel_add.png": {
+"h": 593,
+"sha": "39b2dbf2a3308ba6",
+"w": 820
+},
+"o13_rheostat_left.png": {
+"h": 596,
+"sha": "72d9076d6c1fdd02",
+"w": 1212
+},
+"o14_cooling_12345.png": {
+"h": 813,
+"sha": "3e5da0faa666d181",
+"w": 1193
+},
+"o14_dynamometer.png": {
+"h": 446,
+"sha": "f08200447c79125d",
+"w": 1164
+},
+"o14_em_scale.png": {
+"h": 733,
+"sha": "87ecee308aaa2aa9",
+"w": 1902
+},
+"o14_heating_12345.png": {
+"h": 812,
+"sha": "5ef6f44453923013",
+"w": 1193
+},
+"o14_hot_cold_water.png": {
+"h": 876,
+"sha": "eae9930721c2cca1",
+"w": 1174
+},
+"o14_ice_into_liquid.png": {
+"h": 1158,
+"sha": "2c1a824b9cc062da",
+"w": 1441
+},
+"o14_lead_melting.png": {
+"h": 1057,
+"sha": "0bd2467b93cdc88a",
+"w": 991
+},
+"o14_pendulum_abv.png": {
+"h": 1067,
+"sha": "67c91515559a1d61",
+"w": 1218
+},
+"o14_periodic_heavy.png": {
+"h": 304,
+"sha": "f2268c19d2e38643",
+"w": 2326
+},
+"o14_periodic_light.png": {
+"h": 321,
+"sha": "99836655532344f6",
+"w": 2212
+},
+"o14_pulleys.png": {
+"h": 765,
+"sha": "b5733b99f69d261b",
+"w": 654
+},
+"o14_rulers_cart.png": {
+"h": 918,
+"sha": "45c4514df581082b",
+"w": 1381
+},
+"o14_two_crystallize.png": {
+"h": 526,
+"sha": "dd780139c0b497d8",
+"w": 1687
+},
+"o14_two_pendulums.png": {
+"h": 693,
+"sha": "b4da3fbda78f1d4d",
+"w": 960
+},
+"o14_two_pendulums_b.png": {
+"h": 693,
+"sha": "b4da3fbda78f1d4d",
+"w": 960
+},
+"o14_two_substances_q.png": {
+"h": 770,
+"sha": "2368bde7da428899",
+"w": 1418
+},
+"o14_v_graph_demo.png": {
+"h": 726,
+"sha": "a5763393b32741d6",
+"w": 1087
+},
+"o14_vx_graph_3kg.png": {
+"h": 960,
+"sha": "279b3e1040d1b6a3",
+"w": 1348
+},
+"o14_vx_two_bodies.png": {
+"h": 618,
+"sha": "e39f72403d4835db",
+"w": 851
+},
+"o14_work_graph.png": {
+"h": 911,
+"sha": "743996626d522208",
+"w": 1679
+},
+"o14_x_four_bodies.png": {
+"h": 1051,
+"sha": "3cc6f1f2e628dc7d",
+"w": 1308
+},
+"o14_x_graph_abc.png": {
+"h": 572,
+"sha": "93c0bd35bc243f66",
+"w": 1286
+},
+"o15_air_resistance.png": {
+"h": 263,
+"sha": "50ff157f67fc5839",
+"w": 1687
+},
+"o15_ammeter_10a.png": {
+"h": 641,
+"sha": "7bf3eae513d9ca75",
+"w": 1687
+},
+"o15_archimedes_density.png": {
+"h": 633,
+"sha": "b957c3b228492f20",
+"w": 1424
+},
+"o15_av_meter_amp.png": {
+"h": 809,
+"sha": "3f53a9417d60c196",
+"w": 1687
+},
+"o15_av_meter_volt.png": {
+"h": 809,
+"sha": "49741059ac87a904",
+"w": 1687
+},
+"o15_barometer.png": {
+"h": 1014,
+"sha": "28f209ffd261febf",
+"w": 1014
+},
+"o15_beaker_100.png": {
+"h": 879,
+"sha": "b22be3bd3b8497ac",
+"w": 677
+},
+"o15_beaker_60.png": {
+"h": 930,
+"sha": "c0a2c6a1cf1f2650",
+"w": 696
+},
+"o15_dial_thermometer.png": {
+"h": 858,
+"sha": "509db83e6d05a058",
+"w": 1687
+},
+"o15_dynamometer_4n.png": {
+"h": 1404,
+"sha": "e56aae5a40dbf81e",
+"w": 504
+},
+"o15_dynamometer_weight.png": {
+"h": 1440,
+"sha": "4ad61d9ccba10361",
+"w": 1353
+},
+"o15_hygro_thermometer.png": {
+"h": 858,
+"sha": "0cffb6257bb4fb89",
+"w": 1687
+},
+"o15_med_thermometer.png": {
+"h": 339,
+"sha": "ca84601bc67a4425",
+"w": 1455
+},
+"o15_pendulum_length.png": {
+"h": 326,
+"sha": "83e38d11f449c937",
+"w": 1687
+},
+"o15_rods_area.png": {
+"h": 1030,
+"sha": "be6a62751a13938e",
+"w": 1097
+},
+"o15_ruler_block.png": {
+"h": 210,
+"sha": "c3c3cf54d14a7c0f",
+"w": 1687
+},
+"o15_spring_mass.png": {
+"h": 554,
+"sha": "18d17df80f01795c",
+"w": 1687
+},
+"o15_two_rulers.png": {
+"h": 470,
+"sha": "55df500e11cb9032",
+"w": 1974
+},
+"o15_voltmeter_150.png": {
+"h": 979,
+"sha": "71e5919330e86e7d",
+"w": 983
+},
+"o15_voltmeter_3v.png": {
+"h": 891,
+"sha": "333f8a03ce5428f8",
+"w": 867
+},
+"o16_diffusion_fridge.png": {
+"h": 1348,
+"sha": "603692a6f3287930",
+"w": 2009
+},
+"o16_electroscope.png": {
+"h": 1244,
+"sha": "dc231a0a0f6bfd9a",
+"w": 2648
+},
+"o16_evaporation_ether.png": {
+"h": 760,
+"sha": "46645a9b8b2cc8cf",
+"w": 990
+},
+"o16_induction.png": {
+"h": 844,
+"sha": "83b751fcd6f77097",
+"w": 3784
+},
+"o16_oersted.png": {
+"h": 1394,
+"sha": "323735acdf5e188c",
+"w": 3454
+},
+"o16_parallel_wires.png": {
+"h": 1878,
+"sha": "3d9a7bd40314c22f",
+"w": 2358
+},
+"o16_two_liquids.png": {
+"h": 1104,
+"sha": "c9290a05762c6182",
+"w": 2922
+},
+"o17_archimedes.png": {
+"h": 473,
+"sha": "bb4fb0495bdc63aa",
+"w": 1687
+},
+"o17_current_work.png": {
+"h": 529,
+"sha": "69908904d7a886d5",
+"w": 1687
+},
+"o17_density.png": {
+"h": 455,
+"sha": "a4bfa630d68f2723",
+"w": 1687
+},
+"o17_fixed_pulley.png": {
+"h": 844,
+"sha": "0388e30c80240669",
+"w": 2226
+},
+"o17_friction_coef.png": {
+"h": 466,
+"sha": "eeffd52de67ad63b",
+"w": 1687
+},
+"o17_friction_work.png": {
+"h": 466,
+"sha": "eeffd52de67ad63b",
+"w": 1687
+},
+"o17_lens_power.png": {
+"h": 420,
+"sha": "893d1fdb4034a46c",
+"w": 1404
+},
+"o17_lever.png": {
+"h": 357,
+"sha": "0111368f4eb96245",
+"w": 1687
+},
+"o17_moving_pulley.png": {
+"h": 501,
+"sha": "9fde0a6fcac2e975",
+"w": 1404
+},
+"o17_ohm_law.png": {
+"h": 529,
+"sha": "69908904d7a886d5",
+"w": 1687
+},
+"o17_power.png": {
+"h": 529,
+"sha": "69908904d7a886d5",
+"w": 1687
+},
+"o17_resistance.png": {
+"h": 529,
+"sha": "69908904d7a886d5",
+"w": 1687
+},
+"o17_spring_stiffness.png": {
+"h": 693,
+"sha": "65cab8eb29d733fe",
+"w": 1687
+},
+"o18_amorphous_graph.png": {
+"h": 789,
+"sha": "4c996aa16145d047",
+"w": 1022
+},
+"o18_dynamometer_stop.png": {
+"h": 1230,
+"sha": "953af179379ed4cb",
+"w": 848
+},
+"o18_iron_cooling.png": {
+"h": 946,
+"sha": "f53e6df2a0f6c85c",
+"w": 926
+},
+"o18_mercury_vessel.png": {
+"h": 854,
+"sha": "308b35dcc0626173",
+"w": 1069
+},
+"o18_paper_blow.png": {
+"h": 494,
+"sha": "b1b0cc9eed24793d",
+"w": 1687
+},
+"o18_seismic_core.png": {
+"h": 1105,
+"sha": "05faf85558e240c7",
+"w": 1517
+},
+"o18_seismic_layers.png": {
+"h": 845,
+"sha": "3d319a3d55e047f4",
+"w": 1080
+},
+"o18_star_refraction_s0.png": {
+"h": 865,
+"sha": "ccd13b6390035847",
+"w": 1264
+},
+"o18_tube_dynamometer.png": {
+"h": 1502,
+"sha": "f7e98bed9613914b",
+"w": 2678
+},
+"o18_welding_arc.png": {
+"h": 864,
+"sha": "65ef6abbc3d603ab",
+"w": 1326
+},
+"o20e_charge_graph.png": {
+"h": 715,
+"sha": "98e43bc39e224e00",
+"w": 1042
+},
+"o20e_five_resistors_r3.png": {
+"h": 403,
+"sha": "a9ae8a2d4aa752a9",
+"w": 1687
+},
+"o20e_nickel_iu.png": {
+"h": 517,
+"sha": "0439f2705c8db2ea",
+"w": 1687
+},
+"o20e_power_r1.png": {
+"h": 448,
+"sha": "5ba8593b0eb80a16",
+"w": 2770
+},
+"o20e_series_ab.png": {
+"h": 442,
+"sha": "406561a2daeb4315",
+"w": 1687
+},
+"o20e_six_resistors_r4.png": {
+"h": 469,
+"sha": "1a350e76d0730a39",
+"w": 1687
+},
+"o20e_three_conductors.png": {
+"h": 488,
+"sha": "52b24954910ee70d",
+"w": 2770
+},
+"o20m_balls_inelastic_s0.png": {
+"h": 520,
+"sha": "d331c46fc639a781",
+"w": 2262
+},
+"o20m_bullet_block_s0.png": {
+"h": 360,
+"sha": "b62ddf6fd49a2423",
+"w": 2282
+},
+"o20m_copper_cavity_s0.png": {
+"h": 1077,
+"sha": "2b1d2f0a2ca67b7d",
+"w": 2398
+},
+"o20m_cube_two_liquids.png": {
+"h": 700,
+"sha": "0966cb58f7ed178c",
+"w": 1180
+},
+"o20m_cube_two_liquids_s0.png": {
+"h": 560,
+"sha": "bacbb13b10f98d1b",
+"w": 1687
+},
+"o20m_cylinder_two_liquids_s0.png": {
+"h": 921,
+"sha": "3fbe5a14a5c1bc49",
+"w": 1687
+},
+"o20m_dead_loop_s0.png": {
+"h": 326,
+"sha": "57b3a0fc8d0fafab",
+"w": 1687
+},
+"o20m_ke_ratio_s0.png": {
+"h": 260,
+"sha": "b7002e5cba107da6",
+"w": 1256
+},
+"o20m_lead_ball_water_s0.png": {
+"h": 462,
+"sha": "2f65544886a43ada",
+"w": 1687
+},
+"o20m_marble_slab_s0.png": {
+"h": 462,
+"sha": "e85144492619ce2e",
+"w": 1687
+},
+"o20m_mass_half_loss_s0.png": {
+"h": 519,
+"sha": "314415458d1a2b91",
+"w": 2282
+},
+"o20m_push_friction_s0.png": {
+"h": 413,
+"sha": "a3daec94860b2dc4",
+"w": 1687
+},
+"o20m_rod_springs.png": {
+"h": 778,
+"sha": "1ef1128a26d95a41",
+"w": 940
+},
+"o20m_rod_springs_s0.png": {
+"h": 441,
+"sha": "7251f099cca73f6e",
+"w": 1687
+},
+"o20m_rough_surface_s0.png": {
+"h": 341,
+"sha": "3163ddf14f656cb1",
+"w": 1687
+},
+"o20m_shell_burst_s0.png": {
+"h": 472,
+"sha": "c18d728c60c05c0f",
+"w": 2262
+},
+"o20m_skater_throw_s0.png": {
+"h": 385,
+"sha": "be9a787872174a10",
+"w": 1687
+},
+"o20m_spring_friction_s0.png": {
+"h": 396,
+"sha": "c5380d6e9a98b9d6",
+"w": 1687
+},
+"o20m_tension_up_s0.png": {
+"h": 480,
+"sha": "b5848479671e1f61",
+"w": 1687
+},
+"o20m_traction_work_s0.png": {
+"h": 273,
+"sha": "5bc20edc73a1210d",
+"w": 1687
+},
+"o20m_wagons_path_s0.png": {
+"h": 532,
+"sha": "aa034b8fae56fc5f",
+"w": 2189
+},
+"o4_44853.png": {
+"h": 599,
+"sha": "3cdbf88751cebbea",
+"w": 1687
+},
+"o4_47367.png": {
+"h": 1016,
+"sha": "58578df0647ee4f8",
+"w": 2736
+},
+"o4_67871.png": {
+"h": 968,
+"sha": "e4e8888dde93c689",
+"w": 3022
+},
+"o4_67877.png": {
+"h": 515,
+"sha": "d3df84e9d3c64a94",
+"w": 773
+},
+"o4_67883.png": {
+"h": 1039,
+"sha": "f1420421546e8aa6",
+"w": 2362
+},
+"o4_69712.png": {
+"h": 865,
+"sha": "16da38c949f29e05",
+"w": 840
+},
+"o4_69767.png": {
+"h": 840,
+"sha": "e550a301063aebb6",
+"w": 2658
+},
+"o4_69768.png": {
+"h": 892,
+"sha": "b183ce100fd9a76a",
+"w": 2658
+},
+"o4_69786.png": {
+"h": 1167,
+"sha": "a14a4f3d3b517331",
+"w": 2646
+},
+"o4_71087.png": {
+"h": 1079,
+"sha": "11bbaa57025db4f4",
+"w": 743
+},
+"o4_71088.png": {
+"h": 983,
+"sha": "3924588c42895eaa",
+"w": 917
+},
+"o4_71092.png": {
+"h": 1084,
+"sha": "85148b552de17888",
+"w": 2668
+},
+"o4_71093.png": {
+"h": 1326,
+"sha": "5ba9235da46e2226",
+"w": 446
+},
+"o4_77992.png": {
+"h": 654,
+"sha": "293f54928e35a83d",
+"w": 1404
+},
+"o4_79978.png": {
+"h": 1004,
+"sha": "9829627162f48520",
+"w": 2646
+},
+"o4_80492.png": {
+"h": 947,
+"sha": "ee233c46b8bb7c2e",
+"w": 1019
+},
+"o4_82594.png": {
+"h": 1168,
+"sha": "442e90f0cc419c24",
+"w": 965
+},
+"o4_82794.png": {
+"h": 1077,
+"sha": "03dbdaac03aef52e",
+"w": 1217
+},
+"o4_82797.png": {
+"h": 1080,
+"sha": "06b60a4361cbf955",
+"w": 743
+},
+"o4_83113.png": {
+"h": 700,
+"sha": "0308cb182e0be972",
+"w": 2602
+},
+"o4_83506.png": {
+"h": 768,
+"sha": "70cc613f2bcc9112",
+"w": 1084
+},
+"o4_83552.png": {
+"h": 884,
+"sha": "b451ac9f4403f77d",
+"w": 3030
+},
+"o6_ball_incline_5cm.png": {
+"h": 699,
+"sha": "c15d9d434df75ada",
+"w": 1917
+},
+"o6_ball_incline_marks.png": {
+"h": 699,
+"sha": "b9cd56044813fe39",
+"w": 1917
+},
+"o6_cyclist_path_ab.png": {
+"h": 1009,
+"sha": "965c534b8b2f1ab1",
+"w": 1464
+},
+"o6_cyclist_segments.png": {
+"h": 396,
+"sha": "91826826aece8bec",
+"w": 1803
+},
+"o6_cyclists_distance.png": {
+"h": 673,
+"sha": "5b381b490a746d61",
+"w": 1073
+},
+"o6_four_beakers.png": {
+"h": 1140,
+"sha": "6f2ddb2bb8e3f454",
+"w": 3046
+},
+"o6_mass_bars.png": {
+"h": 897,
+"sha": "7fb607ff28bc0f11",
+"w": 871
+},
+"o6_rulers_dots.png": {
+"h": 1107,
+"sha": "6d0d0e006949c340",
+"w": 1645
+},
+"o6_v_graph_accel.png": {
+"h": 739,
+"sha": "56de5d916f48569f",
+"w": 1419
+},
+"o8_diagram_c_ratio.png": {
+"h": 1030,
+"sha": "98359ce5369c0993",
+"w": 1125
+},
+"o8_diagram_heat_melt.png": {
+"h": 1040,
+"sha": "68679bedfeb7b538",
+"w": 1780
+},
+"o8_diagram_vapor.png": {
+"h": 1188,
+"sha": "18341ae267003e35",
+"w": 1270
+},
+"o8_graph_c.png": {
+"h": 676,
+"sha": "7e68f8039cce3ee9",
+"w": 968
+},
+"o8_graph_mass.png": {
+"h": 812,
+"sha": "25cf48341043f12b",
+"w": 1074
+},
+"o8_graph_solid_c.png": {
+"h": 873,
+"sha": "1d6d63691b0ec14d",
+"w": 1886
+},
+"o8_snow_kettle.png": {
+"h": 871,
+"sha": "f6924e05196dff5e",
+"w": 1196
+},
+"o8_tin_crucible.png": {
+"h": 871,
+"sha": "277a029eb4bf8bbb",
+"w": 1183
+},
+"o8_water_cooling.png": {
+"h": 746,
+"sha": "8a09c8e827cbf5e2",
+"w": 1860
+},
+"o9_balls.png": {
+"h": 359,
+"sha": "fdbeba2c391607c2",
+"w": 1728
+},
+"o9_balls_ratio.png": {
+"h": 359,
+"sha": "1c2695f9e6e1c41d",
+"w": 1728
+},
+"oge_en_Ek_h.png": {
+"h": 895,
+"sha": "4d20d03f48355124",
+"w": 1050
+},
+"oge_en_balls_2m2h.png": {
+"h": 989,
+"sha": "dde71fe62eb9802f",
+"w": 1143
+},
+"oge_en_balls_m2h.png": {
+"h": 806,
+"sha": "c3a9852a075edbac",
+"w": 868
+},
+"oge_en_pucks.png": {
+"h": 444,
+"sha": "c1b6ca507ea3a1ae",
+"w": 673
+},
+"oge_en_trajectory.png": {
+"h": 1326,
+"sha": "5ba9235da46e2226",
+"w": 446
+},
+"oge_en_v05_4.png": {
+"h": 923,
+"sha": "f0ca56e813f770f3",
+"w": 885
+},
+"oge_en_v10_2.png": {
+"h": 913,
+"sha": "d82345059f8a09ef",
+"w": 1080
+},
+"oge_en_v1_5.png": {
+"h": 791,
+"sha": "f605b8472351d974",
+"w": 684
+},
+"oge_imp_Fx.png": {
+"h": 824,
+"sha": "0c4d1e4803efbda0",
+"w": 832
+},
+"oge_imp_cases.png": {
+"h": 586,
+"sha": "515ef43b2010b84f",
+"w": 1853
+},
+"oge_imp_v0.png": {
+"h": 946,
+"sha": "b251d0aeddbbec28",
+"w": 961
+},
+"oge_imp_v05.png": {
+"h": 975,
+"sha": "bb0af9c795c5706f",
+"w": 1021
+},
+"oge_imp_v1.png": {
+"h": 995,
+"sha": "9b3fc4978b95d2b9",
+"w": 941
+},
+"oge_imp_v6.png": {
+"h": 1063,
+"sha": "90aece6f4340e23a",
+"w": 1122
+},
+"oge_imp_vF_vec.png": {
+"h": 888,
+"sha": "fa368a50153bb6b8",
+"w": 719
+},
+"oge_imp_va_vec.png": {
+"h": 1080,
+"sha": "416f4267932eaa59",
+"w": 870
+},
+"scheme1.png": {
+"h": 536,
+"sha": "ea0672e5e209fdb5",
+"w": 1052
+},
+"scheme1_solution.png": {
+"h": 387,
+"sha": "a1fe7f0070f86a9a",
+"w": 1052
+},
+"scheme2.png": {
+"h": 667,
+"sha": "1015e5bca50a610f",
+"w": 928
+},
+"scheme3.png": {
+"h": 421,
+"sha": "8ed32b1f54428d90",
+"w": 1207
+},
+"scheme4.png": {
+"h": 382,
+"sha": "e204b465b8bfcc96",
+"w": 773
+},
+"scheme7_steel_water_kerosene.png": {
+"h": 392,
+"sha": "4eef82eab8b6fa4b",
+"w": 1687
+},
+"scheme8_al_cu_kerosene.png": {
+"h": 392,
+"sha": "a2e85d06c9503e65",
+"w": 1687
+},
+"scheme9_circular_motion.png": {
+"h": 752,
+"sha": "aa09c5c26042b3c1",
+"w": 1015
+},
+"sg1_VT_cycle.png": {
+"h": 799,
+"sha": "114d07c1d9a6e144",
+"w": 1126
+},
+"sg1_board_AB.png": {
+"h": 506,
+"sha": "b9e27f6400970a76",
+"w": 1005
+},
+"sg1_circuit_C_R_K.png": {
+"h": 764,
+"sha": "787397ab0486255e",
+"w": 742
+},
+"sg1_graphs_A_B.png": {
+"h": 586,
+"sha": "dd3223179c96410f",
+"w": 1393
+},
+"sg1_pV_12_34.png": {
+"h": 737,
+"sha": "211b758d28527a4d",
+"w": 990
+},
+"sg1_psychrometer.png": {
+"h": 1322,
+"sha": "27414bbfe29a422c",
+"w": 736
+},
+"sg1_x_t.png": {
+"h": 830,
+"sha": "61fc03be494730a6",
+"w": 1051
+},
+"sheme5.png": {
+"h": 581,
+"sha": "8ea67ff5979b7116",
+"w": 1517
+},
+"sheme6.png": {
+"h": 793,
+"sha": "bdd432d8e2c5e0f3",
+"w": 1483
+},
+"t02_a_of_F.png": {
+"h": 737,
+"sha": "8a6ec08bd85489a2",
+"w": 1059
+},
+"t10_U_V.png": {
+"h": 737,
+"sha": "d027d22a476bc5db",
+"w": 742
+},
+"t10_U_V_2.png": {
+"h": 737,
+"sha": "e7816e1a4fcf4a3d",
+"w": 742
+},
+"t10_U_p.png": {
+"h": 737,
+"sha": "c103e320da06f408",
+"w": 742
+},
+"t10_VT_isochor_isobar.png": {
+"h": 614,
+"sha": "a41823eb6a897428",
+"w": 667
+},
+"t10_antifreeze.png": {
+"h": 830,
+"sha": "1028e049a4dadd56",
+"w": 1137
+},
+"t10_ball_cylinder.png": {
+"h": 649,
+"sha": "bceadc58f6b74a79",
+"w": 587
+},
+"t10_ball_piston.png": {
+"h": 441,
+"sha": "9a5a653a46ab41b6",
+"w": 463
+},
+"t10_match_VT_pT.png": {
+"h": 623,
+"sha": "ae58edb00069ee6a",
+"w": 1455
+},
+"t10_match_VT_pV.png": {
+"h": 623,
+"sha": "f2f342cd7263af2d",
+"w": 1455
+},
+"t10_pT_123.png": {
+"h": 737,
+"sha": "0fafb53437e792f7",
+"w": 742
+},
+"t10_pV_1_2_3_isobar_isochor.png": {
+"h": 614,
+"sha": "c256bc65af2110b9",
+"w": 667
+},
+"t10_pV_isobar_right_isochor_up.png": {
+"h": 614,
+"sha": "e86e00ba133eee62",
+"w": 667
+},
+"t10_piston.png": {
+"h": 452,
+"sha": "288afd8e7c990142",
+"w": 711
+},
+"t10_piston_vapor.png": {
+"h": 614,
+"sha": "d9006e2378bf551c",
+"w": 419
+},
+"t10_tQ_dQ.png": {
+"h": 758,
+"sha": "ef523637ba92fd57",
+"w": 1114
+},
+"t11_I_U_100ohm.png": {
+"h": 676,
+"sha": "483df1b6241de4c9",
+"w": 857
+},
+"t11_I_U_3ohm.png": {
+"h": 676,
+"sha": "f96b5c243fbd8251",
+"w": 930
+},
+"t11_I_U_kV_100.png": {
+"h": 502,
+"sha": "b17f7106bb737426",
+"w": 736
+},
+"t11_i_t_8_24.png": {
+"h": 531,
+"sha": "089c56a58150709f",
+"w": 835
+},
+"t11_q_of_t.png": {
+"h": 737,
+"sha": "b33e082e0ced6654",
+"w": 1000
+},
+"t11_q_t_1A.png": {
+"h": 676,
+"sha": "b664ca28c734b7a6",
+"w": 743
+},
+"t11_q_t_3A.png": {
+"h": 617,
+"sha": "d6fec38b677e3f36",
+"w": 728
+},
+"t12_I_t_2mH.png": {
+"h": 768,
+"sha": "95410e8d10442e71",
+"w": 959
+},
+"t12_I_t_flux.png": {
+"h": 737,
+"sha": "953c719407a9be86",
+"w": 804
+},
+"t12_I_t_mA.png": {
+"h": 706,
+"sha": "9737d2da1fdecfc7",
+"w": 990
+},
+"t12_I_t_moment.png": {
+"h": 737,
+"sha": "2e28bc5ea4810046",
+"w": 866
+},
+"t12_flux_segments.png": {
+"h": 799,
+"sha": "c36a9476c9d68695",
+"w": 996
+},
+"t13_I_t.png": {
+"h": 737,
+"sha": "ccec693007f9a105",
+"w": 1215
+},
+"t13_key_4c.png": {
+"h": 673,
+"sha": "9bd8cc6a1f4bb316",
+"w": 835
+},
+"t13_key_C_Cx.png": {
+"h": 460,
+"sha": "185d5afe2ab5e625",
+"w": 574
+},
+"t13_key_LC_halves.png": {
+"h": 628,
+"sha": "313c2f19fd9348ee",
+"w": 835
+},
+"t13_key_Lx.png": {
+"h": 645,
+"sha": "285b4c996230ac5a",
+"w": 657
+},
+"t13_lens_arrows_1234.png": {
+"h": 538,
+"sha": "f4da263eb63e3935",
+"w": 1362
+},
+"t13_lens_object.png": {
+"h": 657,
+"sha": "ac16c71142e123e5",
+"w": 2309
+},
+"t13_lens_point.png": {
+"h": 483,
+"sha": "eec0a3a3bcb13a29",
+"w": 1176
+},
+"t13_mirror_44.png": {
+"h": 698,
+"sha": "5792b74ab462b177",
+"w": 928
+},
+"t13_mirror_reflected_gamma.png": {
+"h": 552,
+"sha": "075c7420a1bf86df",
+"w": 600
+},
+"t13_mirror_rotate.png": {
+"h": 751,
+"sha": "6dcd771bba432fd7",
+"w": 1021
+},
+"t13_mirror_rotate_25_10.png": {
+"h": 751,
+"sha": "207ea2b079a4ec44",
+"w": 1021
+},
+"t14_beads.png": {
+"h": 304,
+"sha": "0d2d9367680ef835",
+"w": 866
+},
+"t14_beads_2q_q.png": {
+"h": 231,
+"sha": "d564e547221f0725",
+"w": 866
+},
+"t14_capacitor_plates.png": {
+"h": 614,
+"sha": "c149043d42104f25",
+"w": 919
+},
+"t14_coils_rheostat.png": {
+"h": 768,
+"sha": "8e0b8ea70f29d0cc",
+"w": 827
+},
+"t14_conductor_magnet.png": {
+"h": 760,
+"sha": "77580bd3e03680c1",
+"w": 2309
+},
+"t14_conductor_magnet_S.png": {
+"h": 760,
+"sha": "d5e1ff21fbcca479",
+"w": 2309
+},
+"t14_d_t_capacitor.png": {
+"h": 706,
+"sha": "84d14f485a273748",
+"w": 660
+},
+"t14_emf_graphs.png": {
+"h": 1465,
+"sha": "63fd340522e4b91f",
+"w": 2309
+},
+"t14_lc_table.png": {
+"h": 296,
+"sha": "eeec435cc2b4b5d4",
+"w": 2309
+},
+"t14_metal_body.png": {
+"h": 505,
+"sha": "49c5c3c06c0b224a",
+"w": 897
+},
+"t14_plate_field.png": {
+"h": 664,
+"sha": "1438c90193789d06",
+"w": 711
+},
+"t14_plate_field_up.png": {
+"h": 649,
+"sha": "20a81eeda9b57666",
+"w": 711
+},
+"t14_plates_disconnected_ABC.png": {
+"h": 578,
+"sha": "5df5948385e50c02",
+"w": 1145
+},
+"t14_rails_lamp.png": {
+"h": 1494,
+"sha": "b03e0c63acf04639",
+"w": 3124
+},
+"t14_rails_resistor_S_t.png": {
+"h": 630,
+"sha": "1c89768859e1c85f",
+"w": 1406
+},
+"t14_resistors.png": {
+"h": 673,
+"sha": "1d4357716408d3e3",
+"w": 932
+},
+"t14_rings_magnet.png": {
+"h": 700,
+"sha": "9ceaf6f970fb8b36",
+"w": 3169
+},
+"t14_sphere.png": {
+"h": 891,
+"sha": "4d387d9974d6815d",
+"w": 916
+},
+"t15_alpha_capacitor.png": {
+"h": 1086,
+"sha": "182abcbfbfa1fe90",
+"w": 3494
+},
+"t15_glass_to_air_alpha_gamma.png": {
+"h": 488,
+"sha": "30ff2ecd245daf9a",
+"w": 680
+},
+"t15_key_R1_R2_AV.png": {
+"h": 454,
+"sha": "c214a25c93ff6064",
+"w": 835
+},
+"t15_lc_coil_graphs.png": {
+"h": 1188,
+"sha": "fd620a9bfdda24d1",
+"w": 1672
+},
+"t15_lc_current_graphs.png": {
+"h": 1101,
+"sha": "1157545fcb07d42a",
+"w": 1672
+},
+"t15_lc_switch_graphs.png": {
+"h": 1188,
+"sha": "249ea5d0156850d3",
+"w": 1672
+},
+"t15_light_glycerin.png": {
+"h": 768,
+"sha": "821892e2996e8f69",
+"w": 740
+},
+"t15_rheostat_parallel.png": {
+"h": 674,
+"sha": "e79f9593684fb98a",
+"w": 945
+},
+"t15_rheostat_series.png": {
+"h": 677,
+"sha": "7392689e3f136b2c",
+"w": 826
+},
+"t16_chromium_points.png": {
+"h": 799,
+"sha": "725ed70337523726",
+"w": 1070
+},
+"t16_halflife_eu.png": {
+"h": 706,
+"sha": "4309e587bf0de995",
+"w": 1072
+},
+"t16_halflife_ir.png": {
+"h": 768,
+"sha": "b487235c514da7dd",
+"w": 1070
+},
+"t16_mendeleev.png": {
+"h": 860,
+"sha": "61079c89ca780e33",
+"w": 1193
+},
+"t16_pb_points.png": {
+"h": 799,
+"sha": "824e45bfc9f479c1",
+"w": 982
+},
+"t17_graphs.png": {
+"h": 645,
+"sha": "7fc4462f8ac42d25",
+"w": 1393
+},
+"t17_graphs_photo.png": {
+"h": 645,
+"sha": "db9575adb086bb99",
+"w": 1393
+},
+"t17_levels_E0_E4.png": {
+"h": 768,
+"sha": "79b63550f7882b6b",
+"w": 694
+},
+"t17_levels_ev.png": {
+"h": 737,
+"sha": "5bb50768a5d47826",
+"w": 639
+},
+"t17_levels_numbered.png": {
+"h": 737,
+"sha": "338e05422a529207",
+"w": 615
+},
+"t17_levels_numbered_up_up_down_down.png": {
+"h": 737,
+"sha": "0a55c0931ba01c30",
+"w": 615
+},
+"t19_ammeter_088.png": {
+"h": 590,
+"sha": "931e82af9093ce84",
+"w": 990
+},
+"t19_ammeter_two_scales.png": {
+"h": 1232,
+"sha": "9ae990ff257b247f",
+"w": 2309
+},
+"t19_barometer.png": {
+"h": 1014,
+"sha": "c6c931fc70023023",
+"w": 1014
+},
+"t19_barometer_755.png": {
+"h": 1014,
+"sha": "459cb70e238ffd80",
+"w": 1014
+},
+"t19_dynamometer.png": {
+"h": 1684,
+"sha": "9bf819679083e44a",
+"w": 2309
+},
+"t19_dynamometer_27.png": {
+"h": 1322,
+"sha": "d67413c13fd74220",
+"w": 897
+},
+"t19_manometer_94.png": {
+"h": 1338,
+"sha": "9116c693d93b41a1",
+"w": 2309
+},
+"t19_manometer_given.png": {
+"h": 1338,
+"sha": "6ce258ed956cfa9a",
+"w": 2309
+},
+"t19_manometer_half.png": {
+"h": 1442,
+"sha": "0d8f1abc90aead0d",
+"w": 2310
+},
+"t19_thermometer.png": {
+"h": 1297,
+"sha": "eea5f7f0a27dc458",
+"w": 2309
+},
+"t19_thermometer_19.png": {
+"h": 1230,
+"sha": "79081a78e4095303",
+"w": 431
+},
+"t19_voltmeter_div.png": {
+"h": 891,
+"sha": "a2461779976e3941",
+"w": 867
+},
+"t19_voltmeter_half.png": {
+"h": 1381,
+"sha": "b0d2df8127259a12",
+"w": 2309
+},
+"t19_voltmeter_photo_1_7.png": {
+"h": 891,
+"sha": "4a89997f9e509a44",
+"w": 867
+},
+"t19_voltmeter_photo_2_0.png": {
+"h": 891,
+"sha": "a10a88c141d8578a",
+"w": 867
+},
+"t19_voltmeter_photo_3_0.png": {
+"h": 891,
+"sha": "71a3d674d5bf9b77",
+"w": 867
+},
+"t19_wire_turns.png": {
+"h": 352,
+"sha": "025f9e6fbedea967",
+"w": 1238
+},
+"t1_forces_cells.png": {
+"h": 880,
+"sha": "953444d9d67e91f2",
+"w": 835
+},
+"t1_s_bicycle.png": {
+"h": 768,
+"sha": "3915bd9adcd6d5d9",
+"w": 1189
+},
+"t1_s_stop.png": {
+"h": 676,
+"sha": "fd3ce1cf5b13d482",
+"w": 1021
+},
+"t1_v_15_to_m15.png": {
+"h": 768,
+"sha": "78aab988c1c3b134",
+"w": 1197
+},
+"t1_v_demo2026.png": {
+"h": 768,
+"sha": "49d72cba2393e272",
+"w": 1176
+},
+"t1_v_displacement_15.png": {
+"h": 768,
+"sha": "02a36fc689444db7",
+"w": 1197
+},
+"t1_v_line_coord.png": {
+"h": 830,
+"sha": "b97fcaa480c864b2",
+"w": 1021
+},
+"t1_v_t_150m.png": {
+"h": 706,
+"sha": "453111fb11d3af15",
+"w": 990
+},
+"t1_v_t_75m.png": {
+"h": 676,
+"sha": "e97d786b328975a1",
+"w": 928
+},
+"t1_v_trapezoid_avg.png": {
+"h": 768,
+"sha": "c686422bf3650c42",
+"w": 1176
+},
+"t1_v_two_trapezoids.png": {
+"h": 768,
+"sha": "3df2f910cb76921f",
+"w": 1176
+},
+"t1_v_zigzag_a_25_3.png": {
+"h": 860,
+"sha": "c85b02f7207904e1",
+"w": 1055
+},
+"t1_v_zigzag_a_at_2.png": {
+"h": 860,
+"sha": "c85b02f7207904e1",
+"w": 1055
+},
+"t1_vx_t_30_m20_m10.png": {
+"h": 676,
+"sha": "794eb0e816afb94a",
+"w": 846
+},
+"t1_vx_t_a_10_15.png": {
+"h": 676,
+"sha": "b4b6c48b5c5fcabc",
+"w": 783
+},
+"t1_vx_t_a_1_15.png": {
+"h": 768,
+"sha": "5f206eba01088bb4",
+"w": 791
+},
+"t1_vx_t_a_4_6.png": {
+"h": 830,
+"sha": "5fe59157b20adffe",
+"w": 963
+},
+"t1_vx_t_a_at_25.png": {
+"h": 646,
+"sha": "a7d1985b794ae305",
+"w": 930
+},
+"t1_vx_t_path_15_35.png": {
+"h": 737,
+"sha": "d15a2be1e6ec40c0",
+"w": 763
+},
+"t1_vx_t_path_15_35_b.png": {
+"h": 737,
+"sha": "5118ad595a8bd273",
+"w": 791
+},
+"t1_vx_t_path_30s.png": {
+"h": 646,
+"sha": "f240c70cded5517f",
+"w": 783
+},
+"t1_vx_t_path_3_9.png": {
+"h": 614,
+"sha": "6291792c8c9d7a53",
+"w": 850
+},
+"t1_x_from_rest.png": {
+"h": 799,
+"sha": "e02f0b98d885ac68",
+"w": 1145
+},
+"t20_archimedes.png": {
+"h": 1036,
+"sha": "2beaf986c90540a2",
+"w": 2309
+},
+"t20_capacitor_dielectric.png": {
+"h": 1107,
+"sha": "599b8401eace9f02",
+"w": 1291
+},
+"t20_circuit_emf_r_R.png": {
+"h": 460,
+"sha": "42cf64cb95c222bc",
+"w": 568
+},
+"t20_depth.png": {
+"h": 1045,
+"sha": "2268514f97810ca0",
+"w": 1374
+},
+"t20_incline.png": {
+"h": 1441,
+"sha": "25feb6d88575d161",
+"w": 2309
+},
+"t20_internal_r.png": {
+"h": 1138,
+"sha": "024692281278609f",
+"w": 1209
+},
+"t20_wires_5.png": {
+"h": 504,
+"sha": "113538e3ea9a714a",
+"w": 1238
+},
+"t21_U_p_123.png": {
+"h": 660,
+"sha": "cfbe181cf4436417",
+"w": 804
+},
+"t21_VT_1234.png": {
+"h": 706,
+"sha": "e8dee51eea2b6256",
+"w": 742
+},
+"t21_VT_1234_isochor_isobar_isotherm.png": {
+"h": 706,
+"sha": "28b357fa54835139",
+"w": 774
+},
+"t21_VT_1234_origin_isotherm_isochor.png": {
+"h": 585,
+"sha": "5902b43f526a1e08",
+"w": 577
+},
+"t21_VT_cycle_123.png": {
+"h": 830,
+"sha": "a067757d26ec32e0",
+"w": 654
+},
+"t21_VT_cycle_123_pV.png": {
+"h": 685,
+"sha": "aef06438fd758a5b",
+"w": 897
+},
+"t21_V_Ek_123.png": {
+"h": 614,
+"sha": "be48fb70ff842a81",
+"w": 667
+},
+"t21_ammeter_voltmeter_rheostat.png": {
+"h": 1194,
+"sha": "e0c2370d422c7221",
+"w": 2234
+},
+"t21_battery_graph.png": {
+"h": 1084,
+"sha": "7458ba80bec15d6a",
+"w": 1210
+},
+"t21_capacitor_glass.png": {
+"h": 746,
+"sha": "0965dc29254449f9",
+"w": 2283
+},
+"t21_coil_ring.png": {
+"h": 1732,
+"sha": "56078ce7533abd80",
+"w": 1145
+},
+"t21_frame_diagonal_field.png": {
+"h": 871,
+"sha": "8dc88dc22e6e2fa7",
+"w": 990
+},
+"t21_heater_key_closed.png": {
+"h": 832,
+"sha": "ebeeaba0260ef5a5",
+"w": 1310
+},
+"t21_heater_key_closed_s0.png": {
+"h": 885,
+"sha": "decd238e94a0e410",
+"w": 453
+},
+"t21_heater_key_closed_s1.png": {
+"h": 560,
+"sha": "fa0aea4d1ae476be",
+"w": 541
+},
+"t21_heater_key_positions.png": {
+"h": 1043,
+"sha": "109d9be0c80fad50",
+"w": 2454
+},
+"t21_heater_key_positions_s0.png": {
+"h": 560,
+"sha": "4a4145e4478ae1bd",
+"w": 792
+},
+"t21_heater_key_positions_s1.png": {
+"h": 560,
+"sha": "fa0aea4d1ae476be",
+"w": 541
+},
+"t21_lamp_diode_key.png": {
+"h": 1125,
+"sha": "4ab5706423152a61",
+"w": 942
+},
+"t21_lamp_diode_key_s0.png": {
+"h": 669,
+"sha": "772dcaba1a49afbc",
+"w": 630
+},
+"t21_lamp_diode_key_s1.png": {
+"h": 669,
+"sha": "d62f0c5a9e7bb7fb",
+"w": 1049
+},
+"t21_lamp_parallel_coil.png": {
+"h": 1549,
+"sha": "3e344d86e9666e89",
+"w": 1868
+},
+"t21_lamp_parallel_coil_s0.png": {
+"h": 600,
+"sha": "ea873de4e44c8670",
+"w": 1100
+},
+"t21_pV_isochor_isotherm_isobar.png": {
+"h": 737,
+"sha": "4001111ae97e4523",
+"w": 773
+},
+"t21_pV_isochor_up_isotherm_isobar_left.png": {
+"h": 737,
+"sha": "53d61345f7aa0b6e",
+"w": 773
+},
+"t21_p_n_1234.png": {
+"h": 746,
+"sha": "69c281b4133652ab",
+"w": 768
+},
+"t21_p_n_1234_down_origin_right.png": {
+"h": 676,
+"sha": "8feb9a07d3addf1b",
+"w": 742
+},
+"t21_p_rho_123.png": {
+"h": 614,
+"sha": "a30d50c258e191b8",
+"w": 667
+},
+"t21_p_rho_1234_left_origin_down.png": {
+"h": 676,
+"sha": "6b089839c1f78721",
+"w": 742
+},
+"t21_p_rho_vertical_then_origin.png": {
+"h": 614,
+"sha": "f3cfa5ce614b58cc",
+"w": 667
+},
+"t21_plates_rheostat.png": {
+"h": 568,
+"sha": "425152aedc9b65a5",
+"w": 1096
+},
+"t21_plates_rheostat_s0.png": {
+"h": 590,
+"sha": "59676dd3e38e7411",
+"w": 1094
+},
+"t21_proton_crossed_fields.png": {
+"h": 782,
+"sha": "382ee3baf96f16ae",
+"w": 714
+},
+"t21_proton_crossed_fields_s0.png": {
+"h": 782,
+"sha": "b4b952e3d8bad59c",
+"w": 714
+},
+"t21_sphere_cavity_field.png": {
+"h": 809,
+"sha": "10b003f87641f6e0",
+"w": 810
+},
+"t21_sphere_cavity_field_s0.png": {
+"h": 1078,
+"sha": "6b5d0a62ffe481eb",
+"w": 1077
+},
+"t21_two_capacitors_heat.png": {
+"h": 1560,
+"sha": "370bfbe04aa62daa",
+"w": 3068
+},
+"t21_two_electrometers_neg.png": {
+"h": 945,
+"sha": "01e0268ac7d81624",
+"w": 2017
+},
+"t21_two_electrometers_pos.png": {
+"h": 950,
+"sha": "5d094cb6a691c3f0",
+"w": 2017
+},
+"t21_two_sources_lamps.png": {
+"h": 825,
+"sha": "1d7266bb0ccfbadb",
+"w": 1276
+},
+"t21_two_sources_lamps_s0.png": {
+"h": 396,
+"sha": "603168538e471d7b",
+"w": 1696
+},
+"t21_two_sources_lamps_s1.png": {
+"h": 928,
+"sha": "52f1a846338f40f5",
+"w": 996
+},
+"t21_two_sources_lamps_s2.png": {
+"h": 840,
+"sha": "b5219bda7de7f8af",
+"w": 1072
+},
+"t21_voltmeter_capacitor_key.png": {
+"h": 781,
+"sha": "a2b9be85e6b416c5",
+"w": 534
+},
+"t21_voltmeter_rheostat.png": {
+"h": 812,
+"sha": "446f0d311272388e",
+"w": 1505
+},
+"t21_voltmeter_rheostat_s0.png": {
+"h": 1206,
+"sha": "f84159525d0e789d",
+"w": 1447
+},
+"t22_U_tube_H_b_h.png": {
+"h": 666,
+"sha": "52dee4ab50f612b2",
+"w": 773
+},
+"t22_ball_thread_bottom_s0.png": {
+"h": 2601,
+"sha": "9f64fdcfbc32ca81",
+"w": 6668
+},
+"t22_ball_water_kerosene.png": {
+"h": 949,
+"sha": "3b12b722c1e88648",
+"w": 770
+},
+"t22_croquet_ball.png": {
+"h": 459,
+"sha": "2f6adc22d686f777",
+"w": 1687
+},
+"t22_croquet_ball_s0.png": {
+"h": 494,
+"sha": "13d79137e9005383",
+"w": 1687
+},
+"t22_force_angle_friction.png": {
+"h": 444,
+"sha": "dd1caa418958b90b",
+"w": 789
+},
+"t22_force_angle_friction_s0.png": {
+"h": 1389,
+"sha": "b60ef023a2a3d1b0",
+"w": 1601
+},
+"t22_ice_floe_s0.png": {
+"h": 680,
+"sha": "069a302eb94c1056",
+"w": 985
+},
+"t22_incline_collision_s0.png": {
+"h": 720,
+"sha": "fead946388c20cca",
+"w": 2318
+},
+"t22_incline_collision_s1.png": {
+"h": 720,
+"sha": "fead946388c20cca",
+"w": 2318
+},
+"t22_lever_lift.png": {
+"h": 828,
+"sha": "67847aa2819e18a4",
+"w": 1136
+},
+"t22_lever_lift_s0.png": {
+"h": 828,
+"sha": "82bf9439d7436b9e",
+"w": 1137
+},
+"t22_plasticine_lead_s0.png": {
+"h": 685,
+"sha": "13841b11de2c3ae6",
+"w": 2278
+},
+"t22_pulley_tension.png": {
+"h": 688,
+"sha": "8bd5eab0438a3399",
+"w": 457
+},
+"t22_pulley_tension_s0.png": {
+"h": 842,
+"sha": "9be8f8d0af2a93d7",
+"w": 762
+},
+"t22_rod_box_ball.png": {
+"h": 680,
+"sha": "6b486b5429a6f575",
+"w": 680
+},
+"t22_ruler_table.png": {
+"h": 1123,
+"sha": "46340e2974e692e9",
+"w": 1738
+},
+"t22_ruler_table_s0.png": {
+"h": 1329,
+"sha": "21fd8b6909d07412",
+"w": 4092
+},
+"t22_shell_angle_s0.png": {
+"h": 1000,
+"sha": "196d02caee14de21",
+"w": 696
+},
+"t22_sled_distance_s0.png": {
+"h": 921,
+"sha": "0b8f529308c6100d",
+"w": 1542
+},
+"t22_sled_distance_s1.png": {
+"h": 957,
+"sha": "d79057487dddf373",
+"w": 1542
+},
+"t22_spring_max_force.png": {
+"h": 513,
+"sha": "69e09cdf4dadf0d7",
+"w": 1152
+},
+"t22_spring_max_force_s0.png": {
+"h": 614,
+"sha": "b006c3cbb0e4a46b",
+"w": 1296
+},
+"t22_stone_top_time_s0.png": {
+"h": 788,
+"sha": "7cfa3a339c69d183",
+"w": 1362
+},
+"t22_table_pulley_a_up.png": {
+"h": 694,
+"sha": "9d34558ad2d0ac5c",
+"w": 998
+},
+"t22_table_pulley_mass.png": {
+"h": 694,
+"sha": "a90198309a4e4549",
+"w": 998
+},
+"t22_table_pulley_mass_s0.png": {
+"h": 856,
+"sha": "e1286d2cb2ddd187",
+"w": 1025
+},
+"t22_thread_breaks.png": {
+"h": 330,
+"sha": "27c4b7f9f805875b",
+"w": 1204
+},
+"t22_thread_breaks_s0.png": {
+"h": 977,
+"sha": "8f26aba1226f96ae",
+"w": 1917
+},
+"t22_truck_hill_s0.png": {
+"h": 533,
+"sha": "7f932309e35e9b1b",
+"w": 789
+},
+"t23_B_field_A_B_d.png": {
+"h": 614,
+"sha": "18b7f1d53c4980f0",
+"w": 693
+},
+"t23_R_C_parallel_emf.png": {
+"h": 506,
+"sha": "4d77167820ddf288",
+"w": 674
+},
+"t23_pT_graph_moles.png": {
+"h": 802,
+"sha": "545facb45f5dc12f",
+"w": 1220
+},
+"t23_pV_line_work.png": {
+"h": 836,
+"sha": "1805811b295ceeec",
+"w": 900
+},
+"t23_room_vapor_mass.png": {
+"h": 989,
+"sha": "cf41c4f1d1f11dd1",
+"w": 1314
+},
+"t23_square_charges.png": {
+"h": 622,
+"sha": "53c7d51d7b8ed2e4",
+"w": 638
+},
+"t23_vacuum_humidity.png": {
+"h": 1128,
+"sha": "7a6f74cd12bc9328",
+"w": 946
+},
+"t24_bottle_cork_s0.png": {
+"h": 965,
+"sha": "52dc0ea3944e3be5",
+"w": 425
+},
+"t24_bottle_cork_s1.png": {
+"h": 422,
+"sha": "2c49a63279002811",
+"w": 1112
+},
+"t24_cycle_efficiency.png": {
+"h": 741,
+"sha": "30a8ed148050f9a8",
+"w": 789
+},
+"t24_cycle_work_ratio.png": {
+"h": 741,
+"sha": "30a8ed148050f9a8",
+"w": 789
+},
+"t24_cycle_work_ratio_s0.png": {
+"h": 750,
+"sha": "f806373b86899f86",
+"w": 928
+},
+"t24_pT_isotherm_isochor.png": {
+"h": 614,
+"sha": "750fa13d11c89431",
+"w": 640
+},
+"t24_pV_two_isochors_two_adiabats.png": {
+"h": 737,
+"sha": "c7e4aab482e2fdf1",
+"w": 660
+},
+"t24_tube_mercury_rotating.png": {
+"h": 396,
+"sha": "06505a3d268d2848",
+"w": 1145
+},
+"t24_two_vessels_partition.png": {
+"h": 415,
+"sha": "1d933f1c3c0c5c53",
+"w": 990
+},
+"t25_burnt_resistor.png": {
+"h": 706,
+"sha": "82d5f545e55889ec",
+"w": 760
+},
+"t25_burnt_resistor_s0.png": {
+"h": 705,
+"sha": "c727e4a404fee129",
+"w": 760
+},
+"t25_conductor_springs.png": {
+"h": 972,
+"sha": "7a417444bdfa21cf",
+"w": 2073
+},
+"t25_conductor_springs_s0.png": {
+"h": 773,
+"sha": "1a432acc43f22d92",
+"w": 1098
+},
+"t25_curved_capacitor.png": {
+"h": 962,
+"sha": "4cc1ddfeb3828263",
+"w": 1345
+},
+"t25_curved_capacitor_s0.png": {
+"h": 910,
+"sha": "fe9af8950c86029b",
+"w": 1440
+},
+"t25_diode_circuit.png": {
+"h": 808,
+"sha": "378f7ed0e1d0c8e3",
+"w": 912
+},
+"t25_diode_circuit_s0.png": {
+"h": 809,
+"sha": "7aef4bed3d13d368",
+"w": 910
+},
+"t25_diode_circuit_s1.png": {
+"h": 809,
+"sha": "d9383bfb0d2ddb19",
+"w": 910
+},
+"t25_diverging_lens_spot.png": {
+"h": 922,
+"sha": "9dc87934f407c4cd",
+"w": 1486
+},
+"t25_dust_min_speed.png": {
+"h": 549,
+"sha": "723e4230bbf0caf0",
+"w": 1134
+},
+"t25_dust_min_speed_s0.png": {
+"h": 892,
+"sha": "a10d42a9f578c9f0",
+"w": 1637
+},
+"t25_electron_capacitor.png": {
+"h": 556,
+"sha": "50eb626f0ab44f69",
+"w": 1145
+},
+"t25_electron_deflection.png": {
+"h": 549,
+"sha": "cb3998d2db12ea6f",
+"w": 1134
+},
+"t25_electron_deflection_s0.png": {
+"h": 957,
+"sha": "c54522af4b236f02",
+"w": 1673
+},
+"t25_four_capacitors.png": {
+"h": 785,
+"sha": "416f7af5623025ad",
+"w": 892
+},
+"t25_frame_heat.png": {
+"h": 800,
+"sha": "baf08add5edf7add",
+"w": 994
+},
+"t25_ion_magnetic.png": {
+"h": 912,
+"sha": "97bc07f51df6221c",
+"w": 1841
+},
+"t25_key_capacitor_charge.png": {
+"h": 1637,
+"sha": "183d7899b6f7ac39",
+"w": 1856
+},
+"t25_key_capacitor_charge_s0.png": {
+"h": 1590,
+"sha": "aaba896797266298",
+"w": 2997
+},
+"t25_lamp_vac.png": {
+"h": 1204,
+"sha": "eba8fe49717c1ba3",
+"w": 980
+},
+"t25_lens_rotated_S.png": {
+"h": 609,
+"sha": "8cd5d0d0d369f468",
+"w": 1238
+},
+"t25_lens_rotated_rays.png": {
+"h": 1076,
+"sha": "34fc0ebdb372d676",
+"w": 1168
+},
+"t25_lens_screen_hole_A.png": {
+"h": 463,
+"sha": "77ea434e44553d02",
+"w": 990
+},
+"t25_mercury_drop_s0.png": {
+"h": 1271,
+"sha": "ad06ae6d48097e4e",
+"w": 1825
+},
+"t25_ohm_full_graph.png": {
+"h": 925,
+"sha": "8d0fd29511e3c46e",
+"w": 938
+},
+"t25_ohm_full_graph_s0.png": {
+"h": 937,
+"sha": "9eb11f560526f920",
+"w": 938
+},
+"t25_rect_lens_a_b_d1.png": {
+"h": 522,
+"sha": "019f6f5c372b132c",
+"w": 732
+},
+"t25_rheostat_equal_power.png": {
+"h": 481,
+"sha": "89f58861d0552d3f",
+"w": 674
+},
+"t25_ring_capacitor.png": {
+"h": 681,
+"sha": "7552121d9bcec88b",
+"w": 802
+},
+"t25_rod_current_pulse.png": {
+"h": 900,
+"sha": "31058654573c6e62",
+"w": 785
+},
+"t25_rod_current_pulse_s0.png": {
+"h": 761,
+"sha": "29329331b535233b",
+"w": 1134
+},
+"t25_rod_threads_forces.png": {
+"h": 706,
+"sha": "7eb24bc2dbaca416",
+"w": 1294
+},
+"t25_sliding_rod_capacitor.png": {
+"h": 881,
+"sha": "70b14c1fb49fe340",
+"w": 664
+},
+"t25_sliding_rod_capacitor_s0.png": {
+"h": 862,
+"sha": "35fe7beb75279b8b",
+"w": 796
+},
+"t25_split_lens.png": {
+"h": 822,
+"sha": "01648497fbcfce02",
+"w": 1136
+},
+"t25_split_lens_r.png": {
+"h": 676,
+"sha": "3f77c8d25fa8a569",
+"w": 841
+},
+"t25_split_lens_s0.png": {
+"h": 825,
+"sha": "b913068e306e6641",
+"w": 1242
+},
+"t25_split_lens_s1.png": {
+"h": 821,
+"sha": "7bea2ca50b23b06a",
+"w": 1242
+},
+"t25_spring_load_lens.png": {
+"h": 506,
+"sha": "0f49ba1be97cb8d2",
+"w": 883
+},
+"t25_square_lens_d1.png": {
+"h": 522,
+"sha": "fb11c1cd35ec095b",
+"w": 732
+},
+"t25_stick_parallel_axis.png": {
+"h": 507,
+"sha": "3f404e093e98fe72",
+"w": 928
+},
+"t25_triangle_lens.png": {
+"h": 830,
+"sha": "c8afb7e8beacff51",
+"w": 1321
+},
+"t25_triangle_lens_s0.png": {
+"h": 838,
+"sha": "da73838279e17531",
+"w": 1772
+},
+"t26_ball_breaks_thread.png": {
+"h": 946,
+"sha": "5dba53f4127be3e2",
+"w": 1138
+},
+"t26_ball_breaks_thread_s0.png": {
+"h": 811,
+"sha": "88ed2d25cc2184af",
+"w": 1511
+},
+"t26_bike_hill.png": {
+"h": 1633,
+"sha": "75f3d4bd50983a19",
+"w": 1510
+},
+"t26_bike_hill_s0.png": {
+"h": 1224,
+"sha": "0641d156796832cb",
+"w": 1633
+},
+"t26_block_compound_pulley.png": {
+"h": 997,
+"sha": "188eafd5068d674a",
+"w": 1524
+},
+"t26_block_compound_pulley_s0.png": {
+"h": 1074,
+"sha": "e967c48b0c7cb743",
+"w": 1526
+},
+"t26_board_block_mu.png": {
+"h": 378,
+"sha": "2f38266a2f08c14f",
+"w": 1574
+},
+"t26_board_block_mu_s0.png": {
+"h": 981,
+"sha": "348db36ced97e284",
+"w": 1676
+},
+"t26_board_block_pulley.png": {
+"h": 489,
+"sha": "47039a5cbaf7dfb2",
+"w": 1437
+},
+"t26_board_block_pulley_s0.png": {
+"h": 802,
+"sha": "fe19d4f991a5f18e",
+"w": 1537
+},
+"t26_bullet_loop_s0.png": {
+"h": 980,
+"sha": "8745b5a92f78246e",
+"w": 1509
+},
+"t26_chute_jump.png": {
+"h": 877,
+"sha": "f64c6ceb759e8a9d",
+"w": 1873
+},
+"t26_cylinder_two_planes.png": {
+"h": 780,
+"sha": "199efbd274b8cf32",
+"w": 486
+},
+"t26_cylinder_two_planes_s0.png": {
+"h": 1262,
+"sha": "b073c4f1e5cd94d8",
+"w": 997
+},
+"t26_cylinder_two_planes_s1.png": {
+"h": 779,
+"sha": "5bb0a837675ee3b2",
+"w": 717
+},
+"t26_disk_friction_s0.png": {
+"h": 690,
+"sha": "057382cd7cf2e3cd",
+"w": 1122
+},
+"t26_dumbbell_spherical_cavity.png": {
+"h": 462,
+"sha": "bdd0fe3d7cabee01",
+"w": 928
+},
+"t26_hemisphere_bullet_block.png": {
+"h": 605,
+"sha": "e630f67b9ed1151d",
+"w": 990
+},
+"t26_hemisphere_fall_time_s0.png": {
+"h": 890,
+"sha": "f48b398a63a318b9",
+"w": 1588
+},
+"t26_hemisphere_fall_time_s1.png": {
+"h": 829,
+"sha": "11fd322e4f6ad4e5",
+"w": 1568
+},
+"t26_incline_bullet_block.png": {
+"h": 737,
+"sha": "b041b142785f4848",
+"w": 1133
+},
+"t26_incline_rest_min_mass.png": {
+"h": 662,
+"sha": "24fc7cd52a209086",
+"w": 1212
+},
+"t26_incline_rest_min_mass_s0.png": {
+"h": 844,
+"sha": "5cbf934b6263329a",
+"w": 1477
+},
+"t26_lever_in_water_s0.png": {
+"h": 756,
+"sha": "e33b0a79fa073858",
+"w": 2004
+},
+"t26_lever_plate_45.png": {
+"h": 1696,
+"sha": "1efbc9e085add41a",
+"w": 2133
+},
+"t26_lever_plate_45_s0.png": {
+"h": 1112,
+"sha": "1afa81b225f40490",
+"w": 1453
+},
+"t26_lever_plate_demo.png": {
+"h": 1384,
+"sha": "6ee1fa728b220138",
+"w": 1848
+},
+"t26_lever_plate_demo_s0.png": {
+"h": 890,
+"sha": "7743aa52f29f2616",
+"w": 1384
+},
+"t26_load_on_block.png": {
+"h": 948,
+"sha": "1bdae7d903e702e6",
+"w": 569
+},
+"t26_load_on_block_s0.png": {
+"h": 825,
+"sha": "93dbb92058353066",
+"w": 1561
+},
+"t26_plasticine_balls_s0.png": {
+"h": 810,
+"sha": "a0fdcdaa1340659b",
+"w": 1691
+},
+"t26_pucks_spring_load.png": {
+"h": 795,
+"sha": "675e0304032479cf",
+"w": 866
+},
+"t26_ring_puck_detach.png": {
+"h": 820,
+"sha": "e4737bb8ba82b541",
+"w": 1097
+},
+"t26_rod_hinge_force.png": {
+"h": 878,
+"sha": "487f8ea200840372",
+"w": 904
+},
+"t26_rod_hinge_force_s0.png": {
+"h": 1238,
+"sha": "e40630bdb4cde359",
+"w": 1310
+},
+"t26_rod_in_water.png": {
+"h": 826,
+"sha": "c6afb6915d392018",
+"w": 1152
+},
+"t26_rod_in_water_s0.png": {
+"h": 956,
+"sha": "252902faddd3e061",
+"w": 1484
+},
+"t26_rod_two_weights.png": {
+"h": 944,
+"sha": "6ec412000e5f57a3",
+"w": 1300
+},
+"t26_rod_two_weights_s0.png": {
+"h": 1212,
+"sha": "1edd710f8767249c",
+"w": 1376
+},
+"t26_shell_mass_s0.png": {
+"h": 884,
+"sha": "78cd60eb0066ba4b",
+"w": 1389
+},
+"t26_shell_top_explosion_s0.png": {
+"h": 750,
+"sha": "57db7c39aaa8f7c0",
+"w": 1580
+},
+"t26_shell_v1_s0.png": {
+"h": 884,
+"sha": "78cd60eb0066ba4b",
+"w": 1389
+},
+"t26_spring_fragment.png": {
+"h": 614,
+"sha": "e784dae31b1f8b98",
+"w": 466
+},
+"t26_spring_fragment_s0.png": {
+"h": 839,
+"sha": "138c1d4a4babab7c",
+"w": 1827
+},
+"t26_spring_hanging_block.png": {
+"h": 614,
+"sha": "836dde7c49fb91d1",
+"w": 418
+},
+"t26_spring_incline.png": {
+"h": 676,
+"sha": "8eccfa114e6593c9",
+"w": 1162
+},
+"t26_spring_incline_s0.png": {
+"h": 819,
+"sha": "ffe238d53dd822b4",
+"w": 1413
+},
+"t26_spring_on_disk_s0.png": {
+"h": 741,
+"sha": "c6eed54f99cacbb9",
+"w": 1084
+},
+"t26_spring_on_disk_s1.png": {
+"h": 797,
+"sha": "c55c25c4f080c25d",
+"w": 1094
+},
+"t26_spring_two_blocks_table.png": {
+"h": 898,
+"sha": "3ca22afc857b74be",
+"w": 1346
+},
+"t26_spring_two_blocks_table_s0.png": {
+"h": 1073,
+"sha": "c699ddc0b051168f",
+"w": 1630
+},
+"t26_spring_two_plates_M.png": {
+"h": 583,
+"sha": "c3c539ee76d0b282",
+"w": 604
+},
+"t26_tube_board.png": {
+"h": 614,
+"sha": "ba08279de5d85284",
+"w": 1176
+},
+"t26_two_pendulums_spring.png": {
+"h": 860,
+"sha": "a1bd7bf6e8e2ef3b",
+"w": 674
+},
+"t26_wedge_block.png": {
+"h": 477,
+"sha": "93984a684c303e13",
+"w": 1224
+},
+"t26_wedge_block_s0.png": {
+"h": 874,
+"sha": "685399913e7807f4",
+"w": 1362
+},
+"t2_Ftr_N_mu05.png": {
+"h": 537,
+"sha": "5741089a455e9a01",
+"w": 814
+},
+"t2_spring_F_x_22_5.png": {
+"h": 737,
+"sha": "290cc2ff1b631384",
+"w": 878
+},
+"t2_vx_t_02kg_slope_04.png": {
+"h": 706,
+"sha": "04d12ed789e0e1b4",
+"w": 835
+},
+"t2_vx_t_0_40_8s.png": {
+"h": 706,
+"sha": "1e80517671198f79",
+"w": 783
+},
+"t2_vx_t_linear_40_20.png": {
+"h": 617,
+"sha": "f8b90af6ef50ffa4",
+"w": 700
+},
+"t5_v_t_10kg.png": {
+"h": 706,
+"sha": "55596ceee7dfe9f0",
+"w": 1052
+},
+"t5_vx_t_20kg_100s.png": {
+"h": 646,
+"sha": "0ad30b647c7836fb",
+"w": 1052
+},
+"t5_vx_t_4_8_4_4_8_0.png": {
+"h": 589,
+"sha": "0da99a4b5368d4a6",
+"w": 871
+},
+"t5_x_t_A_B_parabola.png": {
+"h": 922,
+"sha": "3eea30f751b7ec91",
+"w": 992
+},
+"t6_balcony_px_py_graphs.png": {
+"h": 676,
+"sha": "14a3873670438e3a",
+"w": 1192
+},
+"t6_ball_up_energy_graphs.png": {
+"h": 737,
+"sha": "e0f7666b497fdfc7",
+"w": 1198
+},
+"t6_ball_up_graphs.png": {
+"h": 737,
+"sha": "f35eb484ffafd1ce",
+"w": 1191
+},
+"t6_graphs_x_4_5t_2t2.png": {
+"h": 583,
+"sha": "d92d7bb0289a502f",
+"w": 1331
+},
+"t6_puck_incline_ay_py.png": {
+"h": 676,
+"sha": "3ef93a7caa84cb18",
+"w": 1235
+},
+"t6_puck_incline_graphs.png": {
+"h": 676,
+"sha": "741a61bf69a84a10",
+"w": 1265
+},
+"t6_spring_pendulum_graphs_Ek_vx.png": {
+"h": 780,
+"sha": "3e0be2c1bdf8116f",
+"w": 1564
+},
+"t6_spring_pendulum_graphs_x_Ep.png": {
+"h": 780,
+"sha": "10d5359bc8f1e99f",
+"w": 1596
+},
+"t6_stone_angle_trajectory.png": {
+"h": 612,
+"sha": "c5d6cc5f6e211175",
+"w": 1021
+},
+"t7_VT_isotherm_1_4.png": {
+"h": 706,
+"sha": "340f946289294795",
+"w": 781
+},
+"t7_VT_isotherm_300_05_2.png": {
+"h": 589,
+"sha": "ed262c1527b4d88c",
+"w": 662
+},
+"t7_VT_isotherm_350_6_2.png": {
+"h": 617,
+"sha": "6ea978f6e970fe53",
+"w": 662
+},
+"t7_pV_argon_3_5.png": {
+"h": 799,
+"sha": "92890c31ece346fe",
+"w": 762
+},
+"t8_pT_isotherm_400.png": {
+"h": 646,
+"sha": "8ef919c9d52d377c",
+"w": 721
+},
+"t8_pV_cycle_4_processes.png": {
+"h": 618,
+"sha": "d1cd8f58d7a141f8",
+"w": 804
+},
+"t8_pV_isobar_10_50.png": {
+"h": 646,
+"sha": "6a1403a7162d0c36",
+"w": 859
+},
+"t9_Tp_123.png": {
+"h": 737,
+"sha": "a3213c8087aa024b",
+"w": 859
+},
+"t9_VT_ABCD_arrows.png": {
+"h": 768,
+"sha": "7f52ba58bc16669d",
+"w": 711
+},
+"t9_VT_grid.png": {
+"h": 799,
+"sha": "e16e66c9461ab996",
+"w": 928
+},
+"t9_VT_square.png": {
+"h": 706,
+"sha": "8236374819e51ad0",
+"w": 835
+},
+"t9_n_t.png": {
+"h": 645,
+"sha": "e81e09faacd45f90",
+"w": 897
+},
+"t9_pT_ABCD.png": {
+"h": 830,
+"sha": "cba4ff1d02c24794",
+"w": 804
+},
+"t9_pV_123.png": {
+"h": 706,
+"sha": "c13337ba71be18f8",
+"w": 977
+},
+"t9_pV_2V0_V0_p0.png": {
+"h": 737,
+"sha": "ae2435e933df18a0",
+"w": 801
+},
+"t9_pV_abc.png": {
+"h": 737,
+"sha": "7621122824974dac",
+"w": 889
+},
+"t9_pV_argon_two_isobars.png": {
+"h": 676,
+"sha": "4614255b105dd61c",
+"w": 943
+},
+"t9_pV_direct_12.png": {
+"h": 614,
+"sha": "d1d261aff361e094",
+"w": 773
+},
+"t9_pV_helium.png": {
+"h": 676,
+"sha": "04535ec7597346bc",
+"w": 1000
+},
+"t9_pV_isochor.png": {
+"h": 737,
+"sha": "e47e23537a769cd6",
+"w": 742
+},
+"t9_pV_rect.png": {
+"h": 560,
+"sha": "292d1e1b4729e97d",
+"w": 948
+},
+"t9_pV_square_kPa.png": {
+"h": 737,
+"sha": "a594a5db840937f0",
+"w": 1013
+},
+"t9_pV_trapezoid.png": {
+"h": 737,
+"sha": "d84b8e87f4e54ff5",
+"w": 866
+},
+"t9_pV_two_neon.png": {
+"h": 676,
+"sha": "601346de0058b25e",
+"w": 928
+},
+"t9_p_Ek.png": {
+"h": 768,
+"sha": "dea062d2210e2a8d",
+"w": 773
+},
+"t9_p_rho_circle.png": {
+"h": 830,
+"sha": "a185dbaf35f1ef22",
+"w": 772
+},
+"t9_p_rho_triangle.png": {
+"h": 737,
+"sha": "99f7d4f979772e36",
+"w": 831
+},
+"t9_tQ_40_180.png": {
+"h": 737,
+"sha": "240a288f4a1526a9",
+"w": 1083
+},
+"t9_tQ_50_80.png": {
+"h": 737,
+"sha": "bfa11697769c3ced",
+"w": 1083
+},
+"t9_tQ_iron.png": {
+"h": 737,
+"sha": "d409b6c929dd813f",
+"w": 1129
+},
+"t9_tQ_silver.png": {
+"h": 737,
+"sha": "85bfc9cee7c0e557",
+"w": 1116
+},
+"t9_tQ_two_bodies_melting.png": {
+"h": 645,
+"sha": "5c4eb0cf9a622cc7",
+"w": 773
+},
+"t9_vapor_table.png": {
+"h": 279,
+"sha": "2630826cad53a7cd",
+"w": 1610
+},
+"table1.png": {
+"h": 306,
+"sha": "302cb435bc2425b7",
+"w": 984
+},
+"table2_lever_forces.png": {
+"h": 285,
+"sha": "0e685d7367f37238",
+"w": 990
+}
+}

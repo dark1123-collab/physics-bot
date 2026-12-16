@@ -15,6 +15,7 @@ from questions import QUESTION_INDEX, TRACKS
 from questions.sim_links import SIM_LINKS
 from questions.variants import VARIANTS
 from webapp import answers as ans
+from webapp import images
 
 GRACE = timedelta(seconds=30)   # ответы, отправленные чуть позже конца времени, ещё принимаются
 EXAM = "ege"
@@ -154,7 +155,8 @@ def item_view(i: int, item: dict) -> dict:
     return {
         "i": i, "n": n, "max": ans.EGE_MAX[n], "part2": part2,
         "text": ans.question_text_for_blank(q, blank),
-        "image": "/" + q["image"].replace("\\", "/") if q.get("image") else None,
+        "image": images.url(q.get("image")),
+        "image_size": images.size(q.get("image")),
         "kind": blank["kind"] if blank else None,
         "unit": blank["unit"] if blank else None,
         "hint": (blank.get("hint") or ans.hint(blank)) if blank else None,
@@ -207,7 +209,7 @@ def results(a: dict) -> dict:
             "correct": (blank or {}).get("shown") or q["options"][q["correct"]],
             "explanation": q["explanation"],
             "solution": q.get("solution"),
-            "solution_images": ["/" + p.replace("\\", "/") for p in q.get("solution_images", [])],
+            "solution_images": [images.url(p) for p in q.get("solution_images", [])],
             "criteria": CRITERIA.get(mx) if n in ans.EGE_PART2 else None,
             "sim": SIM_LINKS.get(item["qid"]),
         })

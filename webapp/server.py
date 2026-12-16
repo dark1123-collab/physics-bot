@@ -23,6 +23,7 @@ from aiohttp import ClientSession, web
 import core
 from formula_render import render_formula
 from webapp import answers as ans
+from webapp import images
 from webapp import achievements, cards, daily, plan, probnik, profile
 from questions import AGGREGATE_SECTIONS, QUESTION_INDEX, TRACKS
 from questions.sim_links import SIM_LINKS
@@ -156,9 +157,7 @@ def exam_left(user_id: int) -> int | None:
 # ───────────── что отдаём клиенту
 
 def image_url(path: str | None) -> str | None:
-    if not path:
-        return None
-    return "/" + path.replace("\\", "/").lstrip("/")
+    return images.url(path)  # WebP-копия, если есть свежая
 
 
 def question_payload(qid: str, mode: str) -> dict:
@@ -171,6 +170,7 @@ def question_payload(qid: str, mode: str) -> dict:
         "origin": plain(f"{TRACKS[track_key]['title']} · {section['title']}"),
         "text": ans.question_text_for_blank(q, blank),
         "image": image_url(q.get("image")),
+        "image_size": images.size(q.get("image")),
         "options": None if blank else q["options"],
         "kind": blank["kind"] if blank else None,
         "unit": blank["unit"] if blank else None,
