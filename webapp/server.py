@@ -24,7 +24,7 @@ import core
 from formula_render import render_formula
 from webapp import answers as ans
 from webapp import images
-from webapp import achievements, cards, daily, plan, probnik, profile
+from webapp import achievements, admin, cards, daily, plan, probnik, profile
 from questions import AGGREGATE_SECTIONS, QUESTION_INDEX, TRACKS
 from questions.sim_links import SIM_LINKS
 
@@ -259,6 +259,7 @@ async def api_me(request: web.Request) -> web.Response:
         "weak": [{"title": t, "pct": round(100 * p)} for p, t in weak[:2] if p < 0.75],
         **premium_info(uid),
         "tester": uid in TESTERS,
+        "admin": admin.is_admin(uid),
         "referral": {**core.referral_stats(uid), "link": f"https://t.me/{BOT_USERNAME}?startapp=ref_{uid}"},
     })
 
@@ -398,6 +399,28 @@ async def bad_input(request: web.Request, handler):
 
 
 @web.middleware
+async def metrics(request: web.Request, handler):
+    """Счётчики для админ-статистики: число запросов к API, среднее время, ответы с ошибками."""
+    if not request.path.startswith("/api/"):
+        return await handler(request)
+    t0 = time.perf_counter()
+    status = 500
+    try:
+        resp = await handler(request)
+        status = resp.status
+        return resp
+    except web.HTTPException as e:
+        status = e.status
+        raise
+    finally:
+        ms = (time.perf_counter() - t0) * 1000
+        m = admin.METRICS
+        m["requests"] += 1; m["ms_total"] += ms; m["status"][status] += 1
+        if ms > 1000:
+            m["slow"] += 1
+
+
+@web.middleware
 async def no_cache_html(request: web.Request, handler):
     resp = await handler(request)
     if request.path == "/" or request.path.endswith(".html"):
@@ -423,7 +446,7 @@ async def index(request: web.Request) -> web.Response:
 
 
 def make_app(token: str | None = None) -> web.Application:
-    app = web.Application(middlewares=[bad_input, no_cache_html])
+    app = web.Application(middlewares=[metrics, bad_input, no_cache_html])
     app["token"] = bot_token() if token is None else token
     app["auth"] = current_user
     app["premium"] = is_premium
@@ -444,6 +467,7 @@ def make_app(token: str | None = None) -> web.Application:
     achievements.add_routes(app)
     plan.add_routes(app)
     profile.add_routes(app)
+    admin.add_routes(app)
     app.router.add_static("/static", STATIC)
     app.router.add_static("/images", os.path.join(ROOT, "images"))
     os.makedirs(os.path.join(ROOT, "formula_cache"), exist_ok=True)

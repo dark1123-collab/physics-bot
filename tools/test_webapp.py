@@ -307,6 +307,34 @@ async def check_api():
             fail(f"после бесплатного варианта: {home_f}")
         if (await client.post("/api/tester/premium", json={"on": True}, headers=h)).status != 403:
             fail("не-тестировщик включил себе Premium")
+        # админка: только ADMIN_IDS, проверка на сервере
+        from webapp import admin
+        for path in ("/api/admin/stats", "/api/admin/user?q=1"):
+            if (await client.get(path, headers=h)).status != 403:
+                fail(f"{path} открылся не админу")
+        if (await client.post("/api/admin/premium", json={"uid": 1, "days": 30}, headers=h)).status != 403:
+            fail("не админ подарил Premium")
+        ha = {"X-Init-Data": init_data(next(iter(admin.ADMIN_IDS)))}
+        await client.get("/api/me", headers=ha)
+        st = await (await client.get("/api/admin/stats", headers=ha)).json()
+        if st["users"]["total"] < 2 or len(st["users"]["by_day"]) != 30 or st["learning"]["answers"]["total"] < 1:
+            fail(f"админ-сводка: {st['users']['total']} {st['learning']['answers']}")
+        GIFT_UID = 4242  # отдельный ученик — остальные проверки идут с бесплатным 78
+        hg = {"X-Init-Data": init_data(GIFT_UID)}
+        await client.get("/api/me", headers=hg)
+        found = (await (await client.get("/api/admin/user?q=" + str(GIFT_UID), headers=ha)).json())["users"]
+        if len(found) != 1 or found[0]["id"] != GIFT_UID:
+            fail(f"поиск ученика: {found}")
+        for bad in ({"uid": GIFT_UID, "days": 0}, {"uid": GIFT_UID, "days": 400}, {"uid": True, "days": 5}, {"uid": 123456789, "days": 5}):
+            if (await client.post("/api/admin/premium", json=bad, headers=ha)).status not in (400, 404):
+                fail(f"подарок принят: {bad}")
+        if (await client.post("/api/admin/premium", json={"uid": GIFT_UID, "days": 7}, headers=ha)).status != 200 \
+                or not (await (await client.get("/api/me", headers=hg)).json())["premium"]:
+            fail("подарок Premium не сработал")
+        if not core.trial_available(GIFT_UID):
+            fail("подарок съел пробные дни")
+        if "Сводка" not in admin.digest() or not admin.users_csv().decode("utf-8").startswith("\ufeffid;"):
+            fail("сводка / CSV")
         tester = next(iter(server.TESTERS))
         ht = {"X-Init-Data": init_data(tester)}
         if not (await (await client.post("/api/tester/premium", json={"on": True}, headers=ht)).json())["premium"]:

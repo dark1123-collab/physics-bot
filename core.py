@@ -289,7 +289,7 @@ def paid_premium(user_id: int) -> bool:
 def trial_available(user_id: int) -> bool:
     """Пробные дни — один раз и только тем, кто ещё ни разу не оформлял Premium (бонус за приглашения не в счёт)."""
     conn = connect()
-    n = conn.execute("SELECT COUNT(*) FROM premium_payments WHERE user_id = ? AND plan != 'referral'",
+    n = conn.execute("SELECT COUNT(*) FROM premium_payments WHERE user_id = ? AND plan NOT IN ('referral', 'gift')",
                      (user_id,)).fetchone()[0]
     conn.close()
     return n == 0
@@ -384,15 +384,16 @@ def add_referral(invitee: int, inviter: int) -> bool:
     return cur.rowcount == 1
 
 
-def grant_bonus_days(user_id: int, days: int, charge_id: str) -> datetime:
-    """Добавить дни Premium поверх текущего срока (или с сегодняшнего дня). Повтор charge_id ничего не меняет."""
+def grant_bonus_days(user_id: int, days: int, charge_id: str, plan: str = "referral") -> datetime:
+    """Добавить дни Premium поверх текущего срока (или с сегодняшнего дня). Повтор charge_id ничего не меняет.
+    plan: referral — за приглашение, gift — подарок от админа."""
     now = datetime.utcnow()
     until = max(premium_until(user_id) or now, now) + timedelta(days=days)
     conn = connect()
     conn.execute(
         "INSERT OR IGNORE INTO premium_payments (user_id, plan, stars, charge_id, created_at, until) "
-        "VALUES (?, 'referral', 0, ?, ?, ?)",
-        (user_id, charge_id, now.isoformat(), until.isoformat()),
+        "VALUES (?, ?, 0, ?, ?, ?)",
+        (user_id, plan, charge_id, now.isoformat(), until.isoformat()),
     )
     conn.commit()
     conn.close()

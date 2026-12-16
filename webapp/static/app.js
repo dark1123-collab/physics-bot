@@ -116,10 +116,17 @@
   }
   const unitLabel = (q) => "Ответ" + (q.unit ? " (в " + esc(q.unit) + ")" : "");
 
+  // Внутри Telegram «Назад» — его родная кнопка в шапке (на месте крестика «Закрыть»); своя стрелка
+  // в шапке приложения — только в обычном браузере, иначе две кнопки мигали вместе при каждом переходе.
+  const tgBack = !!(tg && tg.BackButton && tg.platform && tg.platform !== "unknown" && tg.isVersionAtLeast && tg.isVersionAtLeast("6.1"));
+  let backShown = null;
   function setTitle(t, canBack) {
     $title.textContent = t;
-    $back.hidden = !canBack;
-    if (tg && tg.BackButton) canBack ? tg.BackButton.show() : tg.BackButton.hide();
+    $back.hidden = tgBack || !canBack;
+    if (tgBack && backShown !== !!canBack) {  // переключаем только при изменении — без лишних анимаций кнопки
+      backShown = !!canBack;
+      canBack ? tg.BackButton.show() : tg.BackButton.hide();
+    }
   }
   function setTab(tab) {
     state.tab = tab;
@@ -127,8 +134,25 @@
   }
   // Каждый показ экрана меняет navId: ответ сервера, пришедший после ухода с экрана, не рисуется поверх нового.
   let navId = 0, renderedAt = 0;
+  // Заглушка, пока грузятся данные: серые «карточки» вместо надписи — экран сразу похож на будущий
+  const LOADING = '<div class="skel-wrap" role="status" aria-label="Загрузка"><div class="skel hero-s"></div><div class="skel"></div><div class="skel"></div><div class="skel short"></div></div>';
+  // Анимация смены экрана: вглубь — въезжает справа, «Назад» — слева, вкладки — мягкое появление,
+  // обновление того же экрана (фоновые данные, отметки) — без анимации
+  let navAnim = "fwd", lastWasLoading = false;
+  function quietly(fn) { const y = $screen.scrollTop; navAnim = "none"; fn(); $screen.scrollTop = y; }
+  function animateScreen() {
+    const kind = lastWasLoading && navAnim !== "none" ? "fade" : navAnim;
+    navAnim = "fwd";
+    $screen.classList.remove("anim-fwd", "anim-back", "anim-fade");
+    if (kind === "none") return;
+    void $screen.offsetWidth;  // перезапуск анимации
+    $screen.classList.add("anim-" + kind);
+  }
   function render(html) {
     navId++; renderedAt = Date.now();
+    animateScreen();
+    lastWasLoading = html === LOADING;
+    if (lastWasLoading) navAnim = "fade";
     // поле ответа в фокусе на телефоне прокручивает всю страницу (под клавиатуру) — сбрасываем и её
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     $screen.innerHTML = html; $screen.scrollTop = 0;
@@ -166,7 +190,7 @@
     setTab("home"); setTitle("Физика", false); state.session = null; state.cardsScreen = null; state.fromProfile = false;
     // Главная рисуется сразу из прошлых данных, а свежие подтягиваются фоном —
     // иначе при переходе с другой вкладки старый экран висел до ответа сервера.
-    if (state.me) drawHome(state.me); else render('<div class="loading">Загрузка…</div>');
+    if (state.me) drawHome(state.me); else render(LOADING);
     const t = navId;
     let me;
     try { me = await api("/api/me"); } catch (e) { return t === navId && !state.me && fail(e); }
@@ -174,9 +198,7 @@
     const same = state.me && JSON.stringify(me) === JSON.stringify(state.me);
     state.me = me;
     if (same) return;
-    const y = $screen.scrollTop;
-    drawHome(me);
-    $screen.scrollTop = y;
+    quietly(() => drawHome(me));
   }
 
   function drawHome(me) {
@@ -287,7 +309,7 @@
     stopTimer(); state.prob = null;
     setTab("sections"); setTitle("Задания", false); state.session = null;
     if (!state.tracks) {
-      render('<div class="loading">Загрузка…</div>');
+      render(LOADING);
       const t = navId;
       let tracks;
       try { tracks = await api("/api/tracks"); } catch (e) { return t === navId && fail(e); }
@@ -334,7 +356,7 @@
   async function startSession(sectionKey, back) {
     back = back || (sectionKey === "mistakes" ? "home"
       : state.cardsScreen === "list-plan" ? "plan" : state.cardsScreen === "list-profile" ? "profile" : "sections");
-    render('<div class="loading">Загрузка…</div>');
+    render(LOADING);
     const t = navId;
     const q = sectionKey === "mistakes"
       ? `/api/session?section=mistakes&mode=${state.mode}`
@@ -556,7 +578,7 @@
   }
 
   async function startCards(deck, mode) {
-    render('<div class="loading">Загрузка…</div>');
+    render(LOADING);
     const t = navId;
     let d;
     try { d = await api(`/api/cards/session?exam=${cardExam()}&deck=${deck}&mode=${mode}`); } catch (e) { return t === navId && fail(e); }
@@ -662,7 +684,7 @@
   async function showAchievements() {
     stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-ach";
     setTab("home"); setTitle("Достижения", true);
-    render('<div class="loading">Загрузка…</div>');
+    render(LOADING);
     const t = navId;
     let d;
     try { d = await api("/api/achievements"); } catch (e) { return t === navId && fail(e); }
@@ -721,7 +743,7 @@
     stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-sims";
     setTab("home"); setTitle("Симуляции", true);
     if (!state.me) {
-      render('<div class="loading">Загрузка…</div>');
+      render(LOADING);
       const t = navId;
       let me;
       try { me = await api("/api/me"); } catch (e) { return t === navId && fail(e); }
@@ -761,7 +783,7 @@
   async function showPlan() {
     stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "list-plan";
     setTab("home"); setTitle("Мой план", true);
-    render('<div class="loading">Загрузка…</div>');
+    render(LOADING);
     const exam = prefExam();
     const t = navId;
     let d;
@@ -899,6 +921,10 @@
         <span class="ico" style="background:#fef3c7">${achIcon("star", "#b45309")}</span>
         <span><span class="t">Достижения</span><span class="s" style="display:block">Получено ${d.achievements.earned} из ${d.achievements.total}</span></span>
       </button>
+      ${d.admin ? `<button class="menu-btn" id="padmin">
+        <span class="ico" style="background:#e0e7ff">${ADMIN_ICON}</span>
+        <span><span class="t">Админ</span><span class="s" style="display:block">Пользователи, деньги, задачи, поиск ученика</span></span>
+      </button>` : ""}
       <button class="menu-btn" id="pcards">
         <span class="ico" style="background:#ccfbf1">${CARD_ICON}</span>
         <span><span class="t">Карточки формул</span><span class="s" style="display:block">Выучено ${d.cards.learned} из ${d.cards.total}</span></span>
@@ -912,6 +938,7 @@
     ["fclock", "hlock", "toprem"].forEach((id) => { const b = document.getElementById(id); if (b) b.onclick = showPremium; });
     const tp = document.getElementById("toprob"); if (tp) tp.onclick = showProbnik;
     const ps = document.getElementById("pscale"); if (ps) ps.onclick = () => showScale("profile", exam);
+    const pa = document.getElementById("padmin"); if (pa) pa.onclick = showAdmin;
     const pe = document.getElementById("pedit"); if (pe) pe.onclick = () => showProfile(true);
     if (editing) {
       let grade = d.goal;
@@ -1077,13 +1104,154 @@
     };
   }
 
+  // ───── Админ: сводка (только ADMIN_IDS — сервер отвечает 403 остальным)
+  const ADMIN_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
+  const nf = (x) => (x == null ? "—" : String(x).replace(/\B(?=(\d{3})+(?!\d))/g, " "));
+  const pcs = (x) => (x == null ? "—" : x + "%");
+  const tiles = (arr) => `<div class="ad-tiles">${arr.map(([v, k]) => `<div><b>${v}</b><span>${k}</span></div>`).join("")}</div>`;
+  // столбики по дням: одна величина — один цвет; нажатие на столбик — дата и значение в подписи
+  function bars(id, rows, key, unit) {
+    const max = Math.max(1, ...rows.map((r) => r[key]));
+    const sum = rows.reduce((a, r) => a + r[key], 0);
+    return `<div class="ad-chart" id="${id}">
+        <div class="ad-bars">${rows.map((r) => `<button class="ad-bar" data-v="${r[key]}" data-d="${r.day}" aria-label="${r.day}: ${r[key]} ${unit}"><i style="height:${r[key] ? Math.max(4, (100 * r[key]) / max) : 0}%"></i></button>`).join("")}</div>
+        <div class="ad-axis"><span>${rows[0].day.slice(8, 10)}.${rows[0].day.slice(5, 7)}</span><span class="ad-cap">за 30 дней: ${nf(sum)} ${unit} · максимум ${nf(max)}</span><span>сегодня</span></div>
+      </div>`;
+  }
+  function bindBars() {
+    $screen.querySelectorAll(".ad-chart").forEach((ch) => {
+      const cap = ch.querySelector(".ad-cap"), base = cap.textContent;
+      ch.querySelectorAll(".ad-bar").forEach((b) => (b.onclick = () => {
+        const on = !b.classList.contains("on");
+        ch.querySelectorAll(".ad-bar.on").forEach((x) => x.classList.remove("on"));
+        b.classList.toggle("on", on);
+        cap.textContent = on ? `${b.dataset.d.slice(8, 10)}.${b.dataset.d.slice(5, 7)}: ${nf(+b.dataset.v)}` : base;
+      }));
+    });
+  }
+
+  async function showAdmin() {
+    stopTimer(); state.prob = null; state.session = null; state.cardsScreen = "admin";
+    setTitle("Админ", true);
+    render(LOADING);
+    const t = navId;
+    let s;
+    try { s = await api("/api/admin/stats"); } catch (e) { return t === navId && fail(e); }
+    if (t !== navId) return;
+    const u = s.users, m = s.money, l = s.learning, te = s.tech;
+    const ret = (r) => `${pcs(r.pct)}<small> из ${r.cohort}</small>`;
+    const plans = { month: "месяц 149 ⭐", season: "сезон 590 ⭐", trial: "пробные 3 дня", referral: "за приглашения", gift: "подарок" };
+    const exams = ["ege", "oge"].map((ex) => {
+      const rows = l.by_number.filter((x) => x.key.startsWith(ex + ":"));
+      if (!rows.length) return "";
+      return `<div class="h2" style="margin-top:6px">${ex === "ege" ? "ЕГЭ" : "ОГЭ"}</div>
+        <div class="ad-nums">${rows.map((x) => `<div class="${x.pct == null ? "" : x.pct >= 75 ? "g" : x.pct >= 50 ? "y" : "r"}"><span>${esc(x.title.replace(/^(ЕГЭ|ОГЭ) · /, ""))}</span><b>${pcs(x.pct)}</b><small>${nf(x.n)}</small></div>`).join("")}</div>`;
+    }).join("");
+    render(`
+      <div class="muted" style="text-align:center;font-size:13px">Данные на ${esc(s.at)} МСК · сутки московские</div>
+      <div class="group-title">Пользователи</div>
+      <div class="card">
+        ${tiles([[nf(u.total), "всего"], [nf(u.new.today), "новых сегодня"], [nf(u.new.d7), "новых за 7 дн."], [nf(u.new.d30), "за 30 дн."]])}
+        ${tiles([[nf(u.active.today), "активных сегодня"], [nf(u.active.d7), "за 7 дней"], [nf(u.active.d30), "за 30 дней"]])}
+        <div class="h2">Новые по дням</div>${bars("ch-new", u.by_day, "new", "новых")}
+        <div class="h2">Решали задачи по дням</div>${bars("ch-act", u.by_day, "active", "чел.-дней")}
+        <div class="h2">Возвращаются</div>
+        ${tiles([[ret(u.retention.d1), "на 2-й день"], [ret(u.retention.d7), "через неделю"], [ret(u.retention.d30), "через месяц"]])}
+        <div class="ad-rows">
+          <div><span>Пришли по приглашению</span><b>${nf(u.sources.referral)}</b></div>
+          <div><span>Пришли из роликов (кодовое слово)</span><b>${nf(u.sources.video)}</b></div>
+          <div><span>Остальные</span><b>${nf(u.sources.other)}</b></div>
+          <div><span>Решают ЕГЭ / ОГЭ / оба</span><b>${nf(u.exams.ege)} / ${nf(u.exams.oge)} / ${nf(u.exams.both)}</b></div>
+          <div><span>Ещё ничего не решали</span><b>${nf(u.exams.none)}</b></div>
+        </div>
+      </div>
+      <div class="group-title">Деньги</div>
+      <div class="card">
+        ${tiles([[nf(m.active.paid), "оплачен Premium"], [nf(m.active.trial), "пробный сейчас"], [nf(m.active.bonus), "бонусные дни"]])}
+        ${tiles([[nf(m.stars_d30) + " ⭐", "за 30 дней"], [nf(m.stars_total) + " ⭐", "всего"], [pcs(m.trial_conv_pct), "пробный → покупка"]])}
+        <div class="h2">Звёзды по дням</div>${bars("ch-stars", m.stars_by_day, "stars", "⭐")}
+        <div class="ad-rows">
+          ${Object.entries(m.plans).map(([k, v]) => `<div><span>${plans[k] || esc(k)}</span><b>${nf(v.count)}${v.stars ? ` · ${nf(v.stars)} ⭐` : ""}</b></div>`).join("") || '<div><span>Оплат ещё не было</span><b></b></div>'}
+          <div><span>Пробных начато / из них купили</span><b>${nf(m.trials)} / ${nf(m.trial_converted)}</b></div>
+          <div><span>Платили хоть раз / не продлили</span><b>${nf(m.payers)} / ${nf(m.lapsed)}</b></div>
+          <div><span>Приглашено / дошли до 10 задач</span><b>${nf(m.referrals.invited)} / ${nf(m.referrals.rewarded)}</b></div>
+          <div><span>Донаты</span><b>${nf(m.donations.count)} · ${nf(m.donations.stars)} ⭐</b></div>
+        </div>
+      </div>
+      <div class="group-title">Обучение</div>
+      <div class="card">
+        ${tiles([[nf(l.answers.today), "ответов сегодня"], [nf(l.answers.d7), "за 7 дней"], [pcs(l.answers.pct), "верных всего"]])}
+        <div class="h2">Ответы по дням</div>${bars("ch-ans", l.answers_by_day, "n", "ответов")}
+        <div class="ad-rows">
+          <div><span>Всего ответов</span><b>${nf(l.answers.total)}</b></div>
+          <div><span>«Как на экзамене» за 7 дней</span><b>${nf(l.answers.exam_mode_d7)}</b></div>
+          <div><span>Пробники: начато / закончено / учеников</span><b>${nf(l.probnik.started)} / ${nf(l.probnik.finished)} / ${nf(l.probnik.users)}</b></div>
+          <div><span>Средний первичный за полный вариант</span><b>${l.probnik.avg_full == null ? "—" : l.probnik.avg_full + " из 45"}</b></div>
+          <div><span>Карточки: учеников / выучено / отметок за 7 дн.</span><b>${nf(l.cards.users)} / ${nf(l.cards.learned)} / ${nf(l.cards.d7)}</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="h2">% верных по номерам</div>
+        <div class="muted" style="font-size:13px">Справа — сколько ответов. Красные — где ученикам труднее всего.</div>
+        ${exams || '<div class="muted">Ответов пока нет</div>'}
+      </div>
+      <div class="card">
+        <div class="h2">Самые трудные задачи</div>
+        <div class="muted" style="font-size:13px">Не меньше 10 ответов, меньше всего верных — стоит проверить условие и ответ.</div>
+        ${l.hardest.length ? l.hardest.map((h) => `<div class="ad-hard"><div><b>${pcs(h.pct)}</b> верно · ${nf(h.n)} отв. · <span class="muted">${esc(h.section)} · ${esc(h.id)}</span></div><div class="ad-q">${esc(h.text.replace(/<[^>]+>/g, "").replace(/\$/g, ""))}…</div></div>`).join("") : '<div class="muted">Пока мало ответов</div>'}
+      </div>
+      <div class="group-title">Ученик</div>
+      <div class="card">
+        <div class="answer-row"><input id="adq" ${TEXT_IN} placeholder="id или часть имени"></div>
+        <button class="btn" id="adfind">Найти</button>
+        <div id="adres"></div>
+      </div>
+      <div class="group-title">Техническое</div>
+      <div class="card ad-rows">
+        <div><span>База данных</span><b>${te.db_mb == null ? "—" : te.db_mb + " МБ"}</b></div>
+        <div><span>Сервер работает</span><b>${te.uptime_h} ч</b></div>
+        <div><span>Запросов с запуска / среднее время</span><b>${nf(te.requests)} / ${te.avg_ms == null ? "—" : te.avg_ms + " мс"}</b></div>
+        <div><span>Медленных (&gt;1 с)</span><b>${nf(te.slow)}</b></div>
+        <div><span>Ошибок 4xx / 5xx</span><b>${nf(te.errors_4xx)} / ${nf(te.errors_5xx)}</b></div>
+      </div>
+      <div class="muted" style="text-align:center;font-size:13px">Таблица всех пользователей для Excel — команда /admin_csv в боте. Сводка приходит в бот каждый день в 9:00.</div>`);
+    bindBars();
+    const find = async () => {
+      const box = document.getElementById("adres"), q = document.getElementById("adq").value.trim();
+      if (!q) return;
+      box.innerHTML = '<div class="muted">Ищу…</div>';
+      let r;
+      try { r = await api("/api/admin/user?q=" + encodeURIComponent(q)); } catch (e) { box.innerHTML = `<div class="muted">${esc(e.message)}</div>`; return; }
+      box.innerHTML = r.users.length ? r.users.map((x) => `<div class="ad-user">
+          <div class="h2">${esc(x.name || "без имени")} <span class="muted" style="font-size:13px">id ${x.id}</span></div>
+          <div class="ad-rows">
+            <div><span>Пришёл / заходил</span><b>${esc(x.first_seen.slice(0, 10))} / ${esc(x.last_seen.slice(0, 10))}</b></div>
+            <div><span>Ответов / верно / серия</span><b>${nf(x.answers)} / ${pcs(x.pct)} / ${x.streak}</b></div>
+            <div><span>Premium</span><b>${x.premium_until ? "до " + esc(x.premium_until) : "нет"}</b></div>
+            ${x.weak.length ? `<div><span>Слабые номера</span><b>${x.weak.map((w) => `${esc(w.title.replace(/^(ЕГЭ|ОГЭ) · /, ""))} ${pcs(w.pct)}`).join(", ")}</b></div>` : ""}
+            ${x.payments.map((p) => `<div><span>${plans[p.plan] || esc(p.plan)} · ${esc(p.at.slice(0, 10))}</span><b>${p.stars ? p.stars + " ⭐" : ""} до ${esc(p.until.slice(0, 10))}</b></div>`).join("")}
+            ${x.probnik.map((p) => `<div><span>${esc(p.title)}</span><b>${esc(p.score)}</b></div>`).join("")}
+          </div>
+          ${x.last.length ? `<div class="muted" style="font-size:13px">Последние ответы: ${x.last.map((a) => `${a.correct ? "✓" : "✗"} ${esc(a.title.replace(/^(ЕГЭ|ОГЭ) · /, ""))}`).join(" · ")}</div>` : ""}
+          <div class="btns"><button class="btn ghost" data-gift="${x.id}" data-days="7">+7 дней Premium</button><button class="btn violet" data-gift="${x.id}" data-days="30">+30 дней</button></div>
+        </div>`).join("") : '<div class="muted">Никого не нашёл</div>';
+      box.querySelectorAll("[data-gift]").forEach((b) => (b.onclick = async () => {
+        if (!confirm(`Подарить ${b.dataset.days} дней Premium пользователю ${b.dataset.gift}?`)) return;
+        try { const res = await api("/api/admin/premium", { uid: +b.dataset.gift, days: +b.dataset.days }); alert(`Готово: Premium до ${res.until}`); find(); }
+        catch (e) { alert(e.message || e); }
+      }));
+    };
+    document.getElementById("adfind").onclick = find;
+    document.getElementById("adq").onkeydown = (e) => { if (e.key === "Enter") find(); };
+  }
+
   // ───── Перевод баллов: ЕГЭ — первичные → тестовые, ОГЭ — первичные → оценка (шкалы ФИПИ 2026)
   async function showScale(back, exam) {
     stopTimer(); state.prob = null; state.session = null;
     state.cardsScreen = "scale"; state.scaleBack = back;
     setTitle("Перевод баллов", true);
     if (!state.scale) {
-      render('<div class="loading">Загрузка…</div>');
+      render(LOADING);
       const t = navId;
       try { state.scale = await api("/api/scale"); } catch (e) { return t === navId && fail(e); }
       if (t !== navId) return;
@@ -1144,7 +1312,7 @@
   async function showProbnik() {
     stopTimer();
     setTab("probnik"); setTitle("Пробник", false); state.session = null; state.prob = null; state.cardsScreen = null;
-    render('<div class="loading">Загрузка…</div>');
+    render(LOADING);
     const t = navId;
     let d;
     try { d = await api("/api/probnik"); } catch (e) { return t === navId && fail(e); }
@@ -1216,7 +1384,7 @@
     if (d.active) document.getElementById("cont").onclick = () => openAttempt(d.active.id);
     $screen.querySelectorAll("[data-var]").forEach((b) => (b.onclick = () => (open ? startProbnik({ variant: b.dataset.var }) : showPremium())));
     $screen.querySelectorAll("[data-att]").forEach((b) => (b.onclick = () => openAttempt(+b.dataset.att)));
-    const redraw = () => { const y = $screen.scrollTop; drawProbnik(d); $screen.scrollTop = y; };
+    const redraw = () => quietly(() => drawProbnik(d));
     $screen.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => { const n = +b.dataset.n; sel.has(n) ? sel.delete(n) : sel.add(n); redraw(); }));
     $screen.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
       sel.clear();
@@ -1242,7 +1410,7 @@
 
   async function openAttempt(id) {
     stopTimer();
-    render('<div class="loading">Загрузка…</div>');
+    render(LOADING);
     const t = navId;
     let a;
     try { a = await api(`/api/probnik/${id}`); } catch (e) { return t === navId && fail(e); }
@@ -1433,9 +1601,7 @@
       const t = navId;
       try { p.a = await api(`/api/probnik/${p.a.id}/self`, { i: +b.dataset.self, points: +b.dataset.p }); } catch (e) { return alert(e.message || e); }
       if (t !== navId) return;
-      const y = $screen.scrollTop;
-      showProbResults();
-      $screen.scrollTop = y;
+      quietly(showProbResults);
     }));
     document.getElementById("back2").onclick = showProbnik;
     const wb = document.getElementById("weak");
@@ -1450,12 +1616,14 @@
     return showSections();
   }
   function goBack() {
+    navAnim = "back";
     if (state.cardsScreen === "run") {
       const deck = state.run.deck;
       return deck === "all" ? showCards() : showCards().then((ok) => ok && showDeck(deck));
     }
     if (state.cardsScreen === "deck") return showCards();
     if (state.cardsScreen === "sim") return showSims();
+    if (state.cardsScreen === "admin") return showProfile();
     if (state.cardsScreen === "scale") return state.scaleBack === "profile" ? showProfile() : showProbnik();
     if (["list", "list-ach"].includes(state.cardsScreen) && state.fromProfile) return showProfile();
     if (["list", "list-ach", "list-plan", "list-profile", "list-sims"].includes(state.cardsScreen)) return showHome();
@@ -1475,10 +1643,11 @@
       showProfile();
     };
   }
-  if (tg && tg.BackButton) tg.BackButton.onClick(goBack);
+  if (tgBack) tg.BackButton.onClick(() => { if (Date.now() - renderedAt > 250) goBack(); });  // двойной тап не уводит на два экрана
   document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
     if (state.prob && !state.prob.a.finished) saveProbAnswer();
     stopTimer(); state.prob = null; state.cardsScreen = null; state.fromProfile = false;
+    navAnim = "fade";
     if (b.dataset.tab === "home") showHome();
     else if (b.dataset.tab === "sections") showSections();
     else if (b.dataset.tab === "probnik") showProbnik();

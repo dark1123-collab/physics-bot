@@ -16,6 +16,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     BotCommand,
     CallbackQuery,
+    BufferedInputFile,
     FSInputFile,
     InlineKeyboardButton,
     KeyboardButton,
@@ -29,8 +30,9 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 import core
+from webapp import admin as admin_stats
 from core import (
-    _days_word, get_admin_stats, get_donation_stats, get_inactive_users, get_mistakes, get_section_stats,
+    _days_word, get_donation_stats, get_inactive_users, get_mistakes, get_section_stats,
     get_stats, get_streak, get_streak_reminder_users, get_video_stats, init_db, mark_donation_refunded,
     mark_reminder_sent, record_answer, record_donation, record_video_answer, record_video_hit, touch_user,
     update_streak,
@@ -1202,31 +1204,26 @@ async def set_tester_menu_buttons() -> None:
 async def cmd_admin(message: Message) -> None:
     if message.from_user.id != ADMIN_ID:
         return
-
-    stats = get_admin_stats()
+    # сводка — та же, что на экране «Админ» в мини-приложении (сутки московские)
     donations = get_donation_stats()
-    if stats["top_sections"]:
-        top_lines = [
-            f"{section_title(key)}: <b>{count}</b>" for key, count in stats["top_sections"]
-        ]
-        top_text = "\n".join(top_lines)
-    else:
-        top_text = "пока нет данных"
-
     await message.answer(
-        "🛠 <b>Админ-статистика</b>\n\n"
-        f"👥 Всего пользователей: <b>{stats['total_users']}</b>\n"
-        f"🆕 Новых сегодня: <b>{stats['new_today']}</b> · за неделю: <b>{stats['new_week']}</b>\n"
-        f"🔥 Активных сегодня: <b>{stats['active_today']}</b> · за неделю: <b>{stats['active_week']}</b>\n\n"
-        f"📝 Всего ответов: <b>{stats['total_answers']}</b>\n"
-        f"📝 Ответов сегодня: <b>{stats['answers_today']}</b>\n\n"
-        f"🏆 <b>Топ разделов по числу ответов:</b>\n{top_text}\n\n"
-        f"⭐ <b>Поддержка:</b> {donations['count']} платежей, всего <b>{donations['stars']}</b> звёзд"
+        admin_stats.digest()
+        + "\n\nПодробно — экран «Админ» в приложении (профиль → внизу). Таблица пользователей — /admin_csv"
         + "".join(
             f"\n· {html.escape(name or '?')}: {stars} ⭐ ({created[:10]})"
             for name, stars, created in donations["last"]
         )
     )
+
+
+@dp.message(Command("admin_csv"))
+async def cmd_admin_csv(message: Message) -> None:
+    """Таблица пользователей в CSV (открывается в Excel): кто, когда пришёл, сколько решил, Premium."""
+    if message.from_user.id != ADMIN_ID:
+        return
+    data = admin_stats.users_csv()
+    name = f"users_{datetime.utcnow() + timedelta(hours=3):%Y%m%d_%H%M}.csv"
+    await message.answer_document(BufferedInputFile(data, filename=name), caption="Пользователи")
 
 
 @dp.message(Command("video_stats"))
@@ -1308,6 +1305,20 @@ async def daily_reminder_loop() -> None:
         await send_daily_reminders()
 
 
+async def admin_digest_loop() -> None:
+    """Каждое утро в 9:00 по Москве (6:00 UTC) — сводка админу: новые, активные, покупки, выручка."""
+    while True:
+        now = datetime.utcnow()
+        target = now.replace(hour=6, minute=0, second=0, microsecond=0)
+        if now >= target:
+            target += timedelta(days=1)
+        await asyncio.sleep((target - now).total_seconds())
+        try:
+            await bot.send_message(ADMIN_ID, admin_stats.digest())
+        except Exception:
+            logging.exception("Не удалось отправить утреннюю сводку админу")
+
+
 async def main() -> None:
     init_db()
     await bot.set_my_commands([
@@ -1320,6 +1331,7 @@ async def main() -> None:
     ])
     await set_tester_menu_buttons()
     asyncio.create_task(daily_reminder_loop())
+    asyncio.create_task(admin_digest_loop())
     await dp.start_polling(bot)
 
 

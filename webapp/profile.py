@@ -18,7 +18,7 @@ from aiohttp import web
 
 import core
 from questions.formula_cards import CARDS
-from webapp import achievements, daily, plan
+from webapp import achievements, admin, daily, plan
 from webapp import answers as ans
 
 # ОГЭ физика 2026: перевод первичного балла (из 39) в оценку — нижние границы «3», «4», «5»
@@ -119,6 +119,7 @@ async def api_profile(request: web.Request) -> web.Response:
         "forecast": forecast(states, exam) if premium else None,
         "history": history if premium else None,
         "history_count": len(history),
+        "admin": admin.is_admin(uid),
     })
 
 
