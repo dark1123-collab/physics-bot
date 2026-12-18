@@ -260,11 +260,13 @@ def resolve_video_links() -> dict[str, tuple[str, str, int]]:
                           code, prefix, link["track"], link["section"], len(found))
             continue
         resolved[code] = (link["track"], link["section"], found[0])
-    # Слова разных роликов не должны путаться даже с опечаткой.
+    # Слова разных роликов не должны путаться с опечаткой: если они отличаются одной
+    # правкой, слово с опечаткой может точно совпасть с чужим ключом. При двух правках
+    # (шарнир/шарик) опечатка подходит к обоим, и match_video_word ничего не выбирает.
     words = [(normalize_word(w), code) for code, link in VIDEO_LINKS.items() for w in link["keywords"]]
     for k, (w1, c1) in enumerate(words):
         for w2, c2 in words[k + 1:]:
-            if c1 != c2 and (w1 == w2 or (min(len(w1), len(w2)) >= VIDEO_FUZZY_MIN and _edit_distance(w1, w2) <= 2)):
+            if c1 != c2 and (w1 == w2 or (min(len(w1), len(w2)) >= VIDEO_FUZZY_MIN and _edit_distance(w1, w2) <= 1)):
                 logging.error("video_links: слова «%s» (%s) и «%s» (%s) слишком похожи", w1, c1, w2, c2)
     return resolved
 
