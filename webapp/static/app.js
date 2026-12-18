@@ -780,6 +780,7 @@
       b.firstChild.textContent = "Скрыть симуляцию";
       box.innerHTML = '<div class="sim-embed"></div>';
       window.PhysSims.mount(sim.key, box.firstChild, { params: sim.params, embedded: true });
+      api("/api/event", { name: "sim", key: sim.key, from: "task" }).catch(() => {});
       box.scrollIntoView({ behavior: "smooth", block: "start" });
     };
   }
@@ -817,6 +818,7 @@
     state.cardsScreen = "sim";
     setTitle(x.title, true);
     render('<div class="sim-wrap"></div>');
+    api("/api/event", { name: "sim", key, from: "list" }).catch(() => {});
     window.PhysSims.mount(key, $screen.querySelector(".sim-wrap"));  // анимация сама остановится, когда экран сменится
   }
 
@@ -1237,6 +1239,8 @@
           <div><span>«Как на экзамене» за 7 дней</span><b>${nf(l.answers.exam_mode_d7)}</b></div>
           <div><span>Пробники: начато / закончено / учеников</span><b>${nf(l.probnik.started)} / ${nf(l.probnik.finished)} / ${nf(l.probnik.users)}</b></div>
           <div><span>Средний первичный за полный вариант</span><b>${l.probnik.avg_full == null ? "—" : l.probnik.avg_full + " из 45"}</b></div>
+          <div><span>Симуляции за 30 дней: открытий / из разбора задачи</span><b>${nf(l.sims.reduce((a, x) => a + x.n, 0))} / ${nf(l.sims.reduce((a, x) => a + x.from_task, 0))}</b></div>
+          ${l.sims.map((x) => `<div><span>· ${esc(((window.PhysSims && window.PhysSims.list.find((y) => y.key === x.key)) || { title: x.key }).title)}</span><b>${nf(x.n)} <small class="muted">(${nf(x.users)} чел.)</small></b></div>`).join("")}
           <div><span>Карточки: учеников / выучено / отметок за 7 дн.</span><b>${nf(l.cards.users)} / ${nf(l.cards.learned)} / ${nf(l.cards.d7)}</b></div>
         </div>
       </div>
@@ -1489,6 +1493,7 @@
   }
 
   async function saveProbAnswer() {
+    if (probPending.size) flushProbSaves();  // досылаем то, что не ушло без связи
     const p = state.prob;
     if (!p || p.a.finished) return;
     const it = p.a.items[p.i];
@@ -1498,7 +1503,38 @@
     const key = String(p.i);
     if (JSON.stringify(v) === JSON.stringify(p.a.answers[key] ?? null)) return;
     if (v == null) delete p.a.answers[key]; else p.a.answers[key] = v;
-    try { await api(`/api/probnik/${p.a.id}/answer`, { i: p.i, value: v }); } catch (e) { if (e.status === 409) return finishProbnik(true); }
+    return queueProbSave(p.a.id, p.i, v);
+  }
+
+  // Ответы пробника уходят на сервер фоном, по очереди: экран не ждёт сети. Не дошло (нет связи) —
+  // ответ остаётся в очереди и досылается при следующем сохранении и обязательно перед завершением.
+  const probPending = new Map();
+  let probFlushing = null;
+  // связь вернулась — досылаем сразу; пока в очереди что-то есть — пробуем раз в 10 секунд
+  window.addEventListener("online", () => probPending.size && flushProbSaves());
+  setInterval(() => probPending.size && !probFlushing && flushProbSaves(), 10000);
+  function queueProbSave(id, i, value) {
+    probPending.set(`${id}:${i}`, { id, i, value });
+    return flushProbSaves();
+  }
+  function flushProbSaves() {
+    if (probFlushing) return probFlushing.then(() => (probPending.size ? flushProbSaves() : undefined));
+    probFlushing = (async () => {
+      for (const [k, x] of [...probPending]) {
+        try {
+          await api(`/api/probnik/${x.id}/answer`, { i: x.i, value: x.value });
+          if (probPending.get(k) === x) probPending.delete(k);
+        } catch (e) {
+          if (e.status === 409) {  // время вышло — сервер ответы уже не принимает
+            for (const kk of [...probPending.keys()]) if (kk.startsWith(x.id + ":")) probPending.delete(kk);
+            if (state.prob && state.prob.a.id === x.id && !state.prob.finishing) finishProbnik(true);
+            return;
+          }
+          return;  // нет связи — попробуем при следующем сохранении
+        }
+      }
+    })().finally(() => { probFlushing = null; });
+    return probFlushing;
   }
 
   function showProbTask() {
@@ -1542,16 +1578,16 @@
     const nextIt = a.items[p.i + 1];
     if (nextIt && nextIt.image) preload(nextIt.image);
     const t = navId;
-    const go = async (k) => { await saveProbAnswer(); if (t === navId && state.prob === p) { p.i = k; showProbTask(); } };
+    const go = (k) => { saveProbAnswer(); if (t === navId && state.prob === p) { p.i = k; showProbTask(); } };  // не ждём сеть
     $screen.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(+b.dataset.go)));
     document.getElementById("prev").onclick = () => go(p.i - 1);
-    document.getElementById("next").onclick = () => (last ? saveProbAnswer().then(() => t === navId && state.prob === p && showProbSheet()) : go(p.i + 1));
+    document.getElementById("next").onclick = () => { if (!last) return go(p.i + 1); saveProbAnswer(); if (t === navId && state.prob === p) showProbSheet(); };
     document.getElementById("fin").onclick = () => finishProbnik(false);
     $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = async () => {
       const k = +b.dataset.k;
       a.answers[String(p.i)] = { choice: k };
       $screen.querySelectorAll(".opt").forEach((o) => o.classList.toggle("sel", +o.dataset.k === k));
-      try { await api(`/api/probnik/${a.id}/answer`, { i: p.i, value: { choice: k } }); } catch (e) { if (e.status === 409) finishProbnik(true); }
+      queueProbSave(a.id, p.i, { choice: k });
     }));
     $screen.querySelectorAll(".answer-row input").forEach((i) => (i.onchange = saveProbAnswer));
     startTimer();
@@ -1600,7 +1636,12 @@
     }
     p.finishing = true;
     stopTimer();
-    try { await saveProbAnswer(); } catch (e) { /* время вышло — сервер уже не примет */ }
+    try { await saveProbAnswer(); await flushProbSaves(); } catch (e) { /* время вышло — сервер уже не примет */ }
+    if (!timeUp && [...probPending.keys()].some((k) => k.startsWith(p.a.id + ":"))) {
+      p.finishing = false;
+      if (state.prob === p) startTimer();
+      return alert("Нет связи с сервером — часть ответов ещё не сохранена. Проверь интернет и нажми «Завершить» ещё раз.");
+    }
     try { p.a = await api(`/api/probnik/${p.a.id}/finish`, {}); } catch (e) {
       p.finishing = false;
       if (state.prob === p && !timeUp) startTimer();  // таймер снова идёт — можно нажать «Завершить» ещё раз

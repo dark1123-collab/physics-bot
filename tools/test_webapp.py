@@ -351,6 +351,13 @@ async def check_api():
         st = await (await client.get("/api/admin/stats", headers=ha)).json()
         if st["feedback"]["reports_d7"] != 1 or st["feedback"]["reports"][0]["qid"] != qid0 or st["feedback"]["js_d1"] != 1:
             fail(f"сводка сообщений: {st['feedback']}")
+        for bad in ({"name": "sim", "key": "nope"}, {"name": "x", "key": "lever"}, []):
+            if (await client.post("/api/event", json=bad, headers=hg)).status != 400:
+                fail(f"событие принято: {bad}")
+        await client.post("/api/event", json={"name": "sim", "key": "lever", "from": "task"}, headers=hg)
+        st = await (await client.get("/api/admin/stats", headers=ha)).json()
+        if st["learning"]["sims"] != [{"key": "lever", "n": 1, "users": 1, "from_task": 1}]:
+            fail(f"симуляции в сводке: {st['learning']['sims']}")
         if "Сводка" not in admin.digest() or not admin.users_csv().decode("utf-8").startswith("\ufeffid;"):
             fail("сводка / CSV")
         tester = next(iter(server.TESTERS))

@@ -8,6 +8,7 @@ GET  /api/admin/user?q=<id или часть имени>
 POST /api/admin/premium {"uid": int, "days": 1..365}
 POST /api/report {"qid"?: str, "text": str, "screen"?: str} — ученик сообщает об ошибке (в задаче или в приложении)
 POST /api/log {"msg", "src", "line", "screen"} — ошибка JavaScript на устройстве ученика (не больше 20 в час с человека)
+POST /api/event {"name": "sim", "key": <сюжет>, "from": "list"|"task"} — открыли симуляцию (для статистики)
 """
 import logging
 import os
@@ -32,6 +33,8 @@ def _init_db() -> None:
     conn.execute("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, "
                  "kind TEXT NOT NULL, qid TEXT, text TEXT NOT NULL, ctx TEXT, created_at TEXT NOT NULL)")
     conn.execute("CREATE INDEX IF NOT EXISTS feedback_kind ON feedback (kind, id)")
+    conn.execute("CREATE TABLE IF NOT EXISTS app_events (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, "
+                 "name TEXT NOT NULL, key TEXT, src TEXT, created_at TEXT NOT NULL)")
     conn.commit()
     conn.close()
 
@@ -185,6 +188,10 @@ def collect() -> dict:
     js_errors = [{"text": t, "ctx": c, "n": n, "at": _d(at)} for t, c, n, at in
                  q("SELECT text, MAX(ctx), COUNT(*), MAX(created_at) FROM feedback WHERE kind = 'js' AND created_at >= ? "
                    "GROUP BY text ORDER BY COUNT(*) DESC LIMIT 10", d7)]
+    sims = [{"key": k, "n": n, "users": u, "from_task": ft} for k, n, u, ft in
+            q("SELECT key, COUNT(*), COUNT(DISTINCT user_id), SUM(src = 'task') FROM app_events WHERE name = 'sim' AND created_at >= ? "
+              "GROUP BY key ORDER BY COUNT(*) DESC", d30)]
+    learning["sims"] = sims
     feedback = {"reports": reports, "reports_d7": one("SELECT COUNT(*) FROM feedback WHERE kind = 'report' AND created_at >= ?", d7),
                 "js_errors": js_errors, "js_d1": one("SELECT COUNT(*) FROM feedback WHERE kind = 'js' AND created_at >= ?", _since(0))}
     conn.close()
@@ -375,7 +382,28 @@ async def api_log(request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
+_SIM_KEYS = {"hemisphere", "ballistic", "pendulum", "spring", "incline", "projectile", "loop", "pulley", "buoyancy",
+             "circle", "collide", "explode", "board", "lever"}
+
+
+async def api_event(request: web.Request) -> web.Response:
+    """Открыли симуляцию: какой сюжет и откуда (из списка или из разбора задачи)."""
+    uid = request.app["auth"](request)["id"]
+    body = await request.json()
+    if not isinstance(body, dict) or body.get("name") != "sim" or body.get("key") not in _SIM_KEYS:
+        raise web.HTTPBadRequest(text="Некорректный запрос")
+    if _rate_ok(uid + 10**12, 120):
+        _init_db()
+        conn = core.connect()
+        conn.execute("INSERT INTO app_events (user_id, name, key, src, created_at) VALUES (?, 'sim', ?, ?, ?)",
+                     (uid, body["key"], "task" if body.get("from") == "task" else "list", datetime.utcnow().isoformat()))
+        conn.commit()
+        conn.close()
+    return web.json_response({"ok": True})
+
+
 def add_routes(app: web.Application) -> None:
+    app.router.add_post("/api/event", api_event)
     app.router.add_post("/api/report", api_report)
     app.router.add_post("/api/log", api_log)
     app.router.add_get("/api/admin/stats", api_stats)
