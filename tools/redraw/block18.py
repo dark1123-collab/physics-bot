@@ -179,3 +179,122 @@ if want("t26_M_m1_m2_pulley"):
     ax.add_patch(Rectangle((px + r - 0.22, -2.2), 0.44, 0.8, fc=ACCENT, ec=INK, lw=1.6, zorder=3))
     ax.text(px + r + 0.32, -1.8, "$m_2$", ha="left", va="center")
     save(fig, out("t26_M_m1_m2_pulley"))
+
+
+# ═════════════ Демоверсия ЕГЭ 2025 ═════════════
+
+def smooth(pts, n=24):
+    """Кривая Катмулла–Рома через точки."""
+    P = [pts[0]] + list(pts) + [pts[-1]]
+    out_ = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for k in range(n):
+            t = k / n
+            out_.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
+                                     + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in (0, 1)))
+    out_.append(pts[-1])
+    return out_
+
+
+# №9: остывание двух тел t(Q): 1 — (0;8) (3;4) (5;4) (8;2); 2 — (0;8) (3;6) (7;6) (9;4); сетка 10 × 8 без делений
+if want("t9_tQ_cooling_two_bodies"):
+    p = Plot((0, 10), (0, 8), size=(4.8, 3.9), grid_x=rng(0, 10, 1), grid_y=rng(0, 8, 1), aspect="auto")
+    p.axes("Q", "t")
+    p.line([(0, 8), (3, 4), (5, 4), (8, 2)])
+    p.line([(0, 8), (3, 6), (7, 6), (9, 4)])
+    p.text(8.25, 1.75, "1", color=ACCENT, weight="bold", ha="left", va="top")
+    p.text(9.25, 3.75, "2", color=ACCENT, weight="bold", ha="left", va="top")
+    p.finish(out("t9_tQ_cooling_two_bodies"))
+
+# №14: бусинки A (−3q) — C (середина) — B (+1,5q)
+if want("t14_beads_m3q_p15q"):
+    fig, ax = scheme((5.2, 1.6), (-0.6, 5.0), (-0.85, 0.85))
+    ax.plot([0, 4.4], [0, 0], color=INK, lw=1.3, ls=(0, (5, 4)))
+    ax.add_patch(Circle((0, 0), 0.14, fc=ACCENT, ec=INK, lw=1.4, zorder=4))
+    ax.add_patch(Circle((4.4, 0), 0.14, fc=ACCENT, ec=INK, lw=1.4, zorder=4))
+    dot(ax, 2.2, 0)
+    ax.text(0, 0.3, "$-3q$", ha="center", va="bottom", fontsize=FONT + 1)
+    ax.text(4.4, 0.3, "$+1{,}5q$", ha="center", va="bottom", fontsize=FONT + 1)
+    for x, nm in ((0, "A"), (2.2, "C"), (4.4, "B")):
+        ax.text(x, -0.3, nm, ha="center", va="top", fontsize=FONT + 1, style="italic")
+    save(fig, out("t14_beads_m3q_p15q"))
+
+# №15: пучок из воздуха в бензин — как t15_air_to_glass_alpha_beta, подпись «бензин»
+if want("t15_air_to_benzene_alpha_beta"):
+    fig, ax = scheme((4.0, 2.9), (-2.0, 2.2), (-1.6, 1.3))
+    ax.add_patch(Rectangle((-2.0, -1.5), 4.0, 1.5, fc=FILL, ec="none", zorder=0))
+    ax.plot([-2.0, 2.0], [0, 0], color=INK, lw=1.4)
+    ax.plot([0, 0], [1.25, -1.5], color=MUTED, lw=1.0, ls=(0, (4, 4)))
+    a, g = math.radians(38), math.radians(22)
+    P0 = (-1.55 * math.sin(a), 1.55 * math.cos(a))
+    P1 = (1.6 * math.sin(g), -1.6 * math.cos(g))
+    ax.plot([P0[0], 0, P1[0]], [P0[1], 0, P1[1]], color=ACCENT, lw=LW + 0.2, zorder=3)
+    mid(ax, P0, (0, 0), at=0.45, ms=16)
+    mid(ax, (0, 0), P1, at=0.95, ms=16)
+    ax.add_patch(Arc((0, 0), 1.3, 1.3, theta1=90, theta2=90 + 38, color=INK, lw=1.2))
+    ax.text(-0.25, 0.75, r"$\alpha$", ha="center", va="bottom")
+    ax.add_patch(Arc((0, 0), 1.3, 1.3, theta1=-90, theta2=-90 + 22, color=INK, lw=1.2))
+    ax.add_patch(Arc((0, 0), 1.4, 1.4, theta1=-90, theta2=-90 + 22, color=INK, lw=1.2))
+    ax.text(0.08, -0.8, r"$\beta$", ha="left", va="top")
+    ax.text(1.85, 1.05, "воздух", ha="right", va="top", color=MUTED, fontsize=FONT - 2)
+    ax.text(-1.85, -1.4, "бензин", ha="left", va="bottom", color=MUTED, fontsize=FONT - 2)
+    save(fig, out("t15_air_to_benzene_alpha_beta"))
+
+# №21: рис. 1 — n(p): 1 (2;2) → 2 (4;4) → 3 (8;4), сетка 9 × 6; рис. 2 — пустая сетка p–V 9 × 6 с точкой 1 (6;1)
+if want("t21_n_p_to_pV"):
+    fig, axs = plt.subplots(1, 2, figsize=(8.4, 3.6))
+    for ax, (xl, yl, cap_) in zip(axs, (("$p$", "$n$", "Рис. 1"), ("$V$", "$p$", "Рис. 2"))):
+        ax.axis("off")
+        ax.set_aspect("equal")
+        for i in range(10):
+            ax.plot([i, i], [0, 6], color="#cbd5e1", lw=1, zorder=0)
+        for j in range(7):
+            ax.plot([0, 9], [j, j], color="#cbd5e1", lw=1, zorder=0)
+        ax.annotate("", xy=(10.3, 0), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+        ax.annotate("", xy=(0, 7.3), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14))
+        ax.text(10.3, -0.3, xl, ha="center", va="top")
+        ax.text(-0.3, 7.3, yl, ha="right", va="center")
+        ax.text(-0.3, -0.3, "0", ha="right", va="top", fontsize=FONT - 1)
+        ax.text(4.5, -0.9, cap_, ha="center", va="top", fontsize=FONT - 1)
+        ax.set_xlim(-1.0, 10.8)
+        ax.set_ylim(-1.9, 7.8)
+    ax = axs[0]
+    ax.plot([2, 4, 8], [2, 4, 4], color=ACCENT, lw=LW + 0.4, solid_joinstyle="round", zorder=3)
+    for (x, y), s, dx, dy in (((2, 2), "1", -0.25, -0.1), ((4, 4), "2", -0.1, 0.25), ((8, 4), "3", 0.1, 0.25)):
+        ax.plot(x, y, "o", color=ACCENT, ms=6, zorder=5)
+        ax.text(x + dx, y + dy, s, color=ACCENT, weight="bold", ha="center", va="bottom" if dy > 0 else "top")
+    ax = axs[1]
+    ax.plot(6, 1, "o", color=ACCENT, ms=6, zorder=5)
+    ax.text(6.15, 1.2, "1", color=ACCENT, weight="bold", ha="left", va="bottom")
+    save(fig, out("t21_n_p_to_pV"))
+
+# №22: x(t) автомобиля, t в минутах 0…7, x 0…1800 м; гладкая кривая по точкам оригинала; сетка 1 мин × 200 м
+if want("t22_x_t_car"):
+    p = Plot((0, 7), (0, 1800), size=(5.0, 3.8), grid_x=rng(0, 7, 1), grid_y=rng(0, 1800, 200), aspect="auto")
+    p.axes("t, мин", "x, м")
+    p.xticks([1, 2, 3, 4, 5, 6])
+    p.yticks([600, 1200, 1800])
+    p.line(smooth([(0, 600), (1, 307), (1.7, 201), (2, 287), (2.5, 595), (3, 887), (4, 1197), (5, 1410), (6, 1610),
+                   (7, 1800)]))
+    p.finish(out("t22_x_t_car"))
+
+# №23: вид сверху — рельсы, слева конденсатор C, стержень со скоростью v вправо, поле «от нас» (крестики)
+if want("t23_rails_capacitor_top"):
+    fig, ax = scheme((4.6, 3.0), (-0.9, 4.4), (-0.5, 2.9))
+    for y in (0.3, 2.1):
+        ax.add_patch(Rectangle((0, y - 0.05), 3.6, 0.1, fc="white", ec=INK, lw=1.4, zorder=2))
+    ax.plot([0, 0], [0.3, 1.1], color=INK, lw=1.6)
+    ax.plot([0, 0], [1.3, 2.1], color=INK, lw=1.6)
+    for y in (1.1, 1.3):
+        ax.plot([-0.4, 0.4], [y, y], color=INK, lw=LW + 0.6, zorder=3)
+    ax.text(-0.3, 0.95, "$C$", ha="right", va="top")
+    ax.add_patch(Rectangle((1.6, 0.25), 0.1, 1.9, fc="white", ec=INK, lw=1.4, zorder=3))
+    ax.annotate("", xy=(2.6, 1.2), xytext=(1.7, 1.2), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=16), zorder=4)
+    ax.text(2.6, 1.55, r"$\vec v$", ha="center", va="center")
+    for x in (0.9, 2.3, 3.6):
+        for y in (-0.15, 1.2, 2.55):
+            if (x, y) != (2.3, 1.2):
+                ax.text(x, y, "×", ha="center", va="center", color=ACCENT, fontsize=FONT - 1)
+    ax.text(2.75, 2.6, r"$\vec B$", ha="center", va="center")
+    save(fig, out("t23_rails_capacitor_top"))
