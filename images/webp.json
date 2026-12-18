@@ -1594,6 +1594,11 @@
 "sha": "4d387d9974d6815d",
 "w": 916
 },
+"t15_air_to_glass_alpha_beta.png": {
+"h": 488,
+"sha": "f2603f3bef6ceed9",
+"w": 680
+},
 "t15_alpha_capacitor.png": {
 "h": 1086,
 "sha": "182abcbfbfa1fe90",
@@ -1864,6 +1869,11 @@
 "sha": "5fe59157b20adffe",
 "w": 963
 },
+"t1_vx_t_a_5_6.png": {
+"h": 830,
+"sha": "15d62d25bd01e944",
+"w": 816
+},
 "t1_vx_t_a_at_25.png": {
 "h": 646,
 "sha": "a7d1985b794ae305",
@@ -2043,6 +2053,11 @@
 "h": 600,
 "sha": "ea873de4e44c8670",
 "w": 1100
+},
+"t21_pT_1234_origin_isobar_isotherm.png": {
+"h": 585,
+"sha": "cfdf95abc024cd26",
+"w": 577
 },
 "t21_pV_isochor_isotherm_isobar.png": {
 "h": 737,
@@ -2389,6 +2404,11 @@
 "sha": "1d933f1c3c0c5c53",
 "w": 990
 },
+"t25_C1_K_C2_R.png": {
+"h": 491,
+"sha": "1a097d5d1c1c7f51",
+"w": 566
+},
 "t25_burnt_resistor.png": {
 "h": 706,
 "sha": "82d5f545e55889ec",
@@ -2608,6 +2628,11 @@
 "h": 838,
 "sha": "da73838279e17531",
 "w": 1772
+},
+"t26_M_m1_m2_pulley.png": {
+"h": 529,
+"sha": "f0cc6cd7729eb26b",
+"w": 673
 },
 "t26_ball_breaks_thread.png": {
 "h": 946,
@@ -2894,6 +2919,11 @@
 "sha": "5741089a455e9a01",
 "w": 814
 },
+"t2_dynamometer_ruler_4n.png": {
+"h": 768,
+"sha": "2fea4390fd03f2b3",
+"w": 477
+},
 "t2_spring_F_x_22_5.png": {
 "h": 737,
 "sha": "290cc2ff1b631384",
@@ -2963,6 +2993,11 @@
 "h": 676,
 "sha": "741a61bf69a84a10",
 "w": 1265
+},
+"t6_puck_incline_y_py.png": {
+"h": 676,
+"sha": "ed5007be39b36f7d",
+"w": 1235
 },
 "t6_spring_pendulum_graphs_Ek_vx.png": {
 "h": 780,
@@ -3083,6 +3118,11 @@
 "h": 560,
 "sha": "292d1e1b4729e97d",
 "w": 948
+},
+"t9_pV_rect_1_4_4_1.png": {
+"h": 645,
+"sha": "12b16a209e4b141d",
+"w": 729
 },
 "t9_pV_square_kPa.png": {
 "h": 737,
