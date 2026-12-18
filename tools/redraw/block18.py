@@ -298,3 +298,119 @@ if want("t23_rails_capacitor_top"):
                 ax.text(x, y, "×", ha="center", va="center", color=ACCENT, fontsize=FONT - 1)
     ax.text(2.75, 2.6, r"$\vec B$", ha="center", va="center")
     save(fig, out("t23_rails_capacitor_top"))
+
+
+# ═════════════ ЕГЭ 2025, основная волна, Центр ═════════════
+
+# №1: vₓ(t): (0;15) (5;−10) (7;−10) (10;0) (12;5) (15;5) (19;−5); сетка 1 с × 2,5 м/с
+if want("t1_vx_t_path_5_10"):
+    p = Plot((0, 20), (-15, 15), size=(5.4, 4.4), grid_x=rng(0, 20, 1), grid_y=rng(-15, 15, 2.5), aspect="auto")
+    p.axes("t, с", "vₓ, м/с", origin="", yneg=-16.5)
+    p.xticks([5, 10, 15, 20])
+    p.yticks([-15, -10, -5, 0, 5, 10, 15], ["−15", "−10", "−5", "0", "5", "10", "15"])
+    p.line([(0, 15), (5, -10), (7, -10), (10, 0), (12, 5), (15, 5), (19, -5)])
+    p.finish(out("t1_vx_t_path_5_10"))
+
+# №5: пружинный маятник: стена слева, пружина, брусок; отметки A, O (пунктир), B на полу
+if want("t5_spring_A_O_B"):
+    fig, ax = scheme((5.6, 2.3), (-0.5, 6.3), (-0.95, 1.6))
+    ax.plot([0, 6.0], [0, 0], color=INK, lw=1.6)
+    hatch(ax, 0, 6.0, 0)
+    ax.plot([0, 0], [0, 1.5], color=INK, lw=1.6)
+    hatch_v(ax, 0, 0, 1.5, left=True)
+    xs = [0, 1.2, 1.3] + [1.3 + 0.2 * i for i in range(1, 9)] + [3.1, 3.3]
+    ys = [0.55, 0.55, 0.55] + [0.55 + (0.3 if i % 2 else -0.3) for i in range(1, 9)] + [0.55, 0.55]
+    ax.plot(xs, ys, color=INK, lw=1.6, solid_joinstyle="round")
+    ax.add_patch(Rectangle((3.3, 0), 1.0, 0.95, fc=ACCENT, ec=INK, lw=1.6, zorder=3))
+    ax.annotate("", xy=(3.1, 0.55), xytext=(3.32, 0.55), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.4, mutation_scale=16), zorder=4)
+    for x, s in ((1.6, "A"), (2.6, "O"), (3.8, "B")):
+        ax.plot([x, x], [-0.15, 0.15 if s != "O" else 1.45], color=INK, lw=1.4, ls="-" if s != "O" else (0, (4, 3)), zorder=4)
+        ax.text(x, -0.3, s, ha="center", va="top", fontsize=FONT + 1)
+    save(fig, out("t5_spring_A_O_B"))
+
+# №11: ВАХ лампы I(U): (0;0) … (30;2), выпуклая кривая; сетка 5 В × 0,5 А
+if want("t11_lamp_IU_30_2"):
+    p = Plot((0, 35), (0, 2.5), size=(4.6, 3.6), grid_x=rng(0, 35, 5), grid_y=rng(0, 2.5, 0.5), aspect="auto")
+    p.axes("U, В", "I, А")
+    p.xticks([10, 20, 30])
+    p.yticks([1, 2])
+    p.line(smooth([(0, 0), (10, 0.79), (20, 1.5), (30, 2.0), (35, 2.15)], n=30))
+    p.finish(out("t11_lamp_IU_30_2"))
+
+# №14: d(t): от d₀ (1 клетка) равномерно до 4d₀ в момент t₄; сетка 4 × 5
+if want("t14_d_t_d0_4d0"):
+    p = Plot((0, 4), (0, 5), size=(3.8, 3.6), grid_x=rng(0, 4, 1), grid_y=rng(0, 5, 1), aspect="auto")
+    p.axes("t", "d")
+    p.xticks([1, 2, 3, 4], ["t₁", "t₂", "t₃", "t₄"])
+    p.yticks([1], ["d₀"])
+    p.line([(0, 1), (4, 4)])
+    p.ax.plot([0, 4], [1, 4], "o", color=ACCENT, ms=6, zorder=5)
+    p.finish(out("t14_d_t_d0_4d0"))
+
+# №19: миллиамперметр, шкалы −40…40 и −4…4, клеммы «−», «6 мА», «60 мА» (подключены «−» и «60 мА»), стрелка 36 мА
+if want("t19_milliammeter_36"):
+    from style import dial_meter
+    fig, _ = dial_meter(scales=[(-40, 40, 20, 10), (-4, 4, 2, 10)], needle_value=36, scale_index=0,
+                        letter="мА", terminals=["−", "6 мА", "60 мА"], connected=["−", "60 мА"])
+    save(fig, out("t19_milliammeter_36"))
+
+# №20: пять конденсаторов: 1) ε₂ S₂ d₂; 2) ε₂ S₁ d₂; 3) ε₂ S₂ d₁; 4) ε₁ S₁ d₁; 5) ε₁ S₂ d₂ (как в оригинале: 1, 3, 5 сверху; 2, 4 снизу)
+if want("t20_capacitors_eps_S_d"):
+    fig, ax = scheme((6.6, 3.6), (-0.3, 9.3), (-0.6, 4.6))
+
+    def capac(x, y, n, eps, S, d, big, wide):
+        h = 1.5 if big else 1.15
+        w = 0.9 if wide else 0.5
+        ax.plot([x - w / 2 - 0.5, x - w / 2], [y, y], color=INK, lw=1.2)
+        ax.plot([x + w / 2, x + w / 2 + 0.5], [y, y], color=INK, lw=1.2)
+        ax.add_patch(Rectangle((x - w / 2, y - h / 2), w, h, fc="white", ec=INK, lw=1.0, hatch="\\\\\\" if eps == 2 else "///", zorder=1))
+        for sx in (x - w / 2 - 0.08, x + w / 2):
+            ax.add_patch(Rectangle((sx, y - h / 2), 0.08, h, fc=MUTED, ec=INK, lw=1.0, zorder=2))
+        ax.text(x, y + h / 2 + 0.08, f"$\\varepsilon_{eps}$", ha="center", va="bottom", fontsize=FONT - 2)
+        ax.text(x + w / 2 + 0.15, y + 0.08, f"$S_{S}$", ha="left", va="bottom", fontsize=FONT - 2)
+        ax.annotate("", xy=(x + w / 2, y - h / 2 - 0.15), xytext=(x - w / 2, y - h / 2 - 0.15),
+                    arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.0, mutation_scale=8))
+        ax.text(x, y - h / 2 - 0.25, f"$d_{d}$", ha="center", va="top", fontsize=FONT - 2)
+        ax.text(x - 1.4, y + h / 2 + 0.05, f"{n})", ha="left", va="center", fontsize=FONT - 1)
+
+    capac(1.5, 3.1, 1, 2, 2, 2, True, True)
+    capac(4.6, 3.1, 3, 2, 2, 1, True, False)
+    capac(7.8, 3.1, 5, 1, 2, 2, True, True)
+    capac(1.5, 0.8, 2, 2, 1, 2, False, True)
+    capac(4.6, 0.8, 4, 1, 1, 1, False, False)
+    save(fig, out("t20_capacitors_eps_S_d"))
+
+# №22: давление насыщенного пара pн(t), гПа: кривая через (0;7,5) (10;13) (20;25) (22;30) (30;50) (38;80); точки 1 (38;80) и 2 (22;30)
+if want("t22_vapor_pressure_38_22"):
+    p = Plot((0, 40), (0, 80), size=(6.4, 3.6), grid_x=rng(0, 40, 2), grid_y=rng(0, 80, 10), aspect="auto")
+    p.axes("t, °C", "pн, гПа")
+    p.xticks([10, 20, 30, 40], mark=False)
+    p.yticks([10, 20, 30, 40, 50, 60, 70, 80], mark=False)
+    p.line(smooth([(0, 7.5), (10, 13), (22, 30), (30, 50), (38, 80)], n=30))
+    for (x, y), s in (((38, 80), "1"), ((22, 30), "2")):
+        p.ax.plot(x, y, "o", color=ACCENT, ms=6, zorder=5)
+        p.ax.text(x + 0.6, y - 2, s, color=ACCENT, weight="bold", ha="left", va="top")
+    p.finish(out("t22_vapor_pressure_38_22"))
+
+# №26: стержень m с шарниром на потолке справа, нижний конец на доске под углом α = 30°; доска на полу, сила F влево, v = const
+if want("t26_rod_hinge_board"):
+    fig, ax = scheme((5.6, 2.9), (-0.4, 6.4), (-0.55, 2.75))
+    ax.plot([0, 6.0], [0, 0], color=INK, lw=1.4)
+    hatch(ax, 0, 6.0, 0, step=0.22)
+    ax.add_patch(Rectangle((1.2, 0.02), 3.8, 0.38, fc="#e2e8f0", ec=INK, lw=1.6, zorder=2))
+    x0, y0 = 2.0, 0.42
+    L = 4.0
+    x1, y1 = x0 + L * math.cos(math.radians(30)), y0 + L * math.sin(math.radians(30))
+    ax.plot([x0, x1], [y0, y1], color=ACCENT, lw=7, solid_capstyle="round", zorder=3)
+    ax.plot([x1 - 0.9, x1 + 0.8], [y1 + 0.2, y1 + 0.2], color=INK, lw=1.4)
+    hatch(ax, x1 - 0.9, x1 + 0.8, y1 + 0.2, down=False, step=0.2)
+    ax.add_patch(Polygon([(x1, y1), (x1 - 0.2, y1 + 0.2), (x1 + 0.2, y1 + 0.2)], fc="white", ec=INK, lw=1.4, zorder=4))
+    dot(ax, x1, y1, r=0.07)
+    ax.add_patch(Arc((x0, y0), 1.6, 1.6, theta1=0, theta2=30, color=INK, lw=1.2, zorder=4))
+    ax.text(x0 + 0.95, y0 + 0.2, r"$\alpha$", ha="left", va="center")
+    ax.text((x0 + x1) / 2 - 0.15, (y0 + y1) / 2 + 0.3, "$m$", ha="right", va="bottom")
+    ax.annotate("", xy=(0.2, 0.21), xytext=(1.2, 0.21), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6, mutation_scale=14), zorder=4)
+    dot(ax, 1.2, 0.21, r=0.06)
+    ax.text(0.6, 0.35, r"$\vec F$", ha="center", va="bottom")
+    ax.text(5.9, 0.75, r"$\vec v = \mathrm{const}$", ha="right", va="bottom")
+    save(fig, out("t26_rod_hinge_board"))

@@ -1404,6 +1404,11 @@
 "sha": "089c56a58150709f",
 "w": 835
 },
+"t11_lamp_IU_30_2.png": {
+"h": 617,
+"sha": "86e6bed0e8af79b5",
+"w": 783
+},
 "t11_q_of_t.png": {
 "h": 737,
 "sha": "b33e082e0ced6654",
@@ -1542,6 +1547,11 @@
 "t14_d_t_capacitor.png": {
 "h": 706,
 "sha": "84d14f485a273748",
+"w": 660
+},
+"t14_d_t_d0_4d0.png": {
+"h": 617,
+"sha": "198495bbcc1b86db",
 "w": 660
 },
 "t14_emf_graphs.png": {
@@ -1754,6 +1764,11 @@
 "sha": "0d8f1abc90aead0d",
 "w": 2310
 },
+"t19_milliammeter_36.png": {
+"h": 891,
+"sha": "df258290db53fb08",
+"w": 867
+},
 "t19_thermometer.png": {
 "h": 1297,
 "sha": "eea5f7f0a27dc458",
@@ -1909,6 +1924,11 @@
 "sha": "6291792c8c9d7a53",
 "w": 850
 },
+"t1_vx_t_path_5_10.png": {
+"h": 737,
+"sha": "d413a54e79d1b3a6",
+"w": 933
+},
 "t1_x_from_rest.png": {
 "h": 799,
 "sha": "e02f0b98d885ac68",
@@ -1923,6 +1943,11 @@
 "h": 1107,
 "sha": "599b8401eace9f02",
 "w": 1291
+},
+"t20_capacitors_eps_S_d.png": {
+"h": 614,
+"sha": "6ec7adb74617c05c",
+"w": 1083
 },
 "t20_circuit_emf_r_R.png": {
 "h": 460,
@@ -2338,6 +2363,11 @@
 "h": 533,
 "sha": "7f932309e35e9b1b",
 "w": 789
+},
+"t22_vapor_pressure_38_22.png": {
+"h": 617,
+"sha": "4923ee2b5d8fea49",
+"w": 1052
 },
 "t22_x_t_car.png": {
 "h": 646,
@@ -2824,6 +2854,11 @@
 "sha": "e4737bb8ba82b541",
 "w": 1097
 },
+"t26_rod_hinge_board.png": {
+"h": 481,
+"sha": "f0d310f68e7ebebb",
+"w": 928
+},
 "t26_rod_hinge_force.png": {
 "h": 878,
 "sha": "487f8ea200840372",
@@ -2968,6 +3003,11 @@
 "h": 617,
 "sha": "f8b90af6ef50ffa4",
 "w": 700
+},
+"t5_spring_A_O_B.png": {
+"h": 385,
+"sha": "5f919131a1392bb5",
+"w": 928
 },
 "t5_v_t_10kg.png": {
 "h": 706,
