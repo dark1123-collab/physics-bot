@@ -52,8 +52,11 @@ def resolve_variants() -> list[dict]:
         for t in v["tasks"]:
             section = TRACKS.get(v.get("exam", EXAM), {}).get("sections", {}).get(t["section"])
             prefix = " ".join(t["text_prefix"].rstrip("…. ").split())
-            found = [q["id"] for q in (section or {}).get("questions", [])
-                     if " ".join(q["text"].split()).startswith(prefix)]
+            texts = [(q["id"], " ".join(q["text"].split())) for q in (section or {}).get("questions", [])]
+            found = [qid for qid, text in texts if text.startswith(prefix)]
+            if len(found) > 1:
+                # текст одной задачи может целиком быть началом другой — тогда берём точное совпадение
+                found = [qid for qid, text in texts if text.rstrip("…. ") == prefix] or found
             if len(found) != 1:
                 logging.error("variants: «%s» %s — по «%s» найдено задач: %d", v["key"], t["section"], prefix, len(found))
                 break

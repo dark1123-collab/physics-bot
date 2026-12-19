@@ -414,3 +414,132 @@ if want("t26_rod_hinge_board"):
     ax.text(0.6, 0.35, r"$\vec F$", ha="center", va="bottom")
     ax.text(5.9, 0.75, r"$\vec v = \mathrm{const}$", ha="right", va="bottom")
     save(fig, out("t26_rod_hinge_board"))
+
+
+# ═════════════ Демоверсия ЕГЭ 2024 ═════════════
+
+# №1: vₓ(t): (0;5) (3;5) (5;15) (10;−10) (12;−10) (18;5) (20;5); сетка 1 с × 2,5 м/с
+if want("t1_vx_t_demo24_8_10"):
+    p = Plot((0, 20), (-15, 15), size=(5.6, 4.6), grid_x=rng(0, 20, 1), grid_y=rng(-15, 15, 2.5), aspect="auto")
+    p.axes("t, с", "vₓ, м/с", origin="", yneg=-15)
+    p.xticks([5, 10, 15, 20])
+    p.yticks([-15, -10, -5, 0, 5, 10, 15])
+    p.line([(0, 5), (3, 5), (5, 15), (10, -10), (12, -10), (18, 5), (20, 5)])
+    p.finish(out("t1_vx_t_demo24_8_10"))
+
+# №2: a(F): прямая из 0 в (7; 0,25); сетка 1 Н × 0,05 м/с²
+if want("t2_a_F_28kg"):
+    p = Plot((0, 7), (0, 0.25), size=(4.8, 3.6), grid_x=rng(0, 7, 1), grid_y=rng(0, 0.25, 0.05), aspect="auto")
+    p.axes("F, Н", "a, м/с²")
+    p.xticks([2, 4, 6])
+    p.yticks([0.1, 0.2], ["0,1", "0,2"])
+    p.line([(0, 0), (7, 0.25)])
+    p.finish(out("t2_a_F_28kg"))
+
+# №4: коромысло на подвесе, d₁ = 2d₂, грузы m₁ слева и m₂ справа
+if want("t4_beam_d1_d2"):
+    fig, ax = scheme((5.4, 2.6), (-0.6, 7.6), (-2.3, 1.6))
+    ax.add_patch(Rectangle((0, -0.08), 6.9, 0.16, fc="#e2e8f0", ec=INK, lw=1.4, zorder=3))
+    sx = 4.6
+    ax.plot([sx - 0.8, sx + 0.8], [1.3, 1.3], color=INK, lw=1.4)
+    hatch(ax, sx - 0.8, sx + 0.8, 1.3, down=False, step=0.2)
+    ax.plot([sx, sx], [1.3, 0.08], color=INK, lw=1.4)
+    for x0, x1, lab in ((0, sx, "$d_1$"), (sx, 6.9, "$d_2$")):
+        ax.annotate("", xy=(x0, 0.45), xytext=(x1, 0.45), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=1.2, mutation_scale=12))
+        ax.text((x0 + x1) / 2, 0.55, lab, ha="center", va="bottom")
+    for x, lab, fc, ha, dx in ((0, "$m_1$", ACCENT, "right", -0.4), (6.9, "$m_2$", FILL, "left", 0.4)):
+        ax.plot([x, x], [-0.08, -1.5], color=INK, lw=1.2)
+        ax.add_patch(Circle((x, -1.8), 0.3, fc=fc, ec=INK, lw=1.4, zorder=3))
+        ax.text(x + dx, -1.8, lab, ha=ha, va="center")
+    save(fig, out("t4_beam_d1_d2"))
+
+# №5: маятник, положения 3 (слева), 2 (внизу), 1 (справа, отпущен отсюда)
+if want("t5_pendulum_1_2_3"):
+    fig, ax = scheme((3.6, 3.4), (-2.0, 2.0), (-3.6, 0.5))
+    ax.plot([-0.6, 0.6], [0, 0], color=INK, lw=1.4)
+    hatch(ax, -0.6, 0.6, 0, down=False, step=0.18)
+    L, a = 3.0, math.radians(32)
+    pts = {"1": (L * math.sin(a), -L * math.cos(a)), "2": (0, -L), "3": (-L * math.sin(a), -L * math.cos(a))}
+    for k, (x, y) in pts.items():
+        ax.plot([0, x], [0, y], color=INK, lw=1.4 if k == "1" else 1.0, ls="-" if k == "1" else (0, (4, 4)), zorder=2)
+    th = [math.radians(-32 + 64 * i / 40) for i in range(41)]
+    ax.plot([L * math.sin(t) for t in th], [-L * math.cos(t) for t in th], color=MUTED, lw=1.0, ls=(0, (4, 4)), zorder=1)
+    for k, (x, y) in pts.items():
+        ax.add_patch(Circle((x, y), 0.22, fc=ACCENT if k == "1" else "white", ec=INK, lw=1.4, zorder=4))
+        ax.text(x, y - 0.32, k, ha="center", va="top")
+    save(fig, out("t5_pendulum_1_2_3"))
+
+# №13: собирающая линза, S справа сверху (за 2F), точки 1–4 (в единицах F)
+if want("t13_lens_S_1_4"):
+    fig, ax = scheme((5.0, 3.0), (-3.0, 3.2), (-1.6, 1.6))
+    ax.plot([-2.8, 3.0], [0, 0], color=INK, lw=1.4)
+    ax.annotate("", xy=(0, 1.5), xytext=(0, -1.5), arrowprops=dict(arrowstyle="<|-|>", color=INK, lw=2.0, mutation_scale=16))
+    dot(ax, 0, 0, r=0.05)
+    ax.text(0.12, -0.12, "$O$", ha="left", va="top")
+    for x in (-1, 1):
+        ax.plot([x, x], [-0.07, 0.07], color=INK, lw=1.4)
+        ax.text(x, -0.14, "$F$", ha="center", va="top")
+    ax.text(2.28, 0.95, "✱", ha="center", va="center", color=ACCENT, fontsize=FONT + 4)
+    ax.text(2.45, 0.85, "$S$", ha="left", va="top")
+    for k, (x, y, dx, dy) in {"1": (2.28, -0.78, 0.1, -0.08), "2": (-1.77, 0.97, -0.12, 0.08),
+                              "3": (-1.77, -0.78, -0.12, 0.08), "4": (-0.58, -0.25, 0.1, -0.1)}.items():
+        dot(ax, x, y, r=0.06, color=ACCENT)
+        ax.text(x + dx, y + dy, k, ha="left" if dx > 0 else "right", va="top" if dy < 0 else "bottom", color=ACCENT, weight="bold")
+    save(fig, out("t13_lens_S_1_4"))
+
+# №24: цикл 1 (V₀; p₀) → 2 (V₀; 2p₀) → 3 (4V₀; 3p₀) → 1; сетка V₀ × p₀
+if want("t24_pV_cycle_1_2_3"):
+    p = Plot((0, 4), (0, 3), size=(4.2, 3.4), grid_x=rng(0, 4, 1), grid_y=rng(0, 3, 1), aspect="auto")
+    p.axes("V", "p")
+    p.xticks([1, 4], ["V₀", "4V₀"])
+    p.yticks([1, 3], ["p₀", "3p₀"])
+    pts = [(1, 1), (1, 2), (4, 3), (1, 1)]
+    p.line(pts)
+    for a_, b_ in zip(pts, pts[1:]):
+        p.arrow_mid(a_, b_)
+    for (x, y), s, dx, dy, ha in (((1, 1), "1", -0.1, -0.1, "right"), ((1, 2), "2", -0.1, 0.05, "right"), ((4, 3), "3", 0.1, 0.0, "left")):
+        p.text(x + dx, y + dy, s, ha=ha, va="center", color=ACCENT, weight="bold")
+    p.finish(out("t24_pV_cycle_1_2_3"))
+
+# №25: вид сверху — П-образный стержень (закрыт слева), перемычка справа, v вправо, поле «от нас»
+if want("t25_P_rod_jumper_B"):
+    fig, ax = scheme((4.6, 3.0), (-0.3, 5.3), (-0.3, 3.3))
+    ax.plot([3.4, 0, 0, 3.4], [3.0, 3.0, 0, 0], color=INK, lw=2.0, zorder=2)
+    ax.add_patch(Rectangle((2.9, -0.05), 0.14, 3.1, fc=ACCENT, ec=INK, lw=1.2, zorder=3))
+    for x in (0.55, 1.45, 2.35):
+        for y in (0.5, 1.5, 2.5):
+            ax.add_patch(Circle((x, y), 0.24, fc="white", ec=ACCENT, lw=1.4, zorder=2))
+            ax.text(x, y, "×", ha="center", va="center", color=ACCENT, fontsize=FONT + 2, zorder=3)
+    ax.text(1.9, 1.0, r"$\vec B$", ha="center", va="center")
+    ax.annotate("", xy=(4.9, 1.5), xytext=(3.6, 1.5), arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.8, mutation_scale=16))
+    ax.text(4.25, 1.65, r"$\vec v$", ha="center", va="bottom")
+    save(fig, out("t25_P_rod_jumper_B"))
+
+# №26: брусок M на столе, сила F под углом α вверх-вправо, нить влево через блок на краю стола к грузу m
+if want("t26_M_F_alpha_pulley_m"):
+    fig, ax = scheme((5.0, 2.8), (-0.9, 5.4), (-2.4, 1.7))
+    ax.plot([0, 4.0], [0, 0], color=INK, lw=1.6)
+    hatch(ax, 0, 4.0, 0)
+    ax.plot([0, 0], [0, -2.3], color=INK, lw=1.6)
+    hatch_v(ax, 0, -2.3, 0, left=False)
+    ax.add_patch(Rectangle((1.6, 0), 1.3, 0.9, fc=FILL, ec=INK, lw=1.6, zorder=3))
+    ax.text(2.25, 0.45, "$M$", ha="center", va="center")
+    r = 0.22
+    px, py = -0.22, 0.45 - r + 0.0
+    py = 0.45 - r
+    ax.plot([0, px], [0, py], color=INK, lw=1.4)
+    ax.add_patch(Circle((px, py), r, fc="white", ec=INK, lw=1.6, zorder=4))
+    dot(ax, px, py, r=0.045)
+    ax.plot([px, 1.6], [py + r, py + r], color=INK, lw=1.4)
+    ax.plot([px - r, px - r], [py, -1.5], color=INK, lw=1.4)
+    ax.add_patch(Rectangle((px - r - 0.25, -2.1), 0.5, 0.6, fc=FILL, ec=INK, lw=1.6, zorder=3))
+    ax.text(px - r - 0.4, -1.8, "$m$", ha="right", va="center")
+    x0, y0 = 2.9, 0.6
+    ax.plot([x0, x0 + 1.9], [y0, y0], color=MUTED, lw=1.1, ls=(0, (4, 4)))
+    a = math.radians(30)
+    ax.annotate("", xy=(x0 + 1.6 * math.cos(a), y0 + 1.6 * math.sin(a)), xytext=(x0, y0),
+                arrowprops=dict(arrowstyle="-|>", color=ACCENT, lw=2.0, mutation_scale=16), zorder=5)
+    ax.text(x0 + 0.95, y0 + 0.75, r"$\vec F$", ha="right", va="bottom")
+    ax.add_patch(Arc((x0, y0), 1.3, 1.3, theta1=0, theta2=30, color=INK, lw=1.2))
+    ax.text(x0 + 0.8, y0 + 0.17, r"$\alpha$", ha="left", va="center")
+    save(fig, out("t26_M_F_alpha_pulley_m"))
