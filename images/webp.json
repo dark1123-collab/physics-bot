@@ -1359,6 +1359,11 @@
 "sha": "0fafb53437e792f7",
 "w": 742
 },
+"t10_pT_origin_then_up.png": {
+"h": 583,
+"sha": "8f26e4fd6aa491a8",
+"w": 597
+},
 "t10_pV_1_2_3_isobar_isochor.png": {
 "h": 614,
 "sha": "c256bc65af2110b9",
@@ -1398,6 +1403,11 @@
 "h": 502,
 "sha": "b17f7106bb737426",
 "w": 736
+},
+"t11_circuit_1_2_3_ohm_V24.png": {
+"h": 668,
+"sha": "df987d0c99750361",
+"w": 1176
 },
 "t11_i_t_8_24.png": {
 "h": 531,
@@ -1498,6 +1508,11 @@
 "h": 698,
 "sha": "5792b74ab462b177",
 "w": 928
+},
+"t13_mirror_70_rotate_10.png": {
+"h": 482,
+"sha": "128f8f4760ab7d34",
+"w": 742
 },
 "t13_mirror_reflected_gamma.png": {
 "h": 552,
@@ -1654,6 +1669,11 @@
 "sha": "249ea5d0156850d3",
 "w": 1672
 },
+"t15_lc_switch_q_W_2027.png": {
+"h": 552,
+"sha": "2651bad396ef30cb",
+"w": 961
+},
 "t15_light_glycerin.png": {
 "h": 768,
 "sha": "821892e2996e8f69",
@@ -1708,6 +1728,11 @@
 "h": 768,
 "sha": "79b63550f7882b6b",
 "w": 694
+},
+"t17_levels_down13_up24.png": {
+"h": 583,
+"sha": "d3285343d9858793",
+"w": 553
 },
 "t17_levels_ev.png": {
 "h": 737,
@@ -1783,6 +1808,11 @@
 "h": 1230,
 "sha": "79081a78e4095303",
 "w": 431
+},
+"t19_voltmeter_3V_0_4.png": {
+"h": 891,
+"sha": "8c4b39ba5249830f",
+"w": 867
 },
 "t19_voltmeter_div.png": {
 "h": 891,
@@ -1914,6 +1944,11 @@
 "sha": "6dbce2d8069cec32",
 "w": 963
 },
+"t1_vx_t_demo27_2_4.png": {
+"h": 706,
+"sha": "c9a3d11db0382f3e",
+"w": 763
+},
 "t1_vx_t_path_15_35.png": {
 "h": 737,
 "sha": "d15a2be1e6ec40c0",
@@ -1968,6 +2003,11 @@
 "h": 1045,
 "sha": "2268514f97810ca0",
 "w": 1374
+},
+"t20_five_circuits_emf.png": {
+"h": 768,
+"sha": "eeee2dae734a6bd1",
+"w": 768
 },
 "t20_incline.png": {
 "h": 1441,
@@ -2038,6 +2078,11 @@
 "h": 1732,
 "sha": "56078ce7533abd80",
 "w": 1145
+},
+"t21_diodes_K1_K2_R1_R2.png": {
+"h": 632,
+"sha": "50c0232b9075be22",
+"w": 954
 },
 "t21_frame_diagonal_field.png": {
 "h": 871,
@@ -2394,6 +2439,11 @@
 "sha": "4d77167820ddf288",
 "w": 674
 },
+"t23_pT_450_2_900_1.png": {
+"h": 589,
+"sha": "8e01ae51f903b252",
+"w": 751
+},
 "t23_pT_graph_moles.png": {
 "h": 802,
 "sha": "545facb45f5dc12f",
@@ -2478,6 +2528,11 @@
 "h": 491,
 "sha": "1a097d5d1c1c7f51",
 "w": 566
+},
+"t25_KLMN_diag_B_left.png": {
+"h": 571,
+"sha": "deb1ecc8d8d1402f",
+"w": 742
 },
 "t25_P_rod_jumper_B.png": {
 "h": 518,
@@ -3038,6 +3093,11 @@
 "h": 458,
 "sha": "26fc6dd41cec6235",
 "w": 967
+},
+"t4_lever_l1_l2_m1_m2.png": {
+"h": 429,
+"sha": "26b3e8dc3eced6d8",
+"w": 762
 },
 "t5_pendulum_1_2_3.png": {
 "h": 589,
