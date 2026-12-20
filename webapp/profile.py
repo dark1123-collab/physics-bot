@@ -21,8 +21,7 @@ from questions.formula_cards import CARDS
 from webapp import achievements, admin, daily, plan
 from webapp import answers as ans
 
-# ОГЭ физика 2026: перевод первичного балла (из 39) в оценку — нижние границы «3», «4», «5»
-OGE_GRADES = [(30, 5), (20, 4), (10, 3)]
+OGE_GRADES = ans.OGE_GRADES   # перевод первичного балла ОГЭ в оценку (webapp/answers.py)
 OGE_TOTAL = 39
 EGE_TOTAL = 45
 GOAL_RANGE = {"ege": (36, 100), "oge": (3, 5)}
@@ -38,8 +37,7 @@ def init_table() -> None:
     conn.close()
 
 
-def oge_grade(primary: int) -> int:
-    return next((g for low, g in OGE_GRADES if primary >= low), 2)
+oge_grade = ans.oge_grade
 
 
 def get_settings(user_id: int, exam: str) -> dict:
@@ -80,7 +78,7 @@ def probnik_history(user_id: int) -> list[dict]:
     """Завершённые полные варианты ЕГЭ (все 26 номеров) — по порядку, для графика."""
     conn = core.connect()
     rows = conn.execute("SELECT title, primary_score, finished_at, items FROM probnik_attempts "
-                        "WHERE user_id = ? AND finished_at IS NOT NULL ORDER BY id", (user_id,)).fetchall()
+                        "WHERE user_id = ? AND finished_at IS NOT NULL AND exam = 'ege' ORDER BY id", (user_id,)).fetchall()
     conn.close()
     out = []
     for title, p, fin, items in rows:

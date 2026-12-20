@@ -177,7 +177,7 @@ def collect() -> dict:
         "probnik": {"started": one("SELECT COUNT(*) FROM probnik_attempts"),
                     "finished": one("SELECT COUNT(*) FROM probnik_attempts WHERE finished_at IS NOT NULL"),
                     "users": one("SELECT COUNT(DISTINCT user_id) FROM probnik_attempts"),
-                    "avg_full": _avg(one("SELECT AVG(primary_score) FROM probnik_attempts WHERE finished_at IS NOT NULL AND max_score = 45"))},
+                    "avg_full": _avg(one("SELECT AVG(primary_score) FROM probnik_attempts WHERE finished_at IS NOT NULL AND exam = 'ege' AND max_score = 45"))},
         "cards": {"users": one("SELECT COUNT(DISTINCT user_id) FROM card_progress"),
                   "learned": one("SELECT COUNT(*) FROM card_progress WHERE box >= ?", core.CARD_LEARNED_BOX),
                   "d7": one("SELECT COUNT(*) FROM card_progress WHERE updated_at >= ?", d7)},

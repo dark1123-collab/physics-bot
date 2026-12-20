@@ -728,6 +728,54 @@ async def check_api():
                 fail(f"вариант {v['key']}: в попытке номера {[it['n'] for it in a['items']]}")
             await client.post(f"/api/probnik/{att3['id']}/finish", json={}, headers=ht)
 
+        # ОГЭ: 22 задания, вторая часть №17–22, 180 минут, 39 первичных → «5»; история ЕГЭ и ОГЭ раздельно
+        if probnik.minutes_for(list(range(1, 23)), "oge") != 180:
+            fail(f"время ОГЭ: {probnik.minutes_for(list(range(1, 23)), 'oge')}")
+        home_o = await (await client.get("/api/probnik?exam=oge", headers=ht)).json()
+        if home_o["exam"] != "oge" or [x["n"] for x in home_o["numbers"]] != list(range(1, 23)) or home_o["history"] \
+                or any(v["key"] in {x["key"] for x in probnik.RESOLVED if x["exam"] == "ege"} for v in home_o["variants"]):
+            fail(f"главная пробника ОГЭ: {home_o['numbers']}, {home_o['history']}, {home_o['variants']}")
+        att4 = await (await client.post("/api/probnik/start", json={"exam": "oge", "numbers": list(range(1, 23))}, headers=ht)).json()
+        a = await (await client.get(f"/api/probnik/{att4['id']}", headers=ht)).json()
+        if a["exam"] != "oge" or len(a["items"]) != 22 or any(it["part2"] != (it["n"] >= 17) for it in a["items"]):
+            fail("состав полного варианта ОГЭ")
+        conn = core.connect()
+        stored = json.loads(conn.execute("SELECT items FROM probnik_attempts WHERE id = ?", (att4["id"],)).fetchone()[0])
+        conn.close()
+        if len({it["qid"] for it in stored}) != 22:
+            fail("в варианте ОГЭ повторилась задача")
+        for it in a["items"]:
+            if it["part2"]:
+                continue
+            q = QUESTION_INDEX[stored[it["i"]]["qid"]][2]
+            blank = answers.blank_answer(q)
+            if it["options"]:
+                value = {"choice": q["correct"]}
+            elif blank["kind"] == "pm":
+                value = [str(blank["value"][0]).replace(".", ","), str(blank["value"][1]).replace(".", ",")]
+            elif blank["kind"] == "number":
+                value = f"{blank['value']:g}".replace(".", ",")
+            elif blank.get("choices"):
+                value = str(blank["value"])
+            else:
+                value = blank["shown"]
+            await client.post(f"/api/probnik/{att4['id']}/answer", json={"i": it["i"], "value": value}, headers=ht)
+        res = await (await client.post(f"/api/probnik/{att4['id']}/finish", json={}, headers=ht)).json()
+        r1 = res["results"]
+        if r1["primary"] != 23 or r1["max"] != 39 or r1["self_pending"] != 6 or r1["test"] is not None:
+            fail(f"ОГЭ, первая часть: {r1['primary']}/{r1['max']}, не оценено {r1['self_pending']}; " + str([(x["n"], x["your"], x["correct"], x["points"]) for x in r1["rows"] if not x["part2"] and x["points"] != x["max"]]))
+        if r1["rows"][16]["criteria"] is None or len(r1["rows"][16]["criteria"]) != 4:
+            fail("критерии ОГЭ №17")
+        for row in r1["rows"]:
+            if row["part2"]:
+                res = await (await client.post(f"/api/probnik/{att4['id']}/self", json={"i": row["i"], "points": row["max"]}, headers=ht)).json()
+        if (res["results"]["primary"], res["results"]["grade"]) != (39, 5):
+            fail(f"ОГЭ после самооценки: {res['results']['primary']} → {res['results']['grade']}")
+        home_o = await (await client.get("/api/probnik?exam=oge", headers=ht)).json()
+        home_e = await (await client.get("/api/probnik", headers=ht)).json()
+        if [h["grade"] for h in home_o["history"]] != [5] or any(h["title"].endswith("ОГЭ") for h in home_e["history"]):
+            fail(f"история ОГЭ/ЕГЭ: {home_o['history']}, {home_e['history']}")
+
         # вариант «только для пробника» (СтатГрад): задач нет в номерах; верная первая часть — 28 баллов;
         # ответы идут в статистику номера, но без id вопроса — в «Работу над ошибками» не попадают
         from questions import PROBNIK_ONLY
