@@ -286,7 +286,7 @@ def match_video_word(text: str) -> str | None:
         if word == w:
             return code
     fuzzy = {code for w, code in candidates
-             if len(w) >= VIDEO_FUZZY_MIN and len(word) >= VIDEO_FUZZY_MIN - 1 and within_one_edit(word, w)}
+             if not VIDEO_LINKS[code].get("exact") and len(w) >= VIDEO_FUZZY_MIN and len(word) >= VIDEO_FUZZY_MIN - 1 and within_one_edit(word, w)}
     return fuzzy.pop() if len(fuzzy) == 1 else None
 
 

@@ -644,7 +644,12 @@ async def test_video_links() -> None:
         for kw in link["keywords"]:
             variants = [kw, kw.upper(), kw.capitalize(), f"  «{kw}» ", kw.replace("е", "ё")]
             if len(bot.normalize_word(kw)) >= bot.VIDEO_FUZZY_MIN:
-                variants.append(typo(kw))
+                if link.get("exact"):
+                    # короткое слово — только точное совпадение: опечатку не узнаём
+                    if bot.match_video_word(typo(kw)) is not None:
+                        fail(f"[ролики] «{typo(kw)}» узнан как {bot.match_video_word(typo(kw))}, а у {code} только точное слово")
+                else:
+                    variants.append(typo(kw))
             for v in variants:
                 sent = await send_text(bot.video_word, v, user=user)
                 await enter(code, sent, user, f"слово «{v}»")
