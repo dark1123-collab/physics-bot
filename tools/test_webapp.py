@@ -719,6 +719,8 @@ async def check_api():
         for v in probnik.RESOLVED:
             if v["exam"] == "ege" and v["nums"] != list(range(1, 27)):
                 fail(f"вариант {v['key']}: номера {v['nums']}")
+            if v["exam"] == "oge" and v["nums"] != list(range(1, 23)):
+                fail(f"вариант ОГЭ {v['key']}: номера {v['nums']}")
         if probnik.RESOLVED:
             v = probnik.RESOLVED[0]
             att3 = await client.post("/api/probnik/start", json={"variant": v["key"]}, headers=ht)

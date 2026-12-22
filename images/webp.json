@@ -714,6 +714,11 @@
 "sha": "0111368f4eb96245",
 "w": 1687
 },
+"o17_lever_10_15.png": {
+"h": 557,
+"sha": "57d01321043f243c",
+"w": 1687
+},
 "o17_moving_pulley.png": {
 "h": 501,
 "sha": "9fde0a6fcac2e975",
@@ -1039,6 +1044,11 @@
 "sha": "b451ac9f4403f77d",
 "w": 3030
 },
+"o5_jugs_black_cloth.png": {
+"h": 508,
+"sha": "7688b3f8e42c1424",
+"w": 1687
+},
 "o6_ball_incline_5cm.png": {
 "h": 699,
 "sha": "c15d9d434df75ada",
@@ -1113,6 +1123,11 @@
 "h": 873,
 "sha": "1d6d63691b0ec14d",
 "w": 1886
+},
+"o8_melt_graph_1_4.png": {
+"h": 860,
+"sha": "31c5a5fba3a5ae46",
+"w": 1358
 },
 "o8_snow_kettle.png": {
 "h": 871,
