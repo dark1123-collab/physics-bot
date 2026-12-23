@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "preview")
 INBOX = r"C:/Users/PC/Downloads/inbox/"
 DEMO26 = INBOX + "done/Пробный вариант ОГЭ 2026 от ФИПИ  Демоверсия_files/"
-DEMO27 = INBOX + "Пробный вариант ОГЭ 2027 от ФИПИ  Демоверсия_files/"
+DEMO27 = INBOX + "done/Пробный вариант ОГЭ 2027 от ФИПИ  Демоверсия_files/"
 SBLUE = "#3b82f6"
 ONLY = set(sys.argv[1:])
 
@@ -180,3 +180,120 @@ if want("o18_boiling_curve"):
                (318, 14, "$t$, °C")] + [(342, P(0, t)[1], str(t), D, "right") for t in (50, 80, 100, 120)], 13)
     tx(ax, (540, 312), "Зависимость температуры кипения воды от давления (1 атм ≈ 10⁵ Па)", fs=12)
     done(fig, "o18_boiling_curve")
+
+
+# ═════════════ Тренировочный вариант ОГЭ 2026 № 1 ═════════════
+TR1 = INBOX + "done/Тренировочный вариант ОГЭ 2026 от ФИПИ  Вариант № 1_files/"
+
+# №3: магнит в катушке и при выдвижении — стрелка амперметра отклоняется (иллюстрация, оставляем)
+if want("o3_magnet_coil"):
+    crop(TR1 + "f-oge-3-3-9.png", "o3_magnet_coil")
+
+# №18: опыт Галилея с фонарями (иллюстрация, оставляем)
+if want("o18_galileo_lanterns"):
+    crop(TR1 + "393.png", "o18_galileo_lanterns", pad=8)
+
+# №7: подвижный блок с грузом 1 (нить: потолок → под блоком → через неподвижный блок → груз 2)
+if want("o7_pulleys_m1_m2"):
+    fig, ax = px.new((900, 10, 1680, 1060), k=1.5)
+    px.ceiling(ax, 907, 1590, 65, step=24, L=22, lw=2.4, hlw=1.8)
+    r = 106
+    M, F = (1204, 580), (1416, 235)
+    line(ax, [(M[0] - r, 65), (M[0] - r, M[1])], lw=2.4, z=2)
+    line(ax, [(M[0] + r, M[1]), (F[0] - r, F[1])], lw=2.4, z=2)
+    line(ax, [(F[0] + r, F[1]), (F[0] + r, 540)], lw=2.4, z=2)
+    px.ball(ax, M, r, fc="white", ec=D, lw=2.4, z=3)
+    px.ball(ax, F, r, fc="white", ec=D, lw=2.4, z=3)
+    px.rect(ax, 1395, 65, 42, 338, fc=D, ec=D, lw=1.0, z=4)
+    px.ball(ax, F, 13, fc="white", ec="white", lw=0.5, z=5)
+    px.rect(ax, 1184, 415, 40, 333, fc="white", ec=D, lw=2.2, z=4)
+    px.ball(ax, M, 18, fc=D, ec=D, lw=0.5, z=5)
+    line(ax, [M, (M[0], 883)], lw=2.2, z=5)
+    px.rect(ax, 1145, 883, 115, 169, lw=2.4, z=4)
+    px.rect(ax, 1484, 540, 76, 83, lw=2.4, z=4)
+    texts(ax, [(1105, 965, "1"), (1628, 580, "2")], 30)
+    done(fig, "o7_pulleys_m1_m2")
+
+# №8: t(Q): 100 °C при Q = 0 → 400 °C при Q = 300 кДж, m = 5 кг
+if want("o8_graph_100_400"):
+    fig, ax = px.new((800, 10, 1770, 645), k=1.6)
+    O = (958, 567)
+    XS, YS = [958, 1195, 1425], [567, 460, 354, 247, 141]
+    grid(ax, XS, YS[::-1])
+    axes(ax, O, 1683, 15, 1.6, 22)
+    line(ax, [(958, 460), (1425, 141)], color=SBLUE, lw=3.0, z=4)
+    texts(ax, [(912, 615, "0"), (1195, 615, "150"), (1425, 615, "300"), (1680, 615, "$Q$, кДж"), (935, 40, "$t$, °C", D, "right")]
+          + [(935, y, str(v), D, "right") for y, v in zip(YS[1:], (100, 200, 300, 400))], 17)
+    done(fig, "o8_graph_100_400")
+
+# №9: батарея (V1 параллельно), лампа, R1 и R2 последовательно, V2 на R2; три ветви параллельно
+if want("o9_V1_V2_R1_R2"):
+    fig, ax = px.new((660, 10, 1690, 990), k=K(2370))
+    L, R, T, M, B, BV, TV = 683, 1665, 258, 509, 741, 913, 85
+    wires(ax, [(L, T), (916, T)], [(956, T), (1042, T)], [(1084, T), (R, T)],
+          [(842, T), (842, TV), (1135, TV)], [(1273, TV), (1318, TV), (1318, T)],
+          [(L, T), (L, B), (784, B)], [(997, B), (1212, B)], [(1425, B), (R, B), (R, T)],
+          [(L, M), (1161, M)], [(1299, M), (R, M)],
+          [(1103, B), (1103, BV), (1248, BV)], [(1386, BV), (1531, BV), (1531, B)], lw=2.0)
+    battery(ax, 956, 172, 346, 916, 228, 288, lw=2.0)
+    battery(ax, 1084, 172, 346, 1042, 228, 288, lw=2.0)
+    resistor(ax, 784, 696, 997, 787, lw=2.0, label="$R_1$", fs=28)
+    resistor(ax, 1212, 696, 1425, 787, lw=2.0, label="$R_2$", fs=28)
+    ammeter(ax, (1204, TV), 69, "$V_1$", 28, lw=2.0)
+    ammeter(ax, (1317, BV), 69, "$V_2$", 28, lw=2.0)
+    px.ball(ax, (1230, M), 69, fc="white", ec=D, lw=2.0, z=4)
+    d = 69 / 2 ** 0.5
+    line(ax, [(1230 - d, M - d), (1230 + d, M + d)], lw=2.0, z=5)
+    line(ax, [(1230 - d, M + d), (1230 + d, M - d)], lw=2.0, z=5)
+    for p in ((842, T), (1318, T), (L, M), (R, M), (1103, B), (1531, B)):
+        px.dot(ax, p, 12)
+    done(fig, "o9_V1_V2_R1_R2")
+
+# №10: собирающая линза на клетке 1 см, четыре луча; F = 4 см
+if want("o10_lens_4rays"):
+    S = 60
+    C = lambda x, y: (40 + S * (x + 14), 40 + S * (7 - y))  # noqa: E731  x −14…14, y −7…7, линза x = 0
+    fig, ax = px.new((10, 10, 40 + S * 28 + 30, 40 + S * 14 + 30))
+    grid(ax, [C(i, 0)[0] for i in range(-14, 15)], [C(0, j)[1] for j in range(7, -8, -1)], color="#b8c0c8")
+    line(ax, [C(-13.9, 0), C(13.9, 0)], lw=2.2, z=3)
+    for y1 in (6, -6):
+        arrow(ax, C(0, 0), C(0, y1), lw=2.2, ms=24, z=4, style="-|>")
+    COL = {1: "#2563eb", 2: "#16a34a", 3: "#db2777", 4: "#ea580c"}
+    k3 = 4 / 7
+    rays = {1: [(-10, 6), (0, -4), (12.8, -4)], 2: [(-11, 4), (0, 4), (10.3, -6.3)],
+            3: [(-11.5, 3.5 * k3), (0, -8 * k3), (12.5, 4.5 * k3)], 4: [(-10, -5), (10, 5)]}
+    for n, pts in rays.items():
+        line(ax, [C(*p) for p in pts], color=COL[n], lw=2.4, z=5)
+        x, y = pts[0]
+        px.ball(ax, C(x, y), 24, fc=COL[n], ec=COL[n], lw=1.0, z=7)
+        tx(ax, C(x, y), str(n), fs=15, color="white", z=8, fontweight="bold")
+    for x, n in ((-8, 3), (8, 3), (-4, 1), (4, 2)):
+        px.ball(ax, C(x, 0), 9, fc=COL[n], ec="white", lw=1.5, z=7)
+    px.ball(ax, C(0, 0), 9, fc=D, ec="white", lw=1.5, z=7)
+    tx(ax, C(0.55, -0.6), "$O$", fs=20)
+    line(ax, [C(12, -5), C(13, -5)], lw=2.4, z=6, cap="butt")
+    for x in (12, 13):
+        line(ax, [(C(x, 0)[0], C(0, -5)[1] - 9), (C(x, 0)[0], C(0, -5)[1] + 9)], lw=2.4, z=6, cap="butt")
+    tx(ax, C(12.5, -5.55), "1 см", fs=18)
+    done(fig, "o10_lens_4rays")
+
+# №16: два маятника в таблице: l = 0,25 м и 1 м, m = 100 г, T = 1 с и 2 с
+if want("o16_pendulums_l_T"):
+    import math
+    fig, ax = px.new((12, 27, 1385, 838), k=1.0)
+    line(ax, [(12, 27), (1385, 27), (1385, 838), (12, 838), (12, 27)], lw=1.8, z=3)
+    line(ax, [(697, 27), (697, 838)], lw=1.8, z=3)
+    line(ax, [(12, 685), (1385, 685)], lw=1.8, z=3)
+    for cx, L, lab_l, lab_m in ((254, 138, (282, 210, "$l_1 = 0{,}25$ м"), (300, 343, "$m_1 = 100$ г")),
+                                (1054, 413, (1076, 366, "$l_2 = 1$ м"), (1080, 630, "$m_2 = 100$ г"))):
+        px.ceiling(ax, cx - 68, cx + 68, 158, step=14, L=14, lw=2.0, hlw=1.4)
+        line(ax, [(cx, 158), (cx, 158 + L)], lw=1.8, z=3)
+        a = math.asin(76 / L)
+        arc = [(cx + L * math.sin(t), 158 + L * math.cos(t)) for t in
+               [-a + 2 * a * i / 40 for i in range(41)]]
+        dash(ax, arc, color=D, lw=1.4, on=6, off=6, z=2)
+        px.ball(ax, (cx, 158 + L), 31, fc=D, ec=D, lw=1.0, z=4)
+        tx(ax, lab_l[:2], lab_l[2], fs=15, ha="left")
+        tx(ax, lab_m[:2], lab_m[2], fs=15, ha="left")
+    texts(ax, [(354, 728, "Опыт 1"), (354, 795, "$T_1 = 1$ с"), (1040, 728, "Опыт 2"), (1040, 795, "$T_2 = 2$ с")], 17)
+    done(fig, "o16_pendulums_l_T")
