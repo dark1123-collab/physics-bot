@@ -160,6 +160,12 @@ def image_url(path: str | None) -> str | None:
     return images.url(path)  # WebP-копия, если есть свежая
 
 
+def answer_key(qid: str, idx: int) -> str:
+    """Отпечаток верного варианта: приложение сверяет с ним нажатый вариант и показывает вердикт сразу,
+    не дожидаясь сервера (ответ всё равно засчитывает только сервер)."""
+    return hashlib.sha256(f"{qid}:{idx}".encode()).hexdigest()[:12]
+
+
 def question_payload(qid: str, mode: str) -> dict:
     """Вопрос без ответа. В режиме экзамена — поле для ответа вместо вариантов, если ответ можно вписать."""
     track_key, section_key, q = QUESTION_INDEX[qid]
@@ -172,6 +178,7 @@ def question_payload(qid: str, mode: str) -> dict:
         "image": image_url(q.get("image")),
         "image_size": images.size(q.get("image")),
         "options": None if blank else q["options"],
+        "ck": None if blank else answer_key(qid, q["correct"]),
         "kind": blank["kind"] if blank else None,
         "unit": blank["unit"] if blank else None,
         "hint": ans.hint(blank) if blank else None,

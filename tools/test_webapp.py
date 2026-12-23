@@ -159,6 +159,13 @@ async def check_api():
             fail(f"сессия квиза: {len(qs)} вопросов")
         if any("correct" in q or "explanation" in q for q in qs):
             fail("в сессии виден правильный ответ")
+        # отпечаток верного варианта (для мгновенного вердикта в приложении) совпадает ровно с одним вариантом
+        import hashlib
+        for q in qs:
+            hits = [k for k in range(len(q["options"]))
+                    if hashlib.sha256(f"{q['id']}:{k}".encode()).hexdigest()[:12] == q["ck"]]
+            if hits != [QUESTION_INDEX[q["id"]][2]["correct"]]:
+                fail(f"отпечаток ответа {q['id']}: {hits}")
         q0 = QUESTION_INDEX[qs[0]["id"]][2]
         res = await (await client.post("/api/answer", json={"id": qs[0]["id"], "choice": q0["correct"]}, headers=h)).json()
         if not res["correct"] or res["streak"] != 1:

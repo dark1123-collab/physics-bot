@@ -463,6 +463,29 @@
     }
   }
 
+  // номер верного варианта по отпечатку из задачи (SHA-256 «id:номер»); нет отпечатка или crypto — null
+  async function localCorrect(q) {
+    if (!q.ck || !q.options || !(window.crypto && crypto.subtle)) return null;
+    try {
+      for (let k = 0; k < q.options.length; k++) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${q.id}:${k}`));
+        const hex = Array.from(new Uint8Array(buf).slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("");
+        if (hex === q.ck) return k;
+      }
+    } catch (e) { /* нет */ }
+    return null;
+  }
+
+  // вердикт на вариантах: верный — зелёным, нажатый неверный — красным
+  function markOptions(correctIndex, choice) {
+    $screen.querySelectorAll(".opt").forEach((b) => {
+      const k = +b.dataset.k;
+      b.classList.remove("sel");
+      if (k === correctIndex) b.classList.add("ok");
+      else if (k === choice) b.classList.add("bad");
+    });
+  }
+
   async function answer(q, body) {
     const s = state.session;
     if (s.answered === q.id) return;
@@ -475,11 +498,29 @@
     try { tg && tg.HapticFeedback.impactOccurred("light"); } catch (e) { /* нет */ }
     $screen.querySelectorAll(".opt, #check").forEach((b) => (b.disabled = true));
     const t = navId;
+    const req = api("/api/answer", { id: q.id, ...body });
+    // вердикт сразу, пока сервер записывает ответ и присылает пояснение
+    let early = null;
+    if ("choice" in body) {
+      const k = await localCorrect(q);
+      if (k !== null && t === navId && state.session === s) {
+        early = k === body.choice;
+        markOptions(k, body.choice);
+        haptic(early ? "success" : "error");
+        const after = document.getElementById("after");
+        if (after) after.innerHTML = `<div class="verdict ${early ? "ok" : "bad"}">${early ? "<b>Верно!</b>" : `<b>Неверно.</b> Правильный ответ: <b>${esc(q.options[k])}</b>`}</div>`;
+      }
+    }
     let res;
-    try { res = await api("/api/answer", { id: q.id, ...body }); } catch (e) {
+    try { res = await req; } catch (e) {
       s.answered = null;
       if (e.status === 402) { s.exam_left = 0; if (state.me) state.me.exam_left = 0; return t === navId && showQuestion(); }
       if (t !== navId) return;
+      if (early !== null) {  // ответ не записан — снимаем досрочный вердикт
+        $screen.querySelectorAll(".opt").forEach((b) => b.classList.remove("ok", "bad"));
+        const after = document.getElementById("after");
+        if (after) after.innerHTML = "";
+      }
       unpress();
       $screen.querySelectorAll(".opt, #check").forEach((b) => (b.disabled = false));
       return alert(e.message || e);
@@ -494,13 +535,10 @@
       setTimeout(() => alert(`Подарок за приглашение: тебе и другу, который позвал тебя в приложение, по +${res.referral_bonus} ${daysWord(res.referral_bonus)} Premium! Пробник, свой вариант и симуляции уже открыты.`), 300);
     }
     if (t !== navId || state.session !== s) return;  // пока ждали ответ, ушли с экрана — ответ засчитан, рисовать некуда
-    haptic(res.correct ? "success" : "error");
+    if (early !== res.correct) haptic(res.correct ? "success" : "error");  // уже вибрировали с тем же вердиктом — не повторяем
     if (q.options) {
-      $screen.querySelectorAll(".opt").forEach((b) => {
-        const k = +b.dataset.k;
-        if (k === res.correct_index) b.classList.add("ok");
-        else if (k === body.choice) b.classList.add("bad");
-      });
+      $screen.querySelectorAll(".opt").forEach((b) => b.classList.remove("ok", "bad"));
+      markOptions(res.correct_index, body.choice);
     } else {
       $screen.querySelectorAll(".answer-row input").forEach(($in) => {
         $in.classList.add(res.correct ? "ok" : "bad");
