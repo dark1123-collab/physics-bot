@@ -1799,7 +1799,7 @@
   }
   $back.onclick = goBack;
   // Пока на телефоне открыта клавиатура, панель вкладок не нужна — она съедает место над клавиатурой и задача уезжает
-  if (window.matchMedia && matchMedia("(pointer: coarse)").matches) {
+  if ((tg && /^(android|ios)$/.test(tg.platform || "")) || navigator.maxTouchPoints > 0 && window.matchMedia && matchMedia("(hover: none)").matches) {
     const typing = (el) => el && el.matches && el.matches("input:not([type=range]):not([type=date]):not([type=checkbox]), textarea");
     let kbTimer = 0;
     document.addEventListener("focusin", (e) => { if (typing(e.target)) { clearTimeout(kbTimer); document.body.classList.add("kb"); } });
