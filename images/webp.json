@@ -379,6 +379,11 @@
 "sha": "528279b06db71356",
 "w": 2283
 },
+"o12_ball_ring_heat.png": {
+"h": 1104,
+"sha": "20ac297239ca4030",
+"w": 2724
+},
 "o12_block_down_friction.png": {
 "h": 793,
 "sha": "ae41a25454508ffb",
@@ -428,6 +433,11 @@
 "h": 598,
 "sha": "39d905d70a5d4cf0",
 "w": 842
+},
+"o13_lens_AB_A1B1.png": {
+"h": 660,
+"sha": "5c7658d85d68978f",
+"w": 1180
 },
 "o13_parallel_add.png": {
 "h": 593,
@@ -559,6 +569,11 @@
 "sha": "7bf3eae513d9ca75",
 "w": 1687
 },
+"o15_ammeter_polarity.png": {
+"h": 1418,
+"sha": "e0680332bd485033",
+"w": 2203
+},
 "o15_archimedes_density.png": {
 "h": 633,
 "sha": "b957c3b228492f20",
@@ -648,6 +663,11 @@
 "h": 891,
 "sha": "333f8a03ce5428f8",
 "w": 867
+},
+"o16_cylinder_rho1_rho2.png": {
+"h": 2831,
+"sha": "09311e1f78a48481",
+"w": 4820
 },
 "o16_diffusion_fridge.png": {
 "h": 1348,
@@ -1143,6 +1163,11 @@
 "h": 1046,
 "sha": "22f7f1c2ac921c3d",
 "w": 806
+},
+"o7_x_t_T4.png": {
+"h": 686,
+"sha": "dfb8d43de619527d",
+"w": 1562
 },
 "o8_diagram_c_ratio.png": {
 "h": 1030,

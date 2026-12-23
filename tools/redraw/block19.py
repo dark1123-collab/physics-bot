@@ -297,3 +297,163 @@ if want("o16_pendulums_l_T"):
         tx(ax, lab_m[:2], lab_m[2], fs=15, ha="left")
     texts(ax, [(354, 728, "Опыт 1"), (354, 795, "$T_1 = 1$ с"), (1040, 728, "Опыт 2"), (1040, 795, "$T_2 = 2$ с")], 17)
     done(fig, "o16_pendulums_l_T")
+
+
+# ═════════════ Тренировочный вариант ОГЭ 2026 № 2 ═════════════
+TR2 = INBOX + "done/Тренировочный вариант ОГЭ 2026 от ФИПИ  Вариант № 2_files/"
+ORANGE = "#f59e0b"
+
+
+def bez(p0, p1, p2, p3, n=60):
+    """Кубическая кривая Безье (для проводов)."""
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        a, b, c, d = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3
+        out.append((a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]))
+    return out
+
+
+# №12: шарик холодный проходит сквозь кольцо, горячий — застревает (иллюстрация, оставляем)
+if want("o12_ball_ring_heat"):
+    crop(TR2 + "f-oge-11-6-3.png", "o12_ball_ring_heat")
+
+# №16: цилиндр на динамометре в жидкостях ρ1 и ρ2 (рисунок уже в векторном стиле, оставляем)
+if want("o16_cylinder_rho1_rho2"):
+    crop(TR2 + "f-oge-16-1-26.1.png", "o16_cylinder_rho1_rho2")
+
+# №7: x(t) = 2 cos(2πt/4) см, T = 4 с, t до 13 с
+if want("o7_x_t_T4"):
+    import math
+    fig, ax = px.new((470, 5, 2100, 650), k=1.5)
+    O = (642, 372)
+    X = lambda t: O[0] + 100 * t  # noqa: E731
+    Y = lambda x: O[1] - 107 * x  # noqa: E731
+    arrow(ax, (O[0], O[1]), (2090, O[1]), lw=1.8, ms=24, z=3)
+    arrow(ax, (O[0], 645), (O[0], 10), lw=1.8, ms=24, z=3)
+    for t in range(2, 13, 2):
+        line(ax, [(X(t), O[1] - 26), (X(t), O[1])], lw=1.8, z=3, cap="butt")
+    for v in (2, 1, -1, -2):
+        line(ax, [(O[0] - 24, Y(v)), (O[0], Y(v))], lw=1.8, z=3, cap="butt")
+    pts = [(X(t), Y(2 * math.cos(2 * math.pi * t / 4))) for t in [13 * i / 600 for i in range(601)]]
+    line(ax, pts, color=SBLUE, lw=3.4, z=4)
+    texts(ax, [(X(t), 425, str(t)) for t in range(2, 13, 2)] + [(2050, 425, "$t$, с"), (560, 30, "$x$, см")]
+          + [(605, Y(v), ("−" if v < 0 else "") + str(abs(v)), D, "right") for v in (2, 1, 0, -1, -2)], 22)
+    done(fig, "o7_x_t_T4")
+
+# №13: собирающая линза, предмет AB за 2F… (между F и 2F), действительное перевёрнутое увеличенное изображение A1B1
+if want("o13_lens_AB_A1B1"):
+    fig, ax = px.new((700, 5, 1900, 620), k=1.5)
+    Y0, L, F = 324, 1216, 249
+    A, h = 780, 136
+    d = L - A
+    f = d * F / (d - F)
+    A1, h1 = L + f, h * f / d
+    line(ax, [(712, Y0), (1893, Y0)], lw=2.0, z=2)
+    for y1 in (12, 615):
+        arrow(ax, (L, Y0), (L, y1), lw=2.0, ms=26, z=3, style="->")
+    B, B1, Fl, M = (A, Y0 - h), (A1, Y0 + h1), (L - F, Y0), (L, Y0 + h1)
+    line(ax, [B, B1], color=SBLUE, lw=2.4, z=4)
+    line(ax, [B, M, B1], color=SBLUE, lw=2.4, z=4)
+
+    def mid_arrow(p, q, s=0.55):
+        x = p[0] + (q[0] - p[0]) * s
+        y = p[1] + (q[1] - p[1]) * s
+        ux, uy = (q[0] - p[0]), (q[1] - p[1])
+        n = (ux * ux + uy * uy) ** 0.5
+        arrow(ax, (x - ux / n * 30, y - uy / n * 30), (x, y), color=SBLUE, lw=0.1, ms=34, z=5)
+    mid_arrow(B, (L, Y0), 0.5)
+    mid_arrow((L, Y0), B1, 0.5)
+    mid_arrow(B, M, 0.5)
+    mid_arrow(M, B1, 0.5)
+    arrow(ax, (A, Y0), B, color=ORANGE, lw=4.0, ms=30, z=6)
+    arrow(ax, (A1, Y0), B1, color=ORANGE, lw=4.0, ms=30, z=6)
+    for x in (L - F, L + F):
+        px.dot(ax, (x, Y0), 9)
+    texts(ax, [(A + 5, 140, "$B$"), (A - 10, 375, "$A$"), (L - F - 25, 375, "$F$"), (L + F + 12, 272, "$F$"),
+               (A1 + 10, 272, "$A_1$"), (A1 + 15, 565, "$B_1$")], 30)
+    done(fig, "o13_lens_AB_A1B1")
+
+# №15: фото установки — рисуем в нашем стиле с той же раскладкой: ключ, R-1, батарея, реостат, амперметр, R-2
+if want("o15_ammeter_polarity"):
+    YEL, YEL_D = "#fde68a", "#b45309"
+    WY, WR, WB, WK = "#eab308", "#dc2626", "#3b82f6", D
+    fig, ax = px.new((90, -30, 2120, 1235), k=1.3)
+
+    def board(x, y, w, h):
+        px.rect(ax, x, y, w, h, fc=YEL, ec=YEL_D, lw=2.0, z=2)
+
+    def jack(c, color, r=22):
+        px.ball(ax, c, r, fc=color, ec=D, lw=1.8, z=7)
+        px.ball(ax, c, r * 0.38, fc="#1f2937", ec=D, lw=1.0, z=8)
+
+    def wire(pts, color):
+        line(ax, pts, color=D, lw=7.0, z=5)
+        line(ax, pts, color=color, lw=4.6, z=6)
+
+    # ключ (рубильник)
+    board(630, 55, 290, 150)
+    jack((690, 115), WY)
+    jack((865, 115), WY)
+    line(ax, [(690, 115), (872, 122)], color="#9ca3af", lw=9, z=6)
+    line(ax, [(690, 115), (640, 50)], color=D, lw=16, z=6)
+    # R-1
+    board(980, 245, 285, 135)
+    px.rect(ax, 1045, 255, 150, 45, fc="white", ec=D, lw=1.6, z=3)
+    tx(ax, (1120, 278), "10W4R7J", fs=9)
+    tx(ax, (1120, 335), "R-1", fs=16)
+    jack((1020, 275), WK)
+    jack((1215, 275), WR)
+    # батарея
+    board(1580, 285, 520, 400)
+    for i in range(4):
+        px.rect(ax, 1690 + 85 * i, 330, 70, 210, fc="#334155", ec=D, lw=1.6, z=3)
+        px.rect(ax, 1690 + 85 * i, 330, 70, 40, fc="#e2e8f0", ec=D, lw=1.2, z=4)
+    jack((1760, 595), WR)
+    jack((1960, 595), WK)
+    texts(ax, [(1760, 650, "+"), (2010, 640, "−")], 22)
+    # реостат
+    board(110, 525, 335, 190)
+    px.ball(ax, (250, 520), 70, fc="#cbd5e1", ec=D, lw=2.0, z=3)
+    px.rect(ax, 100, 490, 95, 70, fc="#1f2937", ec=D, lw=1.6, z=4)
+    jack((360, 480), WY)
+    jack((330, 600), WB)
+    # амперметр
+    px.rect(ax, 560, 470, 540, 735, fc="#1f2937", ec=D, lw=2.0, z=2)
+    px.rect(ax, 580, 500, 500, 400, fc="white", ec=D, lw=1.6, z=3)
+    import math
+    C, Rr = (840, 830), 200
+    arc = [(C[0] + Rr * math.cos(math.radians(a)), C[1] - Rr * math.sin(math.radians(a))) for a in range(30, 151)]
+    line(ax, arc, lw=1.6, z=4)
+    for i, a in enumerate(range(150, 29, -15)):
+        r0 = Rr - (22 if i % 2 == 0 else 12)
+        line(ax, [(C[0] + r0 * math.cos(math.radians(a)), C[1] - r0 * math.sin(math.radians(a))),
+                  (C[0] + Rr * math.cos(math.radians(a)), C[1] - Rr * math.sin(math.radians(a)))], lw=1.6, z=4)
+    for i, lab in enumerate(("−0,2", "0", "0,2", "0,4", "0,6")):
+        a = math.radians(150 - 30 * i)
+        tx(ax, (C[0] + (Rr + 36) * math.cos(a), C[1] - (Rr + 36) * math.sin(a)), lab, fs=11)
+    a0 = math.radians(127)                       # стрелка ушла левее нуля
+    line(ax, [C, (C[0] + (Rr - 15) * math.cos(a0), C[1] - (Rr - 15) * math.sin(a0))], color=WR, lw=2.0, z=5)
+    tx(ax, (840, 760), "A", fs=26, fontweight="bold")
+    px.rect(ax, 610, 1030, 460, 115, fc="#1e3a8a", ec=D, lw=1.6, z=3)
+    jack((680, 1075), WK)
+    jack((850, 1075), WR)
+    jack((1000, 1075), WR)
+    for x, s in ((680, "−"), (850, "0,6 A"), (1000, "3 A")):
+        tx(ax, (x, 1125), s, fs=12, color="white")
+    # R-2
+    board(1440, 940, 400, 270)
+    px.rect(ax, 1540, 1000, 220, 60, fc="white", ec=D, lw=1.6, z=3)
+    tx(ax, (1650, 1030), "10W5R6J", fs=9)
+    tx(ax, (1700, 1120), "R-2", fs=16)
+    jack((1580, 1150), WB)
+    jack((1805, 1010), WR)
+    # провода
+    wire(bez((690, 115), (560, 60), (350, 150), (360, 480)), WY)
+    wire(bez((865, 115), (900, -40), (1300, -40), (1760, 595)), WY)
+    wire(bez((680, 1075), (380, 820), (560, 380), (1020, 275)), WK)
+    wire(bez((330, 600), (300, 720), (470, 850), (680, 1075)), WB)
+    wire(bez((1000, 1075), (1100, 950), (1500, 960), (1580, 1150)), WB)
+    wire(bez((1215, 275), (1150, 560), (1250, 720), (1600, 720)) + bez((1600, 720), (1800, 720), (1820, 850), (1805, 1010))[1:], WR)
+    wire(bez((1960, 595), (1900, 760), (1850, 880), (1805, 1010)), WY)
+    done(fig, "o15_ammeter_polarity")
