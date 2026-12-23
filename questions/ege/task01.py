@@ -99,7 +99,7 @@ QUESTIONS = [
         "explanation": (
             "Сравниваем с законом равноускоренного движения:\n"
             r"$$x = x_0 + v_{0x} t + \frac{a_x t^2}{2}$$" "\n"
-            r"$$\frac{a_x}{2} = -5 \Rightarrow a_x = -10\ \text{м/с}^2$$" "\n"
+            r"$$\frac{a_x}{2} = -5$$" "\n" r"$$\Rightarrow a_x = -10\ \text{м/с}^2$$" "\n"
             "«−5» — забыли, что перед $t^2$ стоит половина ускорения."
         ),
         "source": "Демидова 2019",
@@ -203,7 +203,7 @@ QUESTIONS = [
         "correct": 2,
         "explanation": (
             r"$x_0 = 2$ м, при $t = 4$ с $x = 8$ м, значит $\Delta x = 6$ м. Разгон из покоя:" "\n"
-            r"$$\Delta x = \frac{at^2}{2} \Rightarrow a = \frac{2\Delta x}{t^2}$$" "\n"
+            r"$$\Delta x = \frac{at^2}{2}$$" "\n" r"$$\Rightarrow a = \frac{2\Delta x}{t^2}$$" "\n"
             r"$$a = \frac{2 \cdot 6}{16} = 0{,}75\ \text{м/с}^2$$" "\n"
             r"$$v = at = 0{,}75 \cdot 4 = 3\ \text{м/с}$$" "\n"
             "«2» — поделили 8 м на 4 с, «1,5» — это средняя скорость: 6 м за 4 с."

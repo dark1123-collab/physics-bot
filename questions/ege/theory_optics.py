@@ -103,7 +103,7 @@ QUESTIONS = [
         "explanation": (
             "Формула линзы:\n"
             r"$$\frac{1}{F} = \frac{1}{d} + \frac{1}{f}$$" "\n"
-            r"$$\frac{1}{f} = \frac{1}{10} - \frac{1}{30} = \frac{2}{30} = \frac{1}{15} \Rightarrow f = 15\ \text{см}$$"
+            r"$$\frac{1}{f} = \frac{1}{10} - \frac{1}{30} = \frac{2}{30} = \frac{1}{15}$$" "\n" r"$$\Rightarrow f = 15\ \text{см}$$"
         ),
     },
     {
@@ -112,7 +112,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Закон преломления:\n"
-            r"$$n = \frac{\sin\alpha}{\sin\beta} \Rightarrow \sin\beta = \frac{\sin\alpha}{n} = \frac{0{,}6}{1{,}5} = 0{,}4$$"
+            r"$$n = \frac{\sin\alpha}{\sin\beta}$$" "\n" r"$$\Rightarrow \sin\beta = \frac{\sin\alpha}{n} = \frac{0{,}6}{1{,}5} = 0{,}4$$"
         ),
     },
     {

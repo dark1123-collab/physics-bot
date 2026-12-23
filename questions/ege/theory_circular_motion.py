@@ -48,7 +48,7 @@ QUESTIONS = [
         "explanation": (
             r"$$\omega = 2\pi\nu$$" "\n"
             "Следует из\n"
-            r"$$\omega = \frac{2\pi}{T}, \qquad T = \frac{1}{\nu}$$"
+            r"$$\omega = \frac{2\pi}{T}$$" "\n" r"$$T = \frac{1}{\nu}$$"
         ),
     },
     {
@@ -67,7 +67,7 @@ QUESTIONS = [
         "explanation": (
             r"$$v = 2\pi R\nu$$" "\n"
             "Следует из\n"
-            r"$$v = \frac{2\pi R}{T}, \qquad T = \frac{1}{\nu}$$"
+            r"$$v = \frac{2\pi R}{T}$$" "\n" r"$$T = \frac{1}{\nu}$$"
         ),
     },
     {

@@ -67,7 +67,7 @@ QUESTIONS = [
             r"<b>Дано:</b> $V = 0{,}25$ м³, по графику $p = 2 \cdot 10^4$ Па при $T = 300$ К. <b>Найти:</b> $\nu$." "\n"
             "\n"
             "Уравнение Менделеева–Клапейрона:\n"
-            r"$$pV = \nu RT \Rightarrow \nu = \dfrac{pV}{RT}$$" "\n"
+            r"$$pV = \nu RT$$" "\n" r"$$\Rightarrow \nu = \dfrac{pV}{RT}$$" "\n"
             "\n"
             r"$$\nu = \frac{2 \cdot 10^4 \cdot 0{,}25}{8{,}31 \cdot 300} = \frac{5000}{2493} \approx 2\ \text{моль}$$" "\n"
             "\n"
@@ -86,10 +86,10 @@ QUESTIONS = [
             r"<b>Дано:</b> $p = \text{const}$, $\Delta T = 400$ К, $V_2 = 3V_1$. <b>Найти:</b> $T_2$." "\n"
             "\n"
             "Закон Гей-Люссака:\n"
-            r"$$\dfrac{V_1}{T_1} = \dfrac{V_2}{T_2} \Rightarrow T_2 = 3T_1$$" "\n"
+            r"$$\dfrac{V_1}{T_1} = \dfrac{V_2}{T_2}$$" "\n" r"$$\Rightarrow T_2 = 3T_1$$" "\n"
             "\n"
             r"$$T_2 - T_1 = 2T_1 = 400\ \text{К}$$" "\n"
-            r"$$T_1 = 200\ \text{К}, \quad T_2 = 600\ \text{К}$$" "\n"
+            r"$$T_1 = 200\ \text{К}$$" "\n" r"$$T_2 = 600\ \text{К}$$" "\n"
             "\n"
             "<b>Ответ:</b> 600 К."
         ),
@@ -109,7 +109,7 @@ QUESTIONS = [
             r"<b>Дано:</b> $V = \text{const}$, $T_2 = 4T_1$, $p_2 = 2p_1$. <b>Найти:</b> $m_1/m_2$." "\n"
             "\n"
             "Уравнение Менделеева–Клапейрона для начального и конечного состояний:\n"
-            r"$$p_1 V = \frac{m_1}{M}RT_1, \qquad p_2 V = \frac{m_2}{M}RT_2$$" "\n"
+            r"$$p_1 V = \frac{m_1}{M}RT_1$$" "\n" r"$$p_2 V = \frac{m_2}{M}RT_2$$" "\n"
             "\n"
             "Делим одно на другое:\n"
             r"$$\frac{m_1}{m_2} = \frac{p_1 T_2}{p_2 T_1} = \frac{4}{2} = 2$$" "\n"
@@ -188,7 +188,7 @@ QUESTIONS = [
             r"$$\Delta U = \dfrac{3}{2}\nu R\Delta T$$" "\n"
             "\n"
             "Закон Шарля:\n"
-            r"$$\dfrac{p_1}{T_1} = \dfrac{p_2}{T_2} \Rightarrow T_2 = 0{,}8T_1$$" "\n"
+            r"$$\dfrac{p_1}{T_1} = \dfrac{p_2}{T_2}$$" "\n" r"$$\Rightarrow T_2 = 0{,}8T_1$$" "\n"
             r"$$\Delta T = 0{,}2T_1$$" "\n"
             "Температура упала.\n"
             "\n"
@@ -261,7 +261,7 @@ QUESTIONS = [
         "correct": 2,
         "explanation": (
             r"При $p = \text{const}$:" "\n"
-            r"$$\Delta U = \frac{3}{2}p\Delta V \Rightarrow A = p\Delta V = \frac{2}{3} \cdot 6 = 4\ \text{кДж}$$" "\n"
+            r"$$\Delta U = \frac{3}{2}p\Delta V$$" "\n" r"$$\Rightarrow A = p\Delta V = \frac{2}{3} \cdot 6 = 4\ \text{кДж}$$" "\n"
             r"$Q = \Delta U + A = 6 + 4 = 10$ кДж."
         ),
         "solution": (
@@ -433,7 +433,7 @@ QUESTIONS = [
             r"$$Q = cm_{\text{в}} \cdot 15 = 4200 \cdot 1{,}1 \cdot 15 = 69\,300\ \text{Дж}$$" "\n"
             "\n"
             "Эта теплота пошла на плавление части льда:\n"
-            r"$$Q = \lambda m \Rightarrow m = \frac{69\,300}{330\,000} = 0{,}21\ \text{кг}$$" "\n"
+            r"$$Q = \lambda m$$" "\n" r"$$\Rightarrow m = \frac{69\,300}{330\,000} = 0{,}21\ \text{кг}$$" "\n"
             "\n"
             "<b>Ответ:</b> 0,21 кг."
         ),
@@ -470,7 +470,7 @@ QUESTIONS = [
         "explanation": (
             r"Работа $A = Pt = 12\,000 \cdot 180 = 2{,}16$ МДж." "\n"
             r"$$\eta = \frac{A}{Q} = \frac{2{,}16}{20} = 0{,}108$$" "\n"
-            r"$$\eta = 1 - \frac{T_{\text{х}}}{T_{\text{н}}} \Rightarrow T_{\text{н}} = \frac{308}{0{,}892} \approx 345\ \text{К}$$"
+            r"$$\eta = 1 - \frac{T_{\text{х}}}{T_{\text{н}}}$$" "\n" r"$$\Rightarrow T_{\text{н}} = \frac{308}{0{,}892} \approx 345\ \text{К}$$"
         ),
         "solution": (
             r"<b>Дано:</b> $P = 12 \cdot 10^3$ Вт, $t = 180$ с, $Q_{\text{н}} = 2 \cdot 10^7$ Дж, $T_{\text{х}} = 308$ К. <b>Найти:</b> $T_{\text{н}}$." "\n"
@@ -508,7 +508,7 @@ QUESTIONS = [
             r"$$Q_{\text{н}} = A + Q_{\text{х}} \approx 4{,}99 \cdot 10^6\ \text{Дж}$$" "\n"
             "\n"
             "Максимально возможный КПД — у цикла Карно:\n"
-            r"$$\eta = 1 - \frac{T_{\text{х}}}{T_{\text{н}}} = 1 - \frac{Q_{\text{х}}}{Q_{\text{н}}} \Rightarrow \frac{T_{\text{н}}}{T_{\text{х}}} = \frac{Q_{\text{н}}}{Q_{\text{х}}}$$" "\n"
+            r"$$\eta = 1 - \frac{T_{\text{х}}}{T_{\text{н}}} = 1 - \frac{Q_{\text{х}}}{Q_{\text{н}}}$$" "\n" r"$$\Rightarrow \frac{T_{\text{н}}}{T_{\text{х}}} = \frac{Q_{\text{н}}}{Q_{\text{х}}}$$" "\n"
             "\n"
             r"$$T_{\text{н}} = 273 \cdot \frac{A + Q_{\text{х}}}{Q_{\text{х}}}$$" "\n"
             r"$$T_{\text{н}} = 273 \cdot \left(1 + \frac{10^6}{3{,}99 \cdot 10^6}\right)$$" "\n"
@@ -550,7 +550,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Вода остыла до 0 °C, отдав теплоту на плавление льда:\n"
-            r"$$c m_в t = \lambda m_л \Rightarrow t = \frac{\lambda m_л}{c m_в} = \frac{3{,}3 \cdot 10^5 \cdot 0{,}14}{4200 \cdot 0{,}25} = 44\ ^\circ\text{C}$$"
+            r"$$c m_в t = \lambda m_л$$" "\n" r"$$\Rightarrow t = \frac{\lambda m_л}{c m_в} = \frac{3{,}3 \cdot 10^5 \cdot 0{,}14}{4200 \cdot 0{,}25} = 44\ ^\circ\text{C}$$"
         ),
         "solution": (
             "<b>Дано:</b> $m_в = 0{,}25$ кг, $m_л = 0{,}14$ кг, $t_л = 0$ °C, конечная температура 0 °C, $c = 4200$ Дж/(кг·°C), $\\lambda = 3{,}3 \\cdot 10^5$ Дж/кг. <b>Найти:</b> $t$.\n"
@@ -577,7 +577,7 @@ QUESTIONS = [
             "<b>Дано:</b> по графику $p_1 = 2 \\cdot 10^5$ Па, $T_1 = 450$ К, $p_2 = 1 \\cdot 10^5$ Па, $T_2 = 900$ К; $V = \\mathrm{const}$. <b>Найти:</b> $\\frac{N_2}{N_1}$.\n"
             "\n"
             "1) Уравнение состояния идеального газа:\n"
-            r"$$p = nkT \Rightarrow n = \frac{p}{kT}$$" "\n"
+            r"$$p = nkT$$" "\n" r"$$\Rightarrow n = \frac{p}{kT}$$" "\n"
             "2) Концентрация $n = \\frac{N}{V}$, объём сосуда не меняется, поэтому\n"
             r"$$\frac{N_2}{N_1} = \frac{n_2}{n_1} = \frac{p_2 T_1}{p_1 T_2}$$" "\n"
             "3) Подставляем:\n"

@@ -140,7 +140,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Закон Ома для участка цепи:\n"
-            r"$$I = \frac{U}{R} \Rightarrow R = \frac{U}{I}$$" "\n"
+            r"$$I = \frac{U}{R}$$" "\n" r"$$\Rightarrow R = \frac{U}{I}$$" "\n"
             r"Пример: $U = (3{,}8 \pm 0{,}2)$ В, $I = (0{,}8 \pm 0{,}1)$ А → $R = 4{,}75$ Ом."
         ),
         "solution_image": "images/o17_resistance.png",

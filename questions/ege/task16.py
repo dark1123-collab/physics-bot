@@ -207,7 +207,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Законы сохранения зарядового и массового чисел:\n"
-            r"$$2 + 13 = Z + 1 \Rightarrow Z = 14, \qquad 4 + 27 = A + 1 \Rightarrow A = 30$$"
+            r"$$2 + 13 = Z + 1$$" "\n" r"$$\Rightarrow Z = 14$$" "\n" r"$$4 + 27 = A + 1$$" "\n" r"$$\Rightarrow A = 30$$"
         ),
         "source": "ЕГЭ 2026 основная волна, Центр",
     },
@@ -247,7 +247,7 @@ QUESTIONS = [
         "correct": 2,
         "explanation": (
             "По закону сохранения заряда:\n"
-            r"$$92 = Z + (-1) \quad\Rightarrow\quad Z = 93$$"
+            r"$$92 = Z + (-1)$$" "\n" r"$$\Rightarrow Z = 93$$"
         ),
         "source": "ЕГЭ 2026 резервная волна, Центр",
     },
@@ -257,7 +257,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "По закону сохранения массового числа:\n"
-            r"$$27 + 4 = A + 1 \quad\Rightarrow\quad A = 30$$"
+            r"$$27 + 4 = A + 1$$" "\n" r"$$\Rightarrow A = 30$$"
         ),
         "source": "ЕГЭ 2026 резервная волна, Центр",
     },
@@ -276,7 +276,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Сохраняются заряд и массовое число:\n"
-            r"$$Z = 1 + 1 - 1 = 1, \quad A = 2 + 2 - 1 = 3$$" "\n"
+            r"$$Z = 1 + 1 - 1 = 1$$" "\n" r"$$A = 2 + 2 - 1 = 3$$" "\n"
             "Образуется тритий ${}^{3}_{1}\\mathrm{H}$."
         ),
         "source": "ЕГЭ 2024, основная волна",

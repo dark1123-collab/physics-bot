@@ -527,7 +527,7 @@ QUESTIONS = [
         "correct": 3,
         "explanation": (
             "Масса тележки $m$, человека $2m$, движутся навстречу:\n"
-            r"$$2m \cdot 2 - m \cdot 1 = 3m \cdot v \Rightarrow v = \frac{3}{3} = 1\ \text{м/с}$$" "\n"
+            r"$$2m \cdot 2 - m \cdot 1 = 3m \cdot v$$" "\n" r"$$\Rightarrow v = \frac{3}{3} = 1\ \text{м/с}$$" "\n"
             "(в направлении движения человека)."
         ),
         "source": "Тренировочные задания Школково",
@@ -574,7 +574,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Закон сохранения энергии:\n"
-            r"$$mgh = \frac{mv^2}{2} \Rightarrow v = \sqrt{2gh}$$" "\n"
+            r"$$mgh = \frac{mv^2}{2}$$" "\n" r"$$\Rightarrow v = \sqrt{2gh}$$" "\n"
             r"Высота выросла в 4 раза — скорость в $\sqrt{4} = 2$ раза."
         ),
         "formula": r"$v = \sqrt{2gh}$",
@@ -858,7 +858,7 @@ QUESTIONS = [
         "options": ["40 м", "4 м", "400 м", "30 м"],
         "correct": 0,
         "explanation": (
-            r"$$p = \rho gh \Rightarrow h = \frac{p}{\rho g} = \frac{4 \cdot 10^5}{1000 \cdot 10} = 40\ \text{м}$$"
+            r"$$p = \rho gh$$" "\n" r"$$\Rightarrow h = \frac{p}{\rho g} = \frac{4 \cdot 10^5}{1000 \cdot 10} = 40\ \text{м}$$"
         ),
         "formula": r"$p = \rho g h$",
         "source": "Камзеева 2024 | Камзеева 2026",
@@ -1077,7 +1077,7 @@ QUESTIONS = [
         "options": ["16 м/с", "100 м/с", "10 м/с", "4 м/с"],
         "correct": 2,
         "explanation": (
-            r"$$a = \frac{v^2}{R} \Rightarrow v = \sqrt{aR} = \sqrt{2{,}5 \cdot 40} = 10\ \text{м/с}$$" "\n"
+            r"$$a = \frac{v^2}{R}$$" "\n" r"$$\Rightarrow v = \sqrt{aR} = \sqrt{2{,}5 \cdot 40} = 10\ \text{м/с}$$" "\n"
             "«100» — забыли извлечь корень, «16» — разделили 40 на 2,5."
         ),
         "source": "Камзеева 2024 | Камзеева 2026 | Камзеева 2027",

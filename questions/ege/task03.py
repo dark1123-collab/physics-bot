@@ -196,7 +196,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             r"Высота спуска $h = s\sin 30^\circ = 10 \cdot 0{,}5 = 5$ м. Закон сохранения энергии:" "\n"
-            r"$$mgh = \frac{mv^2}{2} \Rightarrow v = \sqrt{2gh}$$" "\n"
+            r"$$mgh = \frac{mv^2}{2}$$" "\n" r"$$\Rightarrow v = \sqrt{2gh}$$" "\n"
             r"$$v = \sqrt{2 \cdot 10 \cdot 5} = 10\ \text{м/с}$$"
         ),
         "source": "Досрочная волна 2020",
@@ -339,7 +339,7 @@ QUESTIONS = [
         "correct": 3,
         "explanation": (
             "Изменение импульса равно импульсу силы:\n"
-            r"$$\Delta p = F\Delta t \Rightarrow \Delta t = \frac{\Delta p}{F} = \frac{50}{10} = 5\ \text{с}$$"
+            r"$$\Delta p = F\Delta t$$" "\n" r"$$\Rightarrow \Delta t = \frac{\Delta p}{F} = \frac{50}{10} = 5\ \text{с}$$"
         ),
         "source": "ЕГЭ 2024, основная волна",
     },

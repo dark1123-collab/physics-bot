@@ -81,7 +81,7 @@ QUESTIONS = [
         "options": ["25 Дж", "50 Дж", "75 Дж", "100 Дж"],
         "correct": 3,
         "explanation": (
-            r"$$\eta = 1 - \frac{Q_{\text{х}}}{Q_{\text{н}}} \Rightarrow Q_{\text{н}} = \frac{Q_{\text{х}}}{1 - \eta}$$" "\n"
+            r"$$\eta = 1 - \frac{Q_{\text{х}}}{Q_{\text{н}}}$$" "\n" r"$$\Rightarrow Q_{\text{н}} = \frac{Q_{\text{х}}}{1 - \eta}$$" "\n"
             r"$$Q_{\text{н}} = \frac{50}{1 - 0{,}5} = 100\ \text{Дж}$$"
         ),
         "source": "Досрочная волна 2019",
@@ -125,7 +125,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Для одноатомного газа при постоянном давлении:\n"
-            r"$$\Delta U = \frac{3}{2}\nu R\Delta T, \qquad A = p\Delta V = \nu R\Delta T$$" "\n"
+            r"$$\Delta U = \frac{3}{2}\nu R\Delta T$$" "\n" r"$$A = p\Delta V = \nu R\Delta T$$" "\n"
             r"$$\Delta U = \frac{3}{2}A$$" "\n"
             "Газ сжимают — его работа $A = -800$ Дж:\n"
             r"$$\Delta U = \frac{3}{2} \cdot (-800) = -1200\ \text{Дж}$$"
@@ -138,7 +138,7 @@ QUESTIONS = [
         "correct": 2,
         "formula": r"$Q_н = \frac{Q_х}{1 - \eta}$",
         "explanation": (
-            r"$$\eta = \frac{Q_{\text{н}} - Q_{\text{х}}}{Q_{\text{н}}} \Rightarrow Q_{\text{н}} = \frac{Q_{\text{х}}}{1 - \eta}$$" "\n"
+            r"$$\eta = \frac{Q_{\text{н}} - Q_{\text{х}}}{Q_{\text{н}}}$$" "\n" r"$$\Rightarrow Q_{\text{н}} = \frac{Q_{\text{х}}}{1 - \eta}$$" "\n"
             r"$$Q_{\text{н}} = \frac{300}{1 - 0{,}25} = 400\ \text{Дж}$$"
         ),
         "source": "ЕГЭ 2026 резервная волна, Центр",
@@ -187,7 +187,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Работа газа равна площади под графиком. На изобаре 1–2 прямоугольник, на 2–3 трапеция (в клетках):\n"
-            r"$$A_{12} = 4 \cdot 2 = 8, \qquad A_{23} = \frac{4 + 2}{2} \cdot 2 = 6$$" "\n"
+            r"$$A_{12} = 4 \cdot 2 = 8$$" "\n" r"$$A_{23} = \frac{4 + 2}{2} \cdot 2 = 6$$" "\n"
             r"$$\frac{A_{23}}{A_{12}} = \frac{6}{8} = 0{,}75$$"
         ),
         "source": "Демоверсия 2026",
@@ -295,7 +295,7 @@ QUESTIONS = [
         "correct": 3,
         "explanation": (
             "Первый закон термодинамики с работой внешних сил:\n"
-            r"$$\Delta U = A_{внеш} + Q \Rightarrow Q = 25 - 30 = -5\ \text{кДж}$$" "\n"
+            r"$$\Delta U = A_{внеш} + Q$$" "\n" r"$$\Rightarrow Q = 25 - 30 = -5\ \text{кДж}$$" "\n"
             "Газ отдал 5 кДж."
         ),
         "source": "ЕГЭ 2025, основная волна, Центр",

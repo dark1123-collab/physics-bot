@@ -190,7 +190,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "В положении 1 в контуре конденсатор C, в положении 2 — только $C_x$. По формуле Томсона $T = 2\\pi\\sqrt{LC}$, период пропорционален $\\sqrt{C}$:\n"
-            r"$$\sqrt{\frac{C_x}{C}} = \frac{1}{\sqrt 3} \quad\Rightarrow\quad C_x = \frac{C}{3} = 4\ \text{мФ}$$"
+            r"$$\sqrt{\frac{C_x}{C}} = \frac{1}{\sqrt 3}$$" "\n" r"$$\Rightarrow C_x = \frac{C}{3} = 4\ \text{мФ}$$"
         ),
         "source": "ЕГЭ 2026 резервная волна, Центр",
     },
@@ -201,7 +201,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "По формуле Томсона период пропорционален корню из индуктивности:\n"
-            r"$$T = 2\pi\sqrt{LC} \Rightarrow \frac{L_x}{L} = \left(\frac{T_2}{T_1}\right)^2 = 1{,}5^2 = 2{,}25$$"
+            r"$$T = 2\pi\sqrt{LC}$$" "\n" r"$$\Rightarrow \frac{L_x}{L} = \left(\frac{T_2}{T_1}\right)^2 = 1{,}5^2 = 2{,}25$$"
         ),
         "source": "Демоверсия 2025",
     },

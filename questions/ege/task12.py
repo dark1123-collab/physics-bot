@@ -88,7 +88,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Энергия магнитного поля катушки:\n"
-            r"$$W = \frac{LI^2}{2} \Rightarrow \frac{W_2}{W_1} = \frac{2{,}4^2}{1{,}2} = \frac{5{,}76}{1{,}2} = 4{,}8$$" "\n"
+            r"$$W = \frac{LI^2}{2}$$" "\n" r"$$\Rightarrow \frac{W_2}{W_1} = \frac{2{,}4^2}{1{,}2} = \frac{5{,}76}{1{,}2} = 4{,}8$$" "\n"
             "Ответ 2 получается, если забыть, что ток входит в квадрате."
         ),
         "source": "ЕГЭ 2026 резервная волна, Центр",
@@ -116,7 +116,7 @@ QUESTIONS = [
         "options": ["0,4 Гн", "4 Гн", "0,001 Гн", "100 Гн"],
         "correct": 0,
         "explanation": (
-            r"$$\mathcal{E} = L\frac{\Delta I}{\Delta t} \Rightarrow L = \frac{\mathcal{E}\Delta t}{\Delta I} = \frac{200 \cdot 0{,}02}{10} = 0{,}4\ \text{Гн}$$"
+            r"$$\mathcal{E} = L\frac{\Delta I}{\Delta t}$$" "\n" r"$$\Rightarrow L = \frac{\mathcal{E}\Delta t}{\Delta I} = \frac{200 \cdot 0{,}02}{10} = 0{,}4\ \text{Гн}$$"
         ),
         "source": "Банк ФИПИ ЕГЭ",
     },
@@ -188,7 +188,7 @@ QUESTIONS = [
         "correct": 2,
         "explanation": (
             "Из $qvB = mv^2/R$:\n"
-            r"$$R = \frac{mv}{qB}, \qquad T = \frac{2\pi R}{v} = \frac{2\pi m}{qB}$$" "\n"
+            r"$$R = \frac{mv}{qB}$$" "\n" r"$$T = \frac{2\pi R}{v} = \frac{2\pi m}{qB}$$" "\n"
             "Период от скорости и энергии не зависит — частота обращения не изменится."
         ),
         "formula": r"$T = \frac{2\pi m}{qB}$",
@@ -213,7 +213,7 @@ QUESTIONS = [
         "options": ["40 мс", "0,2 с", "25 мс", "4 мс"],
         "correct": 0,
         "explanation": (
-            r"$$|\mathcal{E}| = L\frac{\Delta I}{\Delta t} \Rightarrow \Delta t = \frac{L\Delta I}{|\mathcal{E}|}$$" "\n"
+            r"$$|\mathcal{E}| = L\frac{\Delta I}{\Delta t}$$" "\n" r"$$\Rightarrow \Delta t = \frac{L\Delta I}{|\mathcal{E}|}$$" "\n"
             r"$$\Delta t = \frac{0{,}008 \cdot 80}{16} = 0{,}04\ \text{с} = 40\ \text{мс}$$"
         ),
         "source": "Демидова 2018",
@@ -320,7 +320,7 @@ QUESTIONS = [
         "correct": 3,
         "explanation": (
             "По закону электромагнитной индукции\n"
-            r"$$\mathcal{E} = \frac{\Delta\Phi}{\Delta t} \Rightarrow \Phi = \mathcal{E}\Delta t = 6 \cdot 4 = 24\ \text{мВб}$$"
+            r"$$\mathcal{E} = \frac{\Delta\Phi}{\Delta t}$$" "\n" r"$$\Rightarrow \Phi = \mathcal{E}\Delta t = 6 \cdot 4 = 24\ \text{мВб}$$"
         ),
         "source": "ЕГЭ 2024, основная волна",
     },

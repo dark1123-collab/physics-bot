@@ -25,7 +25,7 @@ QUESTIONS = [
         "explanation": (
             "Энергия пропорциональна температуре, поэтому температура уменьшилась в 4 раза:\n"
             r"$$T_0 - 600 = \frac{T_0}{4}$$" "\n"
-            r"$$4T_0 - 2400 = T_0 \Rightarrow T_0 = 800\ \text{К}$$"
+            r"$$4T_0 - 2400 = T_0$$" "\n" r"$$\Rightarrow T_0 = 800\ \text{К}$$"
         ),
         "source": "Демоверсия 2021",
     },
@@ -43,7 +43,7 @@ QUESTIONS = [
         "explanation": (
             "Энергия пропорциональна температуре, поэтому температура уменьшилась в 1,5 раза:\n"
             r"$$T_1 - 200 = \frac{T_1}{1{,}5}$$" "\n"
-            r"$$1{,}5T_1 - 300 = T_1 \Rightarrow T_1 = 600\ \text{К}$$"
+            r"$$1{,}5T_1 - 300 = T_1$$" "\n" r"$$\Rightarrow T_1 = 600\ \text{К}$$"
         ),
         "source": "ЕГЭ 2025, Дальний Восток",
     },
@@ -108,7 +108,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "До и после:\n"
-            r"$$p_1 V = 3RT_1, \qquad p_2 V = 2R \cdot \frac{T_1}{2} = RT_1$$" "\n"
+            r"$$p_1 V = 3RT_1$$" "\n" r"$$p_2 V = 2R \cdot \frac{T_1}{2} = RT_1$$" "\n"
             r"$$\frac{p_1}{p_2} = \frac{3RT_1}{RT_1} = 3$$" "\n"
             "Давление уменьшится в 3 раза."
         ),
@@ -121,9 +121,9 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Уравнение состояния для двух случаев:\n"
-            r"$$p_0 \cdot 4V_0 = \nu_1 RT_0, \qquad 2p_0 \cdot 4V_0 = \nu_2 R \frac{T_0}{2}$$" "\n"
+            r"$$p_0 \cdot 4V_0 = \nu_1 RT_0$$" "\n" r"$$2p_0 \cdot 4V_0 = \nu_2 R \frac{T_0}{2}$$" "\n"
             "Делим второе на первое:\n"
-            r"$$2 = \frac{\nu_2}{2\nu_1} \Rightarrow \nu_2 = 4\nu_1 = 10\ \text{моль}$$"
+            r"$$2 = \frac{\nu_2}{2\nu_1}$$" "\n" r"$$\Rightarrow \nu_2 = 4\nu_1 = 10\ \text{моль}$$"
         ),
         "source": "Досрочный вариант 2026",
     },
@@ -134,9 +134,9 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Уравнение состояния для двух случаев:\n"
-            r"$$p_0 \cdot 3V_0 = 1{,}5RT_0, \qquad \frac{p_0}{2} \cdot 6V_0 = \nu R \frac{T_0}{2}$$" "\n"
+            r"$$p_0 \cdot 3V_0 = 1{,}5RT_0$$" "\n" r"$$\frac{p_0}{2} \cdot 6V_0 = \nu R \frac{T_0}{2}$$" "\n"
             "Делим второе на первое:\n"
-            r"$$1 = \frac{\nu}{3} \Rightarrow \nu = 3\ \text{моль}$$"
+            r"$$1 = \frac{\nu}{3}$$" "\n" r"$$\Rightarrow \nu = 3\ \text{моль}$$"
         ),
         "source": "Досрочный вариант 2026 | Демоверсия 2027",
     },
@@ -232,7 +232,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Средняя кинетическая энергия пропорциональна абсолютной температуре:\n"
-            r"$$\bar E = \frac{3}{2}kT, \qquad \frac{\bar E_2}{\bar E_1} = \frac{280}{140} = 2$$"
+            r"$$\bar E = \frac{3}{2}kT$$" "\n" r"$$\frac{\bar E_2}{\bar E_1} = \frac{280}{140} = 2$$"
         ),
         "source": "ЕГЭ 2026 основная волна, Центр",
     },
@@ -327,7 +327,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Масса газа постоянна:\n"
-            r"$$\frac{p_AV_A}{T_A} = \frac{p_BV_B}{T_B} \Rightarrow V_B = \frac{p_AV_AT_B}{T_Ap_B} = \frac{0{,}5 \cdot 6 \cdot 800}{1200 \cdot 1{,}0} = 2$$"
+            r"$$\frac{p_AV_A}{T_A} = \frac{p_BV_B}{T_B}$$" "\n" r"$$\Rightarrow V_B = \frac{p_AV_AT_B}{T_Ap_B} = \frac{0{,}5 \cdot 6 \cdot 800}{1200 \cdot 1{,}0} = 2$$"
         ),
         "source": "ЕГЭ 2025, основная волна, Центр",
     },

@@ -396,7 +396,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Правило моментов: $m_1 g d_1 = m_2 g d_2$. Правая часть не меняется, поэтому произведение $m_1 d_1$ должно остаться прежним:\n"
-            r"$$2m_1 \cdot d_1' = m_1 d_1 \Rightarrow d_1' = \frac{d_1}{2}$$"
+            r"$$2m_1 \cdot d_1' = m_1 d_1$$" "\n" r"$$\Rightarrow d_1' = \frac{d_1}{2}$$"
         ),
         "source": "Демоверсия 2024",
     },
@@ -407,7 +407,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Правило моментов:\n"
-            r"$$m_1 g l_1 = m_2 g l_2 \Rightarrow l_1 = \frac{m_2 l_2}{m_1} = \frac{0{,}2 \cdot 15}{0{,}5} = 6\ \text{см}$$"
+            r"$$m_1 g l_1 = m_2 g l_2$$" "\n" r"$$\Rightarrow l_1 = \frac{m_2 l_2}{m_1} = \frac{0{,}2 \cdot 15}{0{,}5} = 6\ \text{см}$$"
         ),
         "source": "Демоверсия 2027",
     },

@@ -223,7 +223,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             r"Из $R = \rho l/S$:" "\n"
-            r"$$\rho = \frac{RS}{l} \Rightarrow \frac{\text{Ом} \cdot \text{м}^2}{\text{м}} = \text{Ом} \cdot \text{м}$$" "\n"
+            r"$$\rho = \frac{RS}{l}$$" "\n" r"$$\Rightarrow \frac{\text{Ом} \cdot \text{м}^2}{\text{м}} = \text{Ом} \cdot \text{м}$$" "\n"
             "Удельная теплоёмкость — Дж/(кг·°C). Удельная теплота конденсации $L = Q/m$ — Дж/кг. Код: 243."
         ),
         "source": "Банк ФИПИ",

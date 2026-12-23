@@ -105,9 +105,9 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Для круговой орбиты:\n"
-            r"$$\frac{GMm}{R^2} = \frac{mv^2}{R} \Rightarrow R = \frac{GM}{v^2}$$" "\n"
+            r"$$\frac{GMm}{R^2} = \frac{mv^2}{R}$$" "\n" r"$$\Rightarrow R = \frac{GM}{v^2}$$" "\n"
             "Тогда ускорение и период:\n"
-            r"$$a = \frac{v^2}{R} = \frac{v^4}{GM}, \qquad T = \frac{2\pi R}{v} = \frac{2\pi GM}{v^3}$$" "\n"
+            r"$$a = \frac{v^2}{R} = \frac{v^4}{GM}$$" "\n" r"$$T = \frac{2\pi R}{v} = \frac{2\pi GM}{v^3}$$" "\n"
             "Скорость уменьшилась — ускорение уменьшилось, период увеличился. Код: 21."
         ),
         "source": "Демоверсия 2018",
@@ -140,7 +140,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Для круговой орбиты:\n"
-            r"$$\frac{GMm}{R^2} = \frac{mv^2}{R} \Rightarrow R = \frac{GM}{v^2}, \quad a = \frac{v^4}{GM}$$" "\n"
+            r"$$\frac{GMm}{R^2} = \frac{mv^2}{R}$$" "\n" r"$$\Rightarrow R = \frac{GM}{v^2}$$" "\n" r"$$a = \frac{v^4}{GM}$$" "\n"
             "Скорость увеличилась — ускорение увеличилось, а радиус орбиты уменьшился. Спутник ближе к Земле — потенциальная энергия уменьшилась. Код: 21."
         ),
         "source": "Досрочная волна 2019",
@@ -226,7 +226,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Сила притяжения $F = ma$ — ускорение выросло, значит и сила выросла. Для круговой орбиты:\n"
-            r"$$\frac{GMm}{R^2} = \frac{mv^2}{R} \Rightarrow a = \frac{v^4}{GM}$$" "\n"
+            r"$$\frac{GMm}{R^2} = \frac{mv^2}{R}$$" "\n" r"$$\Rightarrow a = \frac{v^4}{GM}$$" "\n"
             "При увеличении ускорения скорость тоже увеличивается. Код: 11."
         ),
         "source": "Демоверсия 2021",
@@ -247,9 +247,9 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Закон сохранения энергии:\n"
-            r"$$mgh = \frac{mv^2}{2} \Rightarrow h = \frac{v^2}{2g}$$" "\n"
+            r"$$mgh = \frac{mv^2}{2}$$" "\n" r"$$\Rightarrow h = \frac{v^2}{2g}$$" "\n"
             "— формула 2. Второй закон Ньютона в нижней точке:\n"
-            r"$$T - mg = \frac{mv^2}{l} \Rightarrow T = m\left(g + \frac{v^2}{l}\right)$$" "\n"
+            r"$$T - mg = \frac{mv^2}{l}$$" "\n" r"$$\Rightarrow T = m\left(g + \frac{v^2}{l}\right)$$" "\n"
             "— формула 4. Код: 24."
         ),
         "source": "Демоверсия 2023",
@@ -267,7 +267,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Для круговой орбиты:\n"
-            r"$$\frac{GMm}{R^2} = \frac{mv^2}{R} \Rightarrow v = \sqrt{\frac{GM}{R}}$$" "\n"
+            r"$$\frac{GMm}{R^2} = \frac{mv^2}{R}$$" "\n" r"$$\Rightarrow v = \sqrt{\frac{GM}{R}}$$" "\n"
             "Радиус орбиты вырос — скорость уменьшилась. Спутник дальше от Земли — потенциальная энергия увеличилась. Код: 21."
         ),
         "source": "Демоверсия 2017",
@@ -339,7 +339,7 @@ QUESTIONS = [
             "Период колебаний:\n"
             r"$$T = 2\pi\sqrt{\frac{M}{k}}$$" "\n"
             "— формула 1. Циклическая частота и амплитуда скорости:\n"
-            r"$$\omega = \sqrt{\frac{k}{M}}, \qquad v_{\max} = A\omega = A\sqrt{\frac{k}{M}}$$" "\n"
+            r"$$\omega = \sqrt{\frac{k}{M}}$$" "\n" r"$$v_{\max} = A\omega = A\sqrt{\frac{k}{M}}$$" "\n"
             "— формула 4. Код: 14."
         ),
         "source": "Демоверсия 2017",
@@ -662,7 +662,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Вертикальная составляющая начальной скорости $v_0\\sin\\alpha$ растёт при увеличении угла от 20° до 30°:\n"
-            r"$$H = \frac{v_0^2\sin^2\alpha}{2g}, \quad t = \frac{2v_0\sin\alpha}{g}$$" "\n"
+            r"$$H = \frac{v_0^2\sin^2\alpha}{2g}$$" "\n" r"$$t = \frac{2v_0\sin\alpha}{g}$$" "\n"
             "Обе величины увеличатся. Код: 11."
         ),
         "source": "ЕГЭ 2025, основная волна, Центр",
@@ -680,7 +680,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Ускорение $a = \\frac{GM}{R^2}$ выросло — радиус орбиты уменьшился. Скорость и период:\n"
-            r"$$v = \sqrt{\frac{GM}{R}}, \qquad T = \frac{2\pi R}{v} = 2\pi\sqrt{\frac{R^3}{GM}}$$" "\n"
+            r"$$v = \sqrt{\frac{GM}{R}}$$" "\n" r"$$T = \frac{2\pi R}{v} = 2\pi\sqrt{\frac{R^3}{GM}}$$" "\n"
             "При меньшем $R$ скорость увеличивается (1), период уменьшается (2). Код: 12."
         ),
         "source": "Демоверсия 2024",
