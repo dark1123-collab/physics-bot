@@ -152,7 +152,10 @@
   // в шапке приложения — только в обычном браузере, иначе две кнопки мигали вместе при каждом переходе.
   const tgBack = !!(tg && tg.BackButton && tg.platform && tg.platform !== "unknown" && tg.isVersionAtLeast && tg.isVersionAtLeast("6.1"));
   let backShown = null;
+  // Корневая вкладка (Задания, Пробник, Premium): в Telegram «Назад» ведёт на Главную, а не сворачивает приложение
+  let rootTab = null;
   function setTitle(t, canBack) {
+    rootTab = null;
     $title.textContent = t;
     $back.hidden = tgBack || !canBack;
     if (tgBack && backShown !== !!canBack) {  // переключаем только при изменении — без лишних анимаций кнопки
@@ -339,7 +342,7 @@
   // ───── Задания
   async function showSections() {
     stopTimer(); state.prob = null;
-    setTab("sections"); setTitle("Задания", false); state.session = null;
+    setTab("sections"); setTitle("Задания", tgBack); rootTab = "sections"; state.session = null;
     if (!state.tracks) {
       render(LOADING);
       const t = navId;
@@ -1058,7 +1061,7 @@
   // ───── Premium: что входит, статус, оплата звёздами
   function showPremium() {
     stopTimer(); state.prob = null;
-    setTab("premium"); setTitle("Premium", false); state.session = null;
+    setTab("premium"); setTitle("Premium", tgBack); rootTab = "premium"; state.session = null;
     const rows = [
       ["Квиз с 4 вариантами", "да", "да"],
       ["Серия, напоминания", "да", "да"],
@@ -1411,7 +1414,7 @@
 
   async function showProbnik() {
     stopTimer();
-    setTab("probnik"); setTitle("Пробник", false); state.session = null; state.prob = null; state.cardsScreen = null;
+    setTab("probnik"); setTitle("Пробник", tgBack); rootTab = "probnik"; state.session = null; state.prob = null; state.cardsScreen = null;
     render(LOADING);
     const t = navId;
     let d;
@@ -1776,6 +1779,7 @@
   }
   function goBack() {
     navAnim = "back";
+    if (rootTab) return showHome();
     if (state.cardsScreen === "run") {
       const deck = state.run.deck;
       return deck === "all" ? showCards() : showCards().then((ok) => ok && showDeck(deck));
@@ -1794,6 +1798,15 @@
     showHome();
   }
   $back.onclick = goBack;
+  // Пока на телефоне открыта клавиатура, панель вкладок не нужна — она съедает место над клавиатурой и задача уезжает
+  if (window.matchMedia && matchMedia("(pointer: coarse)").matches) {
+    const typing = (el) => el && el.matches && el.matches("input:not([type=range]):not([type=date]):not([type=checkbox]), textarea");
+    let kbTimer = 0;
+    document.addEventListener("focusin", (e) => { if (typing(e.target)) { clearTimeout(kbTimer); document.body.classList.add("kb"); } });
+    document.addEventListener("focusout", (e) => {
+      if (typing(e.target)) kbTimer = setTimeout(() => { if (!typing(document.activeElement)) document.body.classList.remove("kb"); }, 150);
+    });
+  }
   const $me = document.getElementById("me");
   if ($me) {
     $me.innerHTML = avatarHtml("", 34);
