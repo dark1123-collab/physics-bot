@@ -1257,9 +1257,9 @@ QUESTIONS = [
             "<b>Груз на пластине.</b> Система в равновесии, пружина сжата на $x_1$:\n"
             r"$$kx_1 = (M + m)g \quad\Rightarrow\quad x_1 = \frac{(M + m)g}{k}$$" "\n"
             "<b>Груз сброшен.</b> Верхняя пластина начинает двигаться вверх из покоя. Пусть в верхней точке (скорость равна нулю) пружина растянута на $x_2$. Закон сохранения энергии (пластина поднялась на $x_1 + x_2$):\n"
-            r"$$\frac{kx_1^2}{2} = \frac{kx_2^2}{2} + mg(x_1 + x_2) \quad\Rightarrow\quad \frac{k(x_1 - x_2)}{2} = mg \quad\Rightarrow\quad x_2 = x_1 - \frac{2mg}{k} = \frac{(M - m)g}{k}$$" "\n"
+            r"$$\frac{kx_1^2}{2} = \frac{kx_2^2}{2} + mg(x_1 + x_2)$$" "\n" r"$$\Rightarrow \frac{k(x_1 - x_2)}{2} = mg$$" "\n" r"$$\Rightarrow x_2 = x_1 - \frac{2mg}{k} = \frac{(M - m)g}{k}$$" "\n"
             "<b>Отрыв нижней пластины.</b> На неё действуют сила тяжести $mg$, сила упругости растянутой пружины $kx_2$ (вверх) и сила реакции площадки $N$. Пластина оторвётся, когда $N$ обратится в ноль:\n"
-            r"$$kx_2 \ge mg \quad\Rightarrow\quad (M - m)g \ge mg \quad\Rightarrow\quad M \ge 2m = 0{,}4\ \text{кг}$$" "\n"
+            r"$$kx_2 \ge mg$$" "\n" r"$$\Rightarrow (M - m)g \ge mg$$" "\n" r"$$\Rightarrow M \ge 2m = 0{,}4\ \text{кг}$$" "\n"
             "\n"
             "<b>Ответ:</b> $M \\ge 0{,}4$ кг."
         ),
@@ -1359,7 +1359,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Сила реакции стола $N = Mg - F\\sin\\alpha = 5{,}5$ Н. Второй закон Ньютона для системы:\n"
-            r"$$a = \frac{F\cos\alpha - \mu(Mg - F\sin\alpha) - mg}{M + m} = \frac{7{,}79 - 1{,}65 - 5}{1{,}5} \approx 0{,}76\ \text{м/с}^2$$" "\n"
+            r"$$a = \frac{F\cos\alpha - \mu(Mg - F\sin\alpha) - mg}{M + m}$$" "\n" r"$$= \frac{7{,}79 - 1{,}65 - 5}{1{,}5} \approx 0{,}76\ \text{м/с}^2$$" "\n"
             r"$$v = \sqrt{2aL} = \sqrt{2 \cdot 0{,}76 \cdot 0{,}32} \approx 0{,}7\ \text{м/с}$$"
         ),
         "solution": (

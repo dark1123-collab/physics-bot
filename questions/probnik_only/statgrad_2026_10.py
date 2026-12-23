@@ -408,7 +408,7 @@ QUESTIONS = [
         "correct": 0,
         "explanation": (
             "Шарик в равновесии: $qE = mg$, $E = U/d$, откуда $U = mgd/q$. Заряд конденсатора:\n"
-            r"$$Q = CU = \frac{Cmgd}{q} = \frac{2 \cdot 10^{-9} \cdot 4 \cdot 10^{-4} \cdot 10 \cdot 10^{-3}}{5 \cdot 10^{-9}} = 1{,}6 \cdot 10^{-6}\ \text{Кл}$$"
+            r"$$Q = CU = \frac{Cmgd}{q}$$" "\n" r"$$= \frac{2 \cdot 10^{-9} \cdot 4 \cdot 10^{-4} \cdot 10 \cdot 10^{-3}}{5 \cdot 10^{-9}} = 1{,}6 \cdot 10^{-6}\ \text{Кл}$$"
         ),
         "solution": (
             r"<b>Дано:</b> $m = 4 \cdot 10^{-4}$ кг, $q = 5 \cdot 10^{-9}$ Кл, $C = 2 \cdot 10^{-9}$ Ф, $d = 10^{-3}$ м. <b>Найти:</b> $Q$." "\n"

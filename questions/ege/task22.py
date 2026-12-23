@@ -739,7 +739,7 @@ QUESTIONS = [
         "correct": 1,
         "explanation": (
             "Давления на уровне границы раздела жидкостей ($b$) в обоих коленах равны:\n"
-            r"$$\rho_1g(H - b) = \rho_2g(h - b) \Rightarrow \rho_1 = \rho_2\,\frac{h - b}{H - b} = 1000 \cdot \frac{14}{20} = 700\ \text{кг/м}^3$$"
+            r"$$\rho_1g(H - b) = \rho_2g(h - b)$$" "\n" r"$$\Rightarrow \rho_1 = \rho_2\,\frac{h - b}{H - b} = 1000 \cdot \frac{14}{20} = 700\ \text{кг/м}^3$$"
         ),
         "solution": (
             r"<b>Дано:</b> $H = 0{,}3$ м, $b = 0{,}1$ м, $h = 0{,}24$ м, $\rho_2 = 1000$ кг/м³. <b>Найти:</b> $\rho_1$." "\n"

@@ -16,6 +16,7 @@
       throwOnError: false,
       ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "input"],
     });
+    fitMath(el);
   }
   // Рендерим только то, что добавили, и один раз на пачку изменений: раньше каждая правка
   // (ползунок симуляции, таймер, подгрузка карточки) заставляла KaTeX заново обходить весь экран.
@@ -88,6 +89,15 @@
   }
 
   // ───── мелочи
+  // Формула шире экрана телефона: сначала ужимаем шрифт (не мельче 70%), и только если всё равно не влезла — листается вбок
+  function fitMath(el) {
+    for (const d of el.querySelectorAll(".katex-display")) {
+      if (d.dataset.fit || !d.clientWidth || d.scrollWidth <= d.clientWidth + 1) continue;
+      const fs = parseFloat(getComputedStyle(d).fontSize);
+      d.style.fontSize = Math.max(0.7, (d.clientWidth - 2) / d.scrollWidth) * fs + "px";
+      d.dataset.fit = 1;
+    }
+  }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Таблица из <pre>: столбцы разделены двумя и более пробелами. Если в первой строке
   // нечисловые подписи — это шапка столбцов, иначе подписи стоят в первом столбце.
