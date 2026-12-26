@@ -1,20 +1,43 @@
 /* Симуляции по механике */
-.sim-canvas { width: 100%; display: block; border-radius: 14px; background: #fbfcfe; touch-action: pan-y; }
+.sim-live, .sim-wrap, .sim-embed { display: flex; flex-direction: column; gap: 14px; }
+.sim-stage { padding: 10px 10px 12px; gap: 8px; }
+/* сцена остаётся на виду, пока двигаешь ползунки */
+@media (min-height: 620px) { .sim-stage { position: sticky; top: 0; z-index: 3; box-shadow: 0 6px 18px rgba(30, 41, 59, .10); } }
+.sim-canvas { width: 100%; display: block; border-radius: 14px; touch-action: pan-y;
+  background: linear-gradient(rgba(99, 125, 180, .07) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(99, 125, 180, .07) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(#ffffff, #f1f5fd); }
+.sim-time { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 0 4px; }
+.sim-time .sim-seek { flex: 1; min-width: 0; }
+.sim-time.endless .sim-seek { display: none; }
+.sim-clock { font-size: 14px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; white-space: nowrap; }
+.sim-time.still { visibility: hidden; }
+.sim-ctrl .btn:disabled { opacity: .45; }
+.sim-clock:empty { display: none; }
+.sim-time.endless .sim-clock { flex: 1; text-align: center; }
 .sim-ctrl { display: flex; gap: 6px; }
-.sim-ctrl .btn { flex: 1; white-space: nowrap; min-height: 42px; padding: 0 8px; font-size: 14px; border-radius: 14px; }
+.sim-ctrl .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; min-height: 42px; padding: 0 6px; font-size: 14px; border-radius: 14px; }
 .sim-ctrl .btn.on { background: var(--violet-soft); border-color: var(--violet); color: #5b21b6; }
-.sim-params { gap: 4px; }
+.sim-params { gap: 2px; }
 .sim-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; padding: 6px 0; }
 .sim-lab { font-size: 15px; font-weight: 700; }
-.sim-val { font-size: 15px; color: var(--blue); white-space: nowrap; }
-.sim-row input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--blue); height: 28px; margin: 0; }
+.sim-val { font-size: 16px; color: var(--blue); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sim-slide { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sim-seg { grid-column: 1 / -1; margin-top: 4px; }
+.sim-step { flex: 0 0 38px; height: 38px; border: 0; border-radius: 12px; background: var(--blue-soft); color: #2447b8; font-size: 20px; font-weight: 800; line-height: 1; padding: 0; touch-action: manipulation; }
+.sim-step:active { transform: scale(.92); }
+.sim-step:disabled { opacity: .4; }
+.sim-live input[type=range] { --f: 0%; -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 34px; margin: 0; background: transparent; touch-action: pan-y; cursor: pointer; }
+.sim-live input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(var(--blue), var(--blue)) 0 / var(--f) 100% no-repeat, var(--line); }
+.sim-live input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; border: 3px solid var(--blue); box-shadow: 0 2px 6px rgba(30, 41, 59, .25); transition: transform .12s; }
+.sim-live input[type=range]:active::-webkit-slider-thumb { transform: scale(1.18); }
+.sim-live input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(var(--blue), var(--blue)) 0 / var(--f) 100% no-repeat, var(--line); }
+.sim-live input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--blue); }
+.sim-live .sim-time .sim-seek { height: 28px; }
+.sim-live .sim-time .sim-seek::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -6px; border-color: var(--violet); }
+.sim-live .sim-time .sim-seek::-webkit-slider-runnable-track { background: linear-gradient(var(--violet), var(--violet)) 0 / var(--f) 100% no-repeat, var(--line); }
 .sim-rows { display: flex; flex-direction: column; gap: 8px; }
-.sim-r { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.4; }
+.sim-r { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .sim-k { flex: 0 0 48px; font-weight: 800; color: var(--violet); }
 .sim-note { font-size: 13px; }
-.sim-wrap { display: flex; flex-direction: column; gap: 14px; }
 .sim-cond { font-size: 15px; line-height: 1.45; background: var(--blue-soft); border-radius: 12px; padding: 10px 12px; }
 .sim-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45; }
 .sim-steps .katex-display { margin: 6px 0; overflow-x: auto; overflow-y: hidden; }
-.sim-embed { display: flex; flex-direction: column; gap: 14px; }
-.sim-embed .card { box-shadow: none; }

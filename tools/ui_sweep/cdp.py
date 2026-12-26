@@ -2,18 +2,19 @@
 import asyncio, base64, json, os, subprocess, sys, tempfile, time
 import aiohttp
 CHROME = os.environ.get("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
+PORT = int(os.environ.get("CDP_PORT", 9333))   # разные порты — можно запускать проверки параллельно
 OUT = os.path.join(tempfile.gettempdir(), "ui_sweep_shots")
 os.makedirs(OUT, exist_ok=True)
 
 class Browser:
-    async def start(self, w=400, h=860):
-        self.proc = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", "--remote-debugging-port=9333",
+    async def start(self, w=400, h=860, port=PORT):
+        self.proc = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", f"--remote-debugging-port={port}",
                                       f"--user-data-dir={tempfile.mkdtemp()}", f"--window-size={w},{h}", "--hide-scrollbars", "about:blank"],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.s = aiohttp.ClientSession()
         for _ in range(50):
             try:
-                tabs = await (await self.s.get("http://127.0.0.1:9333/json")).json(); break
+                tabs = await (await self.s.get(f"http://127.0.0.1:{port}/json")).json(); break
             except Exception: await asyncio.sleep(0.2)
         page = [t for t in tabs if t["type"] == "page"][0]
         self.ws = await self.s.ws_connect(page["webSocketDebuggerUrl"], max_msg_size=0)

@@ -843,6 +843,12 @@ async def test_reminders() -> None:
 async def main() -> None:
     tmp = tempfile.mkdtemp(prefix="physbot-test-")
     core.DB_PATH = os.path.join(tmp, "stats.db")
+    # временной базе не нужна запись «насквозь» на диск: тысячи ответов проходят за минуту, а не за полчаса
+    def fast_connect():
+        c = sqlite3.connect(core.DB_PATH)
+        c.execute("PRAGMA synchronous=OFF")
+        return c
+    core.connect = fast_connect
     bot.init_db()
     bot.init_db()  # повторный запуск на существующей базе не должен падать
     rng = random.Random(42)

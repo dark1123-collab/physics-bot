@@ -66,11 +66,14 @@ async def run(w, h, only=None):
         await b.goto(HOME.format(uid=uid), 2.2)
         ok = True
         for st in steps:
-            r = await b.js(st)
+            for _ in range(20):   # кнопка может появиться позже (сеть, загруженная машина)
+                r = await b.js(st)
+                if r is not False: break
+                await asyncio.sleep(0.4)
             if r is False or (isinstance(r, str) and r.startswith("JSERR")): ok = False; break
             await asyncio.sleep(0.9)
         await asyncio.sleep(0.5)
-        probs = await b.js(CHECK) if ok else ["STEP-FAILED"]
+        probs = await b.js(CHECK) if ok else [f"STEP-FAILED {r} на шаге {st[:90]} | экран: " + str(await b.text())[:120]]
         ev = json.loads(await b.js("JSON.stringify(window.__events||[])"))
         probs += [e for e in ev if e.startswith("ERR")]
         if probs: found[name] = probs
@@ -86,4 +89,4 @@ async def main():
         print(f"===== {w}px: проблем на {len(found)} экранах", flush=True)
         for k, v in found.items():
             print(" ", k); [print("    ", x) for x in v]
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

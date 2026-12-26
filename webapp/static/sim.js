@@ -4,8 +4,7 @@
 (function () {
   "use strict";
   const G = 10;
-  const C = { ink: "#1e293b", muted: "#8a94a6", line: "#e5e9f2", blue: "#3b6cf6", blueSoft: "#e0e9ff",
-    violet: "#7c3aed", violetSoft: "#ede4ff", red: "#dc2626", green: "#16a34a", wood: "#d6a35c", woodDark: "#9a6a2c" };
+  const C = { ink: "#1e293b", muted: "#64748b", blue: "#2f5fe8", violet: "#7c3aed", red: "#dc2626", green: "#15803d" };
 
   // 0.5 → «0,5»; в LaTeX запятая в фигурных скобках, чтобы не было пробела
   function fmt(x, d) {
@@ -18,52 +17,155 @@
   const deg = (r) => (r * 180) / Math.PI;
   const rad = (a) => (a * Math.PI) / 180;
 
+  const texCache = new Map();   // одни и те же формулы при движении ползунка заново не верстаем
   function tex(s, display) {
     if (window.katex) {
-      try { return window.katex.renderToString(s, { displayMode: !!display, throwOnError: false }); } catch (e) { /* ниже */ }
+      const key = (display ? "d" : "i") + s;
+      let h = texCache.get(key);
+      if (h) return h;
+      try { h = window.katex.renderToString(s, { displayMode: !!display, throwOnError: false }); if (texCache.size > 600) texCache.clear(); texCache.set(key, h); return h; } catch (e) { /* ниже */ }
     }
     return display ? `$$${s}$$` : `$${s}$`;
   }
 
   // ---------- общие кусочки рисования ----------
-  function arrow(ctx, x1, y1, x2, y2, color, w) {
-    const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1);
-    if (L < 2) return;
-    const hl = Math.min(10, L * 0.45);
-    ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = w || 2.5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - hl * 0.6 * Math.cos(a), y2 - hl * 0.6 * Math.sin(a)); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 - hl * Math.cos(a - 0.4), y2 - hl * Math.sin(a - 0.4));
-    ctx.lineTo(x2 - hl * Math.cos(a + 0.4), y2 - hl * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+  // Сцена рисуется в условных пикселях 330×250 и масштабируется под экран: на любом телефоне раскладка одинаковая.
+  const VW = 330, VH = 250;
+  // число для «живого» счётчика: знаков после запятой всегда поровну — текст не дёргается (1,90 → 2,00, а не 1,9 → 2)
+  function lv(x, d) {
+    if (!isFinite(x)) return "—";
+    if (Math.abs(x) < 0.5 * Math.pow(10, -d)) x = 0;
+    return Number(x).toFixed(d).replace("-", "−").replace(".", ",");
   }
-  function label(ctx, text, x, y, color, align) {
-    ctx.fillStyle = color || C.ink; ctx.font = "700 13px Nunito, system-ui, sans-serif";
-    ctx.textAlign = align || "left"; ctx.textBaseline = "middle"; ctx.fillText(text, x, y);
+  // плавный переход масштаба и положения сцены, когда меняются величины
+  function ease(ctx, name, val) {
+    const cam = ctx._cam;
+    if (!cam || !isFinite(val)) return val;
+    if (cam[name] === undefined || !isFinite(cam[name])) return (cam[name] = val);
+    const d = val - cam[name];
+    if (Math.abs(d) <= 1e-3 * Math.max(1, Math.abs(val))) return (cam[name] = val);
+    ctx._moving = true;
+    return (cam[name] += d * ctx._f);
+  }
+  // надпись: «F_{тр}» — нижний индекс, цифры одинаковой ширины, белый контур, не вылезает за край сцены
+  let widths = new Map();
+  function runs(ctx, s) {
+    const out = [];
+    for (const part of String(s).split(/(_\{[^}]*\})/)) {
+      if (!part) continue;
+      const sub = part.startsWith("_{"), font = sub ? "700 10px Nunito, system-ui, sans-serif" : "700 13px Nunito, system-ui, sans-serif";
+      for (const str of (sub ? part.slice(2, -1) : part).split(/(\d)/)) {
+        if (!str) continue;
+        const digit = /^\d$/.test(str), key = font + (digit ? "0" : str);
+        let w = widths.get(key);
+        if (w === undefined) { ctx.font = font; w = ctx.measureText(digit ? "0" : str).width; if (widths.size > 2000) widths.clear(); widths.set(key, w); }
+        out.push({ str, font, dy: sub ? 4 : 0, w, digit });
+      }
+    }
+    return out;
+  }
+  const textWidth = (ctx, s) => runs(ctx, s).reduce((a, r) => a + r.w, 0);
+  function label(ctx, s, x, y, color, align, moving) {
+    const rs = runs(ctx, s), w = rs.reduce((a, r) => a + r.w, 0);
+    let x0 = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+    x0 = Math.max(5, Math.min(VW - 5 - w, x0)); y = Math.max(10, Math.min(VH - 10, y));
+    if (!moving && ctx._now) ctx._now.push([x0, y, w]);
+    if (ctx._labels) ctx._labels.push([s, x0, y, w]);   // автопроверка ищет наложения
+    ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.fillStyle = color || C.ink;
+    for (const pass of ["strokeText", "fillText"]) {
+      let cx = x0;
+      for (const r of rs) { ctx.font = r.font; ctx.textAlign = r.digit ? "center" : "left"; ctx[pass](r.str, r.digit ? cx + r.w / 2 : cx, y + r.dy); cx += r.w; }
+    }
+    ctx.textAlign = "left";
+  }
+  // показания приборов: строки [имя, значение, знаков, единица, цвет, наибольшее значение]; начало строки не двигается
+  function hud(ctx, rows, x, y, right) {
+    if (right) x = VW - x - Math.max(...rows.map(([n, v, d, u, , mx]) => textWidth(ctx, `${n} = ${lv(-Math.abs(mx === undefined ? v : mx), d)}${u ? " " + u : ""}`)));
+    rows.forEach(([n, v, d, u, c], i) => label(ctx, `${n} = ${lv(v, d)}${u ? " " + u : ""}`, x, y + i * 19, c || C.ink));
+  }
+  function arrow(ctx, x1, y1, x2, y2, color, w) {
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    if (!(L > 1)) return;
+    const a = Math.atan2(y2 - y1, x2 - x1), hl = Math.min(10, L * 0.55), lw = Math.min(w || 2.5, 0.6 + L * 0.12), c = Math.cos(a), s = Math.sin(a);
+    const draw = (grow, col) => {
+      ctx.strokeStyle = ctx.fillStyle = col; ctx.lineCap = ctx.lineJoin = "round";
+      ctx.lineWidth = lw + grow; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - hl * 0.8 * c, y2 - hl * 0.8 * s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - hl * Math.cos(a - 0.42), y2 - hl * Math.sin(a - 0.42));
+      ctx.lineTo(x2 - hl * 0.78 * c, y2 - hl * 0.78 * s); ctx.lineTo(x2 - hl * Math.cos(a + 0.42), y2 - hl * Math.sin(a + 0.42)); ctx.closePath();
+      ctx.fill(); if (grow) { ctx.lineWidth = grow; ctx.stroke(); }
+    };
+    draw(2.5, "rgba(255,255,255,.85)"); draw(0, color);
+  }
+  // вектор с подписью у конца; side: число — подпись сбоку от стрелки (вправо/влево по ходу), "tip" — продолжением стрелки
+  function vec(ctx, x, y, dx, dy, color, name, side) {
+    const L = Math.hypot(dx, dy);
+    if (!(L > 1)) return;
+    arrow(ctx, x, y, x + dx, y + dy, color);
+    if (!name || L < 4) return;
+    let lx = x + dx + (dx / L) * 11 + (Math.abs(dx) < L * 0.3 ? 12 : 0), ly = y + dy + (dy / L) * 9 - (Math.abs(dy) < L * 0.3 ? 11 : 0);
+    if (side === "tip") { lx = x + dx + (dx / L) * (6 + textWidth(ctx, name) / 2); ly = y + dy + (dy / L) * 11; }
+    else if (side) { lx = x + dx * 0.8 - (dy / L) * side; ly = y + dy * 0.8 + (dx / L) * side; }
+    if (free(ctx, name, lx, ly)) label(ctx, name, lx, ly, color, "center", true);
+  }
+  // подпись стрелки не ложится поверх постоянных надписей (их места известны с прошлого кадра)
+  function free(ctx, s, x, y) {
+    const w = textWidth(ctx, s); x = clamp(x - w / 2, 5, VW - 5 - w); y = clamp(y, 10, VH - 10);
+    return !(ctx._was || []).some(([x2, y2, w2]) => Math.min(x + w, x2 + w2) - Math.max(x, x2) > 1 && Math.abs(y - y2) < 11);
+  }
+  function line(ctx, pts, color, w, dash) {
+    ctx.strokeStyle = color; ctx.lineWidth = w || 1.6; ctx.lineCap = ctx.lineJoin = "round"; ctx.setLineDash(dash || []);
+    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.setLineDash([]);
+  }
+  const dashed = (ctx, pts, color) => line(ctx, pts, color || C.muted, 1.2, [3, 4]);
+  function hatch(ctx, x1, x2, y, dir) {
+    ctx.strokeStyle = "rgba(100,116,139,.55)"; ctx.lineWidth = 1.1; ctx.lineCap = "round"; ctx.beginPath();
+    for (let x = x1 + 9; x <= x2; x += 9) { ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 6 * dir); }
+    ctx.stroke();
   }
   function ground(ctx, y, x1, x2) {
-    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-    ctx.lineWidth = 1.2; ctx.strokeStyle = C.muted;
-    for (let x = x1 + 4; x < x2; x += 10) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y + 7); ctx.stroke(); }
+    const g = ctx.createLinearGradient(0, y, 0, y + 12);
+    g.addColorStop(0, "rgba(148,163,184,.30)"); g.addColorStop(1, "rgba(148,163,184,0)");
+    ctx.fillStyle = g; ctx.fillRect(x1, y, x2 - x1, 12); hatch(ctx, x1, x2, y, 1); line(ctx, [[x1, y], [x2, y]], C.ink, 2);
   }
-  function ceiling(ctx, x, y, w) {
-    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x + w / 2, y); ctx.stroke();
-    ctx.lineWidth = 1.2; ctx.strokeStyle = C.muted;
-    for (let xx = x - w / 2 + 6; xx <= x + w / 2; xx += 10) { ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx - 7, y - 7); ctx.stroke(); }
+  function ceiling(ctx, x, y, w) { hatch(ctx, x - w / 2, x + w / 2, y, -1); line(ctx, [[x - w / 2, y], [x + w / 2, y]], C.ink, 2.2); }
+  const SKIN = { wood: ["#f6d7a3", "#d29b54", "#8f5f22"], blue: ["#eaf0ff", "#a8c2ff", "#3b6cf6"], violet: ["#f3ecff", "#cbb2ff", "#7c3aed"], steel: ["#f1f5f9", "#a3b1c6", "#475569"] };
+  function rr(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
-  function block(ctx, cx, cy, w, h, ang) {
+  // тело: центр, размеры, материал, поворот, подпись
+  function body(ctx, cx, cy, w, h, kind, ang, name) {
+    const [a, b, edge] = SKIN[kind || "wood"];
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang || 0);
-    ctx.fillStyle = C.wood; ctx.strokeStyle = C.woodDark; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.fill(); ctx.stroke(); ctx.restore();
+    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, a); g.addColorStop(1, b);
+    ctx.save(); ctx.shadowColor = "rgba(15,23,42,.22)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2; ctx.fillStyle = g; rr(ctx, -w / 2, -h / 2, w, h, 4); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = edge; ctx.lineWidth = 1.6; rr(ctx, -w / 2, -h / 2, w, h, 4); ctx.stroke();
+    ctx.restore();
+    if (name) label(ctx, name, cx, cy, edge, "center");
   }
-  function ball(ctx, x, y, r, color) {
-    ctx.fillStyle = color || C.blue; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.3, 0, 2 * Math.PI); ctx.fill();
+  function ball(ctx, x, y, r, kind) {
+    const [a, b] = { red: ["#ff9a8f", "#c81e1e"], blue: ["#a9c3ff", "#2852d8"], violet: ["#d6c0ff", "#6421d6"], ink: ["#94a3b8", "#1e293b"] }[kind || "red"];
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, a); g.addColorStop(1, b);
+    ctx.save(); ctx.shadowColor = "rgba(15,23,42,.25)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
   }
-  function trail(ctx, pts, color) {
-    if (pts.length < 2) return;
-    ctx.strokeStyle = color || C.violet; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
-    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.setLineDash([]);
+  function surface(ctx, build) {   // опорная поверхность: полусфера, клин, стол
+    const g = ctx.createLinearGradient(0, 40, 0, VH); g.addColorStop(0, "#eef3ff"); g.addColorStop(1, "#cfdcff");
+    ctx.fillStyle = g; ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath(); build(); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
+  // след: точка не чаще раза в 12 мс — тысячи точек на кадр не рисуем
+  function Trail(x, y) {
+    const pts = [[x, y]]; let last = -1;
+    return { add(t, x1, y1) { if (t - last >= 0.012) { last = t; pts.push([x1, y1]); } },
+      draw(ctx, X, Y, x1, y1) { line(ctx, [...pts, [x1, y1]].map(([a, b]) => [X(a), Y(b)]), "rgba(124,58,237,.75)", 2, [1, 5]); } };
+  }
+  // полоса энергии: сколько кинетической и сколько потенциальной
+  function energy(ctx, x, y, w, ek, ep) {
+    const f = ek + ep > 0 ? Math.max(0, Math.min(1, ek / (ek + ep))) : 0;
+    ctx.fillStyle = SKIN.violet[1]; rr(ctx, x, y, w, 8, 4); ctx.fill();
+    ctx.save(); rr(ctx, x, y, w, 8, 4); ctx.clip(); ctx.fillStyle = C.blue; ctx.fillRect(x, y, w * f, 8); ctx.restore();
+    label(ctx, "E_{к}", x - 7, y + 3, C.blue, "right"); label(ctx, "E_{п}", x + w + 7, y + 3, C.violet);
+  }
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   // ---------- 1. Брусок на гладкой полусфере ----------
   const hemisphere = {
@@ -106,57 +208,53 @@
     },
     create(p) {
       const s = this.solve(p), R = p.R;
-      const st = { th: s.instant ? 0 : 0.03, w: p.v0 / R, onSurf: !s.instant, x: 0, y: R, vx: p.v0, vy: 0, done: false, path: [], detach: null, t: 0 };
-      if (!st.onSurf) st.detach = [0, R];
+      const st = { th: s.instant ? 0 : 0.03, w: p.v0 / R, on: !s.instant, x: 0, y: R, vx: p.v0, vy: 0, t: 0, done: false, tOff: s.instant ? 0 : null };
+      if (st.on) { st.x = R * Math.sin(st.th); st.y = R * Math.cos(st.th); }
+      const tr = Trail(st.x, st.y);
       return {
-        duration: 0,
+        get t() { return st.t; }, get done() { return st.done; }, get end() { return { x: st.x, y: st.y }; },
         step(dt) {
           if (st.done) return;
           st.t += dt;
-          if (st.onSurf) {
-            // по поверхности: θ'' = (g/R) sinθ
-            st.w += (G / R) * Math.sin(st.th) * dt; st.th += st.w * dt;
+          if (st.on) {
+            st.w += (G / R) * Math.sin(st.th) * dt; st.th += st.w * dt;   // θ'' = (g/R) sinθ
+            st.x = R * Math.sin(st.th); st.y = R * Math.cos(st.th);
             if (st.w * st.w * R >= G * Math.cos(st.th)) {
-              st.onSurf = false; const v = st.w * R;
-              st.x = R * Math.sin(st.th); st.y = R * Math.cos(st.th);
-              st.vx = v * Math.cos(st.th); st.vy = -v * Math.sin(st.th); st.detach = [st.x, st.y];
-            } else { st.x = R * Math.sin(st.th); st.y = R * Math.cos(st.th); }
-          } else {
-            st.vy -= G * dt; st.x += st.vx * dt; st.y += st.vy * dt;
-            if (st.y <= 0) { st.y = 0; st.done = true; }
-          }
-          st.path.push([st.x, st.y]);
-        },
-        get done() { return st.done; },
-        get pos() { return [st.x, st.y]; },
-        draw(ctx, W, H) {
-          const right = Math.max(s.land, R) + 0.4, left = R + 0.3, top = R + 0.5;
-          const k = Math.min((W - 30) / (left + right), (H - 40) / top);
-          const ox = 15 + left * k, oy = H - 22;
-          const X = (x) => ox + x * k, Y = (y) => oy - y * k;
-          ground(ctx, oy, 6, W - 6);
-          ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(ox, oy, R * k, Math.PI, 2 * Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, Y(R + 0.3)); ctx.stroke();
-          if (st.detach) {
-            const [dx, dy] = st.detach;
-            ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(X(dx), Y(dy)); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(X(dx), Y(dy)); ctx.lineTo(X(-R - 0.2), Y(dy)); ctx.stroke();
-            ctx.setLineDash([]);
-            label(ctx, `h = ${fmt(s.h, 2)} м`, X(-R - 0.15), Y(dy) - 10, C.violet);
-            if (dx > 0.01) {
-              const a = Math.atan2(dx, dy);
-              ctx.strokeStyle = C.violet; ctx.lineWidth = 1.5; ctx.beginPath();
-              ctx.arc(ox, oy, Math.min(34, R * k * 0.35), -Math.PI / 2, -Math.PI / 2 + a); ctx.stroke();
-              label(ctx, "α", ox + 8, oy - Math.min(34, R * k * 0.35) - 10, C.violet);
+              st.on = false; st.tOff = st.t; const v = st.w * R;
+              st.vx = v * Math.cos(st.th); st.vy = -v * Math.sin(st.th);
             }
+          } else {
+            const back = st.y + st.vy * dt - (G * dt * dt) / 2;
+            st.x += st.vx * dt; st.y = back; st.vy -= G * dt;
+            if (st.y <= 0) { st.x -= (st.vx * st.y) / st.vy; st.y = 0; st.done = true; }
           }
-          ctx.setLineDash([]);
-          trail(ctx, st.path.map(([x, y]) => [X(x), Y(y)]));
-          const px = X(st.x), py = Y(st.y), n = st.onSurf ? [Math.sin(st.th), -Math.cos(st.th)] : [0, 0];
-          ball(ctx, px + n[0] * 8, py + n[1] * 8, 8, C.red);
-          if (st.done) label(ctx, `s = ${fmt(s.land, 2)} м`, px, oy - 30, C.ink, "center");
+          tr.add(st.t, st.x, st.y);
+        },
+        draw(ctx) {
+          const left = R + 0.3, right = Math.max(s.land, R) + 0.35;
+          const k = ease(ctx, "k", Math.min((VW - 24) / (left + right), (VH - 74) / R));
+          const ox = ease(ctx, "ox", (VW - (left + right) * k) / 2 + left * k), oy = VH - 28;
+          const X = (x) => ox + x * k, Y = (y) => oy - y * k;
+          ground(ctx, oy, 6, VW - 6);
+          surface(ctx, () => ctx.arc(ox, oy, R * k, Math.PI, 2 * Math.PI));
+          // место отрыва: бледно с самого начала, ярко — когда тело оторвалось
+          ctx.globalAlpha = st.on ? 0.35 : clamp(0.35 + (st.t - st.tOff) * 2.5, 0.35, 1);
+          const dx = R * Math.sin(s.th), a = s.th, ra = Math.min(32, R * k * 0.4);
+          dashed(ctx, [[ox, oy], [ox, Y(R)]]); dashed(ctx, [[ox, oy], [X(dx), Y(s.h)]]); dashed(ctx, [[X(dx), Y(s.h)], [X(-R) - 8, Y(s.h)]]);
+          arrow(ctx, X(-R) - 6, oy, X(-R) - 6, Y(s.h), C.violet, 1.6);
+          label(ctx, `h = ${fmt(s.h, 2)} м`, X(-R) - 4, Y(s.h) - 11, C.violet, "center");
+          if (a > 0.05) { ctx.strokeStyle = C.violet; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ox, oy, ra, -Math.PI / 2, -Math.PI / 2 + a); ctx.stroke(); label(ctx, "α", ox + Math.sin(a / 2) * (ra + 10), oy - Math.cos(a / 2) * (ra + 10), C.violet, "center"); }
+          ctx.globalAlpha = 1;
+          tr.draw(ctx, X, Y, st.x, st.y);
+          const r = 8, off = r, nx = st.on ? Math.sin(st.th) : Math.sin(s.th), ny = st.on ? Math.cos(st.th) : Math.cos(s.th);
+          const land = st.on ? 1 : clamp(st.y / Math.max(s.h, 0.01), 0, 1);   // к моменту падения сдвиг от поверхности плавно становится вертикальным
+          const px = X(st.x) + nx * off * land, py = Y(st.y) - (ny * land + (1 - land)) * off;
+          const v = st.on ? st.w * R : Math.hypot(st.vx, st.vy), cx = st.on ? Math.cos(st.th) * v : st.vx, cy = st.on ? -Math.sin(st.th) * v : st.vy;
+          const N = st.on ? Math.max(0, Math.cos(st.th) - (st.w * st.w * R) / G) : 0;
+          if (!st.done) { vec(ctx, px, py, 0, 34, C.red, "mg"); vec(ctx, px, py, nx * 34 * N, -ny * 34 * N, C.green, "N"); vec(ctx, px, py, cx * 8, -cy * 8, C.blue, "v"); }
+          ball(ctx, px, py, r, "red");
+          if (st.done) label(ctx, `s = ${fmt(s.land, 2)} м`, px, oy + 17, C.ink, "center");
+          hud(ctx, [["v", v, 2, "м/с", C.blue, 10], ["N/mg", N, 2, "", C.green, 1]], 10, 16, true);
         },
       };
     },
@@ -204,64 +302,75 @@
       return { rows, task, steps, note: "Почти вся энергия пули уходит в тепло: доля M/(m + M) близка к единице, когда брусок намного тяжелее пули." };
     },
     create(p) {
-      const s = this.solve(p), L = p.L;
-      // пуля летит в замедленном виде 0,6 с, потом удар
-      const st = { t: 0, phase: "bullet", a: 0, w: 0, x: 0, y: -L, vx: 0, vy: 0, done: false, path: [], maxA: 0 };
+      const s = this.solve(p), L = p.L, HIT = 0.6;
+      const st = { t: 0, phase: "bullet", a: 0, w: 0, x: 0, y: -L, vx: 0, vy: 0, done: false, lo: 0, hi: 0, tr: null };
+      const pos = () => { st.x = L * Math.sin(st.a); st.y = -L * Math.cos(st.a); };
       return {
+        st, noClock: true, get endless() { return s.mode !== "slack"; }, start: HIT, mode: s.mode,
+        get t() { return st.t; }, get done() { return st.done; }, get end() { return { a: st.hi }; },
+        carry(o) {   // меняются числа — брусок продолжает качаться, а не начинает заново
+          if (o.st.phase !== "rope" || !o.endless || s.mode === "slack") return false;
+          st.t = o.t; st.phase = "rope"; let a = o.st.a;
+          if (s.mode === "swing") {
+            a = Math.atan2(Math.sin(a), Math.cos(a)); if (o.ang) a *= s.ang / o.ang; a = clamp(a, -s.ang, s.ang);
+            st.hi = o.mode === "swing" && o.ang ? o.st.hi * s.ang / o.ang : Math.max(a, 0); st.lo = o.mode === "swing" && o.ang ? o.st.lo * s.ang / o.ang : Math.min(a, 0);
+          } else { st.lo = Math.min(0, o.st.lo); st.hi = Math.max(a, o.st.hi); }
+          const w2 = (s.u * s.u) / (L * L) - ((2 * G) / L) * (1 - Math.cos(a));
+          st.a = a; st.w = Math.sqrt(Math.max(0, w2)) * (s.mode === "swing" && o.st.w < 0 ? -1 : 1); pos();
+          return true;
+        },
+        ang: s.ang,
         step(dt) {
           if (st.done) return;
           st.t += dt;
-          if (st.phase === "bullet") {
-            if (st.t >= 0.6) { st.phase = "rope"; st.w = s.u / L; }
-            return;
-          }
+          if (st.phase === "bullet") { if (st.t >= HIT) { st.phase = "rope"; st.w = s.u / L; } return; }
           if (st.phase === "rope") {
-            st.w += -(G / L) * Math.sin(st.a) * dt; st.a += st.w * dt;
-            st.maxA = Math.max(st.maxA, Math.abs(st.a));
-            st.x = L * Math.sin(st.a); st.y = -L * Math.cos(st.a);
-            const tens = st.w * st.w * L + G * Math.cos(st.a);
-            if (tens < (s.mode === "loop" ? -0.05 * G : 0)) { st.phase = "free"; st.vx = st.w * L * Math.cos(st.a); st.vy = st.w * L * Math.sin(st.a); }
-            if (st.t > 0.6 + 12) st.done = true;
-          } else if (st.phase === "free") {
-            st.vy -= G * dt; st.x += st.vx * dt; st.y += st.vy * dt;
-            if (Math.hypot(st.x, st.y) >= L && st.vy < 0 && st.y < 0) { st.done = true; }
-            if (st.y < -L * 1.05) st.done = true;
+            st.w += -(G / L) * Math.sin(st.a) * dt; st.a += st.w * dt; pos();
+            st.lo = Math.min(st.lo, st.a); st.hi = Math.max(st.hi, st.a);
+            if (s.mode === "slack" && st.w * st.w * L + G * Math.cos(st.a) < 0) { st.phase = "free"; st.vx = st.w * L * Math.cos(st.a); st.vy = st.w * L * Math.sin(st.a); st.tr = Trail(st.x, st.y); }
+          } else {
+            st.vy -= G * dt; st.x += st.vx * dt; st.y += st.vy * dt; st.tr.add(st.t, st.x, st.y);
+            if (Math.hypot(st.x, st.y) >= L && st.vy < 0) st.done = true;
           }
-          if (st.phase !== "bullet") st.path.push([st.x, st.y]);
         },
-        get done() { return st.done; },
-        draw(ctx, W, H) {
-          const reach = L + 0.25;
-          const swing = s.mode === "swing";
-          const k = swing ? Math.min((W - 40) / (2 * L + 0.6), (H - 70) / L) : Math.min((W - 40) / (2 * reach + 0.6), (H - 30) / (2 * reach));
-          const ox = W / 2 + 0.3 * k, py0 = swing ? 22 : 18 + reach * k;
-          const X = (x) => ox + x * k, Y = (y) => py0 - y * k;
-          ceiling(ctx, ox, py0, 70);
-          // пунктир — исходное положение нити и уровень подъёма
-          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0), Y(-L - 0.15)); ctx.stroke();
-          if (s.mode === "swing" && st.phase !== "bullet") {
-            const hy = Y(-L + s.h);
-            ctx.beginPath(); ctx.moveTo(X(-0.25), Y(-L)); ctx.lineTo(X(L * 0.9), Y(-L)); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(X(-0.25), hy); ctx.lineTo(X(L * 0.9), hy); ctx.stroke();
-            ctx.setLineDash([]);
-            arrow(ctx, X(-0.2), Y(-L), X(-0.2), hy, C.violet, 1.6); label(ctx, "h", X(-0.2) - 12, (Y(-L) + hy) / 2, C.violet, "center");
+        draw(ctx) {
+          const swing = s.mode === "swing", bw = 26 + 8 * Math.sqrt(p.M), bh = bw * 0.68;
+          const half = swing ? Math.max(L * Math.sin(Math.min(s.ang, Math.PI / 2)), 0.35 * L) : L;
+          const k = ease(ctx, "k", swing ? Math.min((VW / 2 - 44) / half, (VH - 78) / L) : (VH - 62) / (2 * L + 0.1));
+          const ox = ease(ctx, "ox", VW / 2 + 12), oy = ease(ctx, "oy", swing ? Math.max(24, (VH - L * k - bh) / 2) : 14 + L * k);
+          const X = (x) => ox + x * k, Y = (y) => oy - y * k, bx = X(st.x), by = Y(st.y);
+          dashed(ctx, [[ox, oy], [ox, Y(-L) + bh]]);
+          if (st.phase !== "bullet") {   // дуга, которую брусок уже прошёл
+            ctx.strokeStyle = "rgba(124,58,237,.75)"; ctx.lineWidth = 2; ctx.setLineDash([1, 5]); ctx.lineCap = "round"; ctx.beginPath();
+            ctx.arc(ox, oy, L * k, Math.PI / 2 - Math.min(st.hi, st.lo + 2 * Math.PI), Math.PI / 2 - st.lo); ctx.stroke(); ctx.setLineDash([]);
           }
-          ctx.setLineDash([]);
-          trail(ctx, st.path.map(([x, y]) => [X(x), Y(y)]));
-          const bw = Math.max(30, Math.min(56, 22 + p.M * 7)), bh = bw * 0.7;
-          const bx = X(st.x), by = Y(st.y) + bh / 2;
-          if (st.phase !== "free") { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(st.x), Y(st.y)); ctx.stroke(); }
-          else { ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.quadraticCurveTo((X(0) + bx) / 2, (Y(0) + by) / 2 + 20, bx, by - bh / 2); ctx.stroke(); ctx.setLineDash([]); }
-          block(ctx, bx, by, bw, bh, st.phase === "rope" ? st.a : 0);
+          if (swing) {
+            ctx.globalAlpha = st.phase === "bullet" ? 0 : clamp((st.t - HIT) * 2, 0, 1);
+            const hy = Y(-L + s.h), hx = X(half) + 16;
+            dashed(ctx, [[ox, Y(-L)], [hx + 5, Y(-L)]]); dashed(ctx, [[ox, hy], [hx + 5, hy]]);
+            arrow(ctx, hx, Y(-L), hx, hy, C.violet, 1.6); const hl = Math.min(hy - 12, Y(-L) - 14); label(ctx, `h = ${fmt(s.h * 100, 1)} см`, ...(s.ang > rad(65) ? [10, 36, C.violet] : [VW - 8, hl, C.violet, "right"]));
+            ctx.strokeStyle = C.violet; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ox, oy, 30, Math.PI / 2 - s.ang, Math.PI / 2); ctx.stroke();
+            label(ctx, `α = ${fmt(deg(s.ang), 1)}°`, ox + 46 * Math.sin(Math.max(s.ang, 0.9)), oy + 14, C.violet); ctx.globalAlpha = 1;
+          }
+          if (st.tr) st.tr.draw(ctx, X, Y, st.x, st.y);
+          // нить: натянута или провисла
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ox, oy);
+          if (st.phase === "free") { const slack = Math.sqrt(Math.max(0, L * L - st.x * st.x - st.y * st.y)) * k * 0.6; ctx.quadraticCurveTo((ox + bx) / 2, (oy + by) / 2 + slack, bx, by); } else ctx.lineTo(bx, by);
+          ctx.stroke(); ceiling(ctx, ox, oy, 70);
+          const turn = st.phase === "rope" ? -st.a : st.phase === "free" ? -st.a : 0;
+          const cx = bx - Math.sin(turn) * bh / 2, cy = by + Math.cos(turn) * bh / 2;
+          body(ctx, cx, cy, bw, bh, "wood", turn, p.M >= 0.3 ? "M" : "");
           if (st.phase === "bullet") {
-            const frac = st.t / 0.6, sx = 14 + (bx - bw / 2 - 14) * frac;
-            ctx.fillStyle = C.ink; ctx.beginPath(); ctx.ellipse(sx, by, 7, 3, 0, 0, 2 * Math.PI); ctx.fill();
-            arrow(ctx, sx + 10, by - 14, sx + 40, by - 14, C.red, 2); label(ctx, `v = ${fmt(p.v, 0)} м/с`, sx + 4, by - 28, C.red);
-          } else if (st.t < 1.4) {
-            arrow(ctx, bx + bw / 2 + 4, by, bx + bw / 2 + 40, by, C.blue, 2.4); label(ctx, `u = ${fmt(s.u, 2)} м/с`, bx + bw / 2 + 4, by - 16, C.blue);
+            const f = st.t / HIT, sx = 14 + (bx - bw / 2 - 20) * f;
+            const g = ctx.createLinearGradient(sx - 40, 0, sx, 0); g.addColorStop(0, "rgba(220,38,38,0)"); g.addColorStop(1, "rgba(220,38,38,.55)");
+            ctx.fillStyle = g; ctx.fillRect(sx - 40, cy - 1.5, 38, 3); ctx.fillStyle = C.ink; ctx.beginPath(); ctx.ellipse(sx, cy, 7, 3, 0, 0, 2 * Math.PI); ctx.fill();
+          } else {
+            const vx = st.phase === "free" ? st.vx : st.w * L * Math.cos(st.a), vy = st.phase === "free" ? st.vy : st.w * L * Math.sin(st.a), q = Math.hypot(vx, vy) || 1;
+            vec(ctx, cx + (vx / q) * bw * 0.5, cy - (vy / q) * bw * 0.5, vx * 11, -vy * 11, C.blue, "u", "tip");
           }
-          if (s.mode === "swing" && st.maxA > 0.02) label(ctx, `α = ${fmt(deg(s.ang), 1)}°`, X(0) + 10, Y(0) + 22, C.violet);
+          const v = st.phase === "free" ? Math.hypot(st.vx, st.vy) : Math.abs(st.w * L);
+          if (st.phase === "bullet") label(ctx, `v = ${fmt(p.v, 0)} м/с`, 10, 16, C.red); else hud(ctx, [["u", v, 2, "м/с", C.blue]], 10, 16);
+          if (st.phase === "free") label(ctx, "нить провисла", VW - 10, 16, C.red, "right");
         },
       };
     },
@@ -300,26 +409,27 @@
       return { rows, task, steps, note: "Формула периода верна для малых углов. Поставь угол побольше — реальный период заметно длиннее. Масса на период не влияет." };
     },
     create(p) {
-      const L = p.L, st = { a: rad(p.a0), w: 0, t: 0, path: [] };
+      const L = p.L, s = this.solve(p), A = rad(p.a0), st = { a: A, w: 0, t: 0 };
       return {
+        st, A, endless: true, done: false, get t() { return st.t; },
+        carry(o) {
+          st.t = o.t; st.a = clamp((o.st.a * A) / o.A, -A, A);
+          st.w = (o.st.w < 0 ? -1 : 1) * Math.sqrt(Math.max(0, ((2 * G) / L) * (Math.cos(st.a) - Math.cos(A)))); return true;
+        },
         step(dt) { st.t += dt; st.w += -(G / L) * Math.sin(st.a) * dt; st.a += st.w * dt; },
-        get done() { return false; },
-        draw(ctx, W, H) {
-          const k = Math.min((H - 50) / L, (W / 2 - 30) / (L * Math.sin(rad(Math.max(p.a0, 20))) + 0.1));
-          const ox = W / 2, oy = 20, X = (x) => ox + x * k, Y = (y) => oy - y * k;
-          ceiling(ctx, ox, oy, 70);
-          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, Y(-L - 0.1)); ctx.stroke();
-          ctx.beginPath(); ctx.arc(ox, oy, L * k, Math.PI / 2 - rad(p.a0), Math.PI / 2 + rad(p.a0)); ctx.stroke(); ctx.setLineDash([]);
-          const x = L * Math.sin(st.a), y = -L * Math.cos(st.a);
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(X(x), Y(y)); ctx.stroke();
-          const r = 8 + p.m * 5;
-          // скорость — по касательной
-          const v = st.w * L, sc = 14;
-          arrow(ctx, X(x), Y(y), X(x) + v * sc * Math.cos(st.a), Y(y) + v * sc * Math.sin(st.a), C.blue, 2.4);
-          ball(ctx, X(x), Y(y), r, C.red);
-          label(ctx, `t = ${fmt(st.t, 1)} с`, 12, H - 14, C.muted);
-          label(ctx, `v = ${fmt(Math.abs(v), 2)} м/с`, W - 12, H - 14, C.blue, "right");
+        draw(ctx) {
+          const r = 7 + 6 * Math.sqrt(p.m), mx = Math.sin(Math.max(A, rad(20)));
+          const px = Math.min(80 + (VH - 172) * Math.sqrt((L - 0.2) / 2.3), (VW / 2 - 40) / mx);   // длина нити на экране
+          const k = ease(ctx, "k", px / L);
+          const ox = VW / 2, oy = 24, sn = Math.sin(st.a), cs = Math.cos(st.a), x = ox + L * k * sn, y = oy + L * k * cs;
+          dashed(ctx, [[ox, oy], [ox, oy + L * k + r]]);
+          ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(ox, oy, L * k, Math.PI / 2 - A, Math.PI / 2 + A); ctx.stroke(); ctx.setLineDash([]);
+          line(ctx, [[ox, oy], [x, y]], C.ink, 1.8); ceiling(ctx, ox, oy, 70);
+          const v = st.w * L, T = p.m * (G * cs + st.w * st.w * L), F = 34 / (p.m * G);
+          vec(ctx, x, y, 0, 34, C.red, "mg"); vec(ctx, x, y, -sn * T * F, -cs * T * F, C.green, "T", 13); if (Math.abs(v) > 0.02) vec(ctx, x + Math.sign(v) * cs * r, y - Math.sign(v) * sn * r, v * cs * 11, -v * sn * 11, C.blue, "v", "tip");
+          ball(ctx, x, y, r, "red");
+          hud(ctx, [["v", Math.abs(v), 2, "м/с", C.blue]], 10, 16); hud(ctx, [["T", T, 2, "Н", C.green, s.Tmax]], 10, 16, true);
+          energy(ctx, 90, VH - 14, 150, v * v / 2, G * L * (1 - cs));
         },
       };
     },
@@ -353,39 +463,31 @@
       return { rows, task, steps, note: "Период не зависит от амплитуды. Увеличь массу в 4 раза — период вырастет в 2 раза." };
     },
     create(p) {
-      const A = p.A / 100, s = this.solve(p), st = { x: A, v: 0, t: 0, hist: [] };
+      const s = this.solve(p), A = p.A / 100, st = { f: 0, t: 0 };   // f — фаза: x = A cos f. Считаем точно, без накопления ошибки
       return {
-        step(dt) { st.t += dt; st.v += -(p.k / p.m) * st.x * dt; st.x += st.v * dt; st.hist.push([st.t, st.x]); if (st.hist.length > 4000) st.hist.shift(); },
-        get done() { return false; },
-        draw(ctx, W, H) {
-          const top = H * 0.45, wallX = 16, eqX = W * 0.5, k = (W * 0.3) / 0.2;
-          const mx = eqX + st.x * k, bw = 30 + p.m * 8, by = top - 4;
-          ground(ctx, top + 14, 6, W - 6);
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wallX, top + 14); ctx.lineTo(wallX, top - 44); ctx.stroke();
-          // пружина зигзагом
-          const n = 14, x1 = wallX, x2 = mx - bw / 2, amp = 8;
-          ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, by);
-          for (let i = 1; i < n; i++) ctx.lineTo(x1 + ((x2 - x1) * i) / n, by + (i % 2 ? -amp : amp));
-          ctx.lineTo(x2, by); ctx.stroke();
-          block(ctx, mx, by, bw, 34);
-          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
-          for (const xx of [eqX - A * k, eqX, eqX + A * k]) { ctx.beginPath(); ctx.moveTo(xx, top - 40); ctx.lineTo(xx, top + 14); ctx.stroke(); }
-          ctx.setLineDash([]);
-          label(ctx, "0", eqX, top - 48, C.muted, "center"); label(ctx, "−A", eqX - A * k, top - 48, C.muted, "center"); label(ctx, "A", eqX + A * k, top - 48, C.muted, "center");
-          arrow(ctx, mx, by - 26, mx + st.v * 60, by - 26, C.red, 2.2);
-          // график x(t) за последние 2 периода
-          const gy = H * 0.78, gh = H * 0.17, span = 2 * s.T, t0 = Math.max(0, st.t - span);
-          ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(14, gy); ctx.lineTo(W - 10, gy); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(14, gy - gh); ctx.lineTo(14, gy + gh); ctx.stroke();
-          label(ctx, "x", 22, gy - gh + 2, C.muted); label(ctx, "t", W - 16, gy - 10, C.muted);
-          ctx.strokeStyle = C.violet; ctx.lineWidth = 2; ctx.beginPath();
-          let first = true;
-          for (const [t, x] of st.hist) {
-            if (t < t0) continue;
-            const px = 14 + ((t - t0) / span) * (W - 30), py = gy - (x / A) * gh;
-            if (first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
-          }
-          ctx.stroke();
+        st, endless: true, done: false, get t() { return st.t; },
+        carry(o) { st.f = o.st.f; st.t = o.t; return true; },
+        step(dt) { st.t += dt; st.f += s.w * dt; },
+        draw(ctx) {
+          const y0 = 112, wall = 16, eq = VW * 0.52, k = (VW * 0.29) / 0.2, x = A * Math.cos(st.f), v = -A * s.w * Math.sin(st.f);
+          const bw = 28 + 10 * Math.sqrt(p.m), bh = 34, mx = eq + x * k, by = y0 - bh / 2 - 1, x2 = mx - bw / 2;
+          ground(ctx, y0, 14, VW - 8);
+          ctx.fillStyle = "#cbd5e1"; ctx.fillRect(wall - 8, y0 - 56, 8, 56); line(ctx, [[wall, y0 - 56], [wall, y0]], C.ink, 2);
+          for (const [d, n] of [[-A, "−A"], [0, "0"], [A, "A"]]) { dashed(ctx, [[eq + d * k, y0 - 40], [eq + d * k, y0 + 6]]); label(ctx, n, eq + Math.sign(d) * Math.max(Math.abs(d * k), 20), y0 + 15, C.muted, "center"); }
+          // пружина — плавные витки; чем жёстче, тем толще проволока
+          const n = 9, a0 = wall + 7, a1 = x2 - 7, pts = [[wall, by]];
+          for (let i = 0; i <= n * 14; i++) { const q = i / (n * 14); pts.push([a0 + (a1 - a0) * q + 3 * Math.sin(q * n * 2 * Math.PI + Math.PI / 2) - 3, by - 9 * Math.sin(q * n * 2 * Math.PI)]); }
+          pts.push([x2, by]); line(ctx, pts, C.blue, 1.4 + p.k / 130);
+          body(ctx, mx, by, bw, bh, "wood", 0, "m");
+          vec(ctx, mx, by - 44, clamp(v * 28, -95, 95), 0, C.blue, "v", "tip"); vec(ctx, mx, by - 27, clamp(-p.k * x * 7, -90, 90), 0, C.red, "F", "tip");
+          hud(ctx, [["x", x * 100, 1, "см", C.violet]], 26, 14); hud(ctx, [["v", v, 2, "м/с", C.blue, 9.99]], 10, 14, true);
+          // график x(t): последние два периода
+          const gy = 179, gh = 30, gx = 20, gw = VW - 44, span = 2 * s.T, f1 = st.f, f0 = Math.max(0, f1 - span * s.w), g = [];
+          line(ctx, [[gx, gy], [gx + gw + 6, gy]], "#cbd5e1", 1.2); line(ctx, [[gx, gy - gh - 5], [gx, gy + gh + 5]], "#cbd5e1", 1.2);
+          for (let i = 0; i <= 120; i++) { const f = f0 + ((f1 - f0) * i) / 120; g.push([gx + ((f - f0) / (span * s.w)) * gw, gy - Math.cos(f) * gh * (0.25 + 0.75 * A / 0.2)]); }
+          line(ctx, g, C.violet, 2.2); const e = g[g.length - 1]; ctx.fillStyle = C.violet; ctx.beginPath(); ctx.arc(e[0], e[1], 3.5, 0, 2 * Math.PI); ctx.fill();
+          label(ctx, "x", gx + 6, gy - gh - 2, C.muted); label(ctx, "t", VW - 12, gy - 11, C.muted, "center");
+          energy(ctx, 90, VH - 14, 150, v * v * p.m / 2, p.k * x * x / 2);
         },
       };
     },
@@ -431,34 +533,27 @@
     create(p) {
       const s = this.solve(p), st = { x: 0, v: 0, t: 0, done: false };
       return {
+        get t() { return st.t; }, get done() { return st.done; }, get end() { return { v: st.v }; }, still: !s.slides,
         step(dt) {
           if (st.done) return;
           st.t += dt;
-          if (!s.slides) { if (st.t > 1) st.done = true; return; }
-          st.v += s.acc * dt; st.x += st.v * dt;
-          if (st.x >= p.L) { st.x = p.L; st.done = true; }
+          if (!s.slides) { st.done = true; return; }
+          st.v = s.acc * st.t; st.x = (s.acc * st.t * st.t) / 2;
+          if (st.x >= p.L) { st.x = p.L; st.t = s.t; st.v = s.v; st.done = true; }
         },
-        get done() { return st.done; },
-        get pos() { return st.x; },
-        draw(ctx, W, H) {
-          const wx = p.L * s.cos, wy = p.L * s.sin;
-          const k = Math.min((W - 110) / wx, (H - 80) / Math.max(wy, 0.3));
-          const ox = 70 + Math.max(0, (W - 110 - wx * k) / 2), oy = H - 26;
-          const X = (x) => ox + x * k, Y = (y) => oy - y * k;
-          ground(ctx, oy, 6, W - 6);
-          ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0), Y(wy)); ctx.lineTo(X(wx), Y(0)); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = C.violet; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(wx), Y(0), 30, Math.PI, Math.PI + s.al); ctx.stroke();
-          label(ctx, `${fmt(p.a, 0)}°`, X(wx) - 44, Y(0) - 10, C.violet, "center");
-          // брусок: точка на поверхности + сдвиг по нормали
-          const bw = 36, bh = 24, px = X(st.x * s.cos), py = Y(wy - st.x * s.sin);
-          const cx = px + s.sin * bh / 2, cy = py - s.cos * bh / 2;
-          block(ctx, cx, cy, bw, bh, s.al);
-          const F = 46 / (p.m * G);  // пикселей на ньютон: mg — 46 px
-          arrow(ctx, cx, cy, cx, cy + p.m * G * F, C.red, 2.4); label(ctx, "mg", cx + 6, cy + p.m * G * F + 6, C.red);
-          arrow(ctx, cx, cy, cx + s.sin * s.N * F, cy - s.cos * s.N * F, C.blue, 2.4); label(ctx, "N", cx + s.sin * s.N * F + 8, cy - s.cos * s.N * F - 4, C.blue);
-          if (s.Ffr > 1e-6) { arrow(ctx, cx, cy, cx - s.cos * s.Ffr * F, cy - s.sin * s.Ffr * F, C.green, 2.4); label(ctx, "Fтр", cx - s.cos * s.Ffr * F - 30, cy - s.sin * s.Ffr * F - 4, C.green); }
-          label(ctx, s.slides ? `v = ${fmt(st.v, 2)} м/с` : "покоится", W - 12, 16, s.slides ? C.blue : C.muted, "right");
+        draw(ctx) {
+          const k = ease(ctx, "k", Math.min((VW - 78) / (p.L * s.cos), (VH - 104) / (p.L * s.sin)) * (0.72 + 0.28 * (p.L - 0.5) / 4.5));
+          const wx = p.L * s.cos * k, wy = p.L * s.sin * k, ox = ease(ctx, "ox", (VW - wx) / 2 - 8), oy = VH - 46;
+          ground(ctx, oy, 6, VW - 6);
+          surface(ctx, () => { ctx.moveTo(ox, oy); ctx.lineTo(ox, oy - wy); ctx.lineTo(ox + wx, oy); });
+          ctx.strokeStyle = C.violet; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ox + wx, oy, 30, Math.PI, Math.PI + s.al); ctx.stroke();
+          label(ctx, `α = ${fmt(p.a, 0)}°`, ox + wx + 5, oy - 11, C.violet);
+          const bw = 36, bh = 24, len = p.L * k, d = bw / 2 + 2 + (st.x / p.L) * Math.max(10, len - bw - 30);
+          const cx = ox + d * s.cos + s.sin * (bh / 2 + 1), cy = oy - wy + d * s.sin - s.cos * (bh / 2 + 1), F = 40 / (p.m * G);
+          body(ctx, cx, cy, bw, bh, "wood", s.al);
+          vec(ctx, cx, cy, 0, 40, C.red, "mg"); vec(ctx, cx, cy, s.sin * s.N * F, -s.cos * s.N * F, C.blue, "N");
+          vec(ctx, cx - s.cos * bw / 2, cy - s.sin * bw / 2, -s.cos * s.Ffr * F, -s.sin * s.Ffr * F, C.green, "F_{тр}");
+          if (s.slides) hud(ctx, [["v", st.v, 2, "м/с", C.ink, s.v], ["a", s.acc, 2, "м/с²", C.violet, 9.99]], 10, 16, true); else label(ctx, "брусок покоится", VW - 10, 16, C.muted, "right");
         },
       };
     },
@@ -496,34 +591,27 @@
       return { rows, task, steps, note: "С земли дальше всего летит камень, брошенный под 45°. Если бросать с высоты, лучший угол меньше 45°." };
     },
     create(p) {
-      const s = this.solve(p), st = { x: 0, y: p.h0, vx: s.vx, vy: s.vy, t: 0, done: false, path: [[0, p.h0]] };
+      const s = this.solve(p), st = { t: 0, done: false };
+      const at = (t) => [s.vx * t, Math.max(0, p.h0 + s.vy * t - (G * t * t) / 2)];
       return {
-        step(dt) {
-          if (st.done) return;
-          st.t += dt; st.vy -= G * dt; st.x += st.vx * dt; st.y += st.vy * dt;
-          if (st.y <= 0 && st.t > 1e-6) {
-            // точка падения — линейно между шагами, чтобы не уйти под землю
-            const back = st.y / (st.vy || -1); st.x -= st.vx * back; st.y = 0; st.done = true;
-          }
-          st.path.push([st.x, st.y]);
-        },
-        get done() { return st.done; },
-        get pos() { return [st.x, st.y]; },
-        draw(ctx, W, H) {
-          const wx = Math.max(s.L, 1) * 1.08, wy = Math.max(s.Hmax, 1) * 1.15;
-          const k = Math.min((W - 50) / wx, (H - 50) / wy);
-          const ox = 28, oy = H - 24, X = (x) => ox + x * k, Y = (y) => oy - y * k;
-          ground(ctx, oy, 6, W - 6);
-          if (p.h0 > 0) { ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(X(0) - 14, Y(p.h0), 14, p.h0 * k); ctx.fill(); ctx.stroke(); }
-          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(X(0), Y(s.Hmax)); ctx.lineTo(X(s.vx * s.tUp), Y(s.Hmax)); ctx.stroke(); ctx.setLineDash([]);
-          label(ctx, `H = ${fmt(s.Hmax, 2)} м`, X(0) + 4, Y(s.Hmax) - 10, C.violet);
-          trail(ctx, st.path.map(([x, y]) => [X(x), Y(y)]));
-          const vk = 2.2;
-          if (!st.done) arrow(ctx, X(st.x), Y(st.y), X(st.x) + st.vx * vk, Y(st.y) - st.vy * vk, C.blue, 2.2);
-          ball(ctx, X(st.x), Y(st.y), 7, C.red);
-          if (st.done) label(ctx, `L = ${fmt(s.L, 2)} м`, X(st.x), oy - 18, C.ink, "center");
-          label(ctx, `t = ${fmt(st.t, 2)} с`, W - 12, 16, C.muted, "right");
+        get t() { return st.t; }, get done() { return st.done; }, get end() { return { x: at(st.t)[0], t: st.t }; },
+        step(dt) { if (st.done) return; st.t += dt; if (st.t >= s.t) { st.t = s.t; st.done = true; } },
+        draw(ctx) {
+          const w = Math.max(s.L, 1), h = Math.max(s.Hmax, 0.6);
+          const k = ease(ctx, "k", Math.min((VW - 66) / w, (VH - 88) / h)), ox = ease(ctx, "ox", Math.max(32, (VW - w * k) / 2)), oy = VH - 40;
+          const X = (x) => ox + x * k, Y = (y) => oy - y * k, [x, y] = at(st.t), vy = s.vy - G * st.t, v = Math.hypot(s.vx, vy);
+          ground(ctx, oy, 6, VW - 6);
+          if (p.h0 * k > 1) surface(ctx, () => { ctx.moveTo(6, oy); ctx.lineTo(6, Y(p.h0) + 7); ctx.lineTo(X(0) + 6, Y(p.h0) + 7); ctx.lineTo(X(0) + 6, oy); });
+          const full = []; for (let i = 0; i <= 60; i++) { const [a, b] = at((s.t * i) / 60); full.push([X(a), Y(b) - 7]); }
+          line(ctx, full, "rgba(148,163,184,.55)", 1.4, [2, 5]);
+          const pts = []; for (let i = 0; i <= 60; i++) { const [a, b] = at((st.t * i) / 60); pts.push([X(a), Y(b) - 7]); }
+          line(ctx, pts, C.violet, 2.4);
+          const tx0 = X(s.vx * Math.max(0, s.tUp)); dashed(ctx, [[tx0, Y(s.Hmax) - 7], [tx0, oy]]);
+          if (s.Hmax * k > 3) label(ctx, `H = ${fmt(s.Hmax, 2)} м`, (X(s.L) - tx0) * 0.7 > 78 && s.Hmax * k > 34 ? tx0 + 7 : X(s.L) + 14, Math.min(oy - 12, (Y(s.Hmax) + oy) / 2), C.violet);
+          if (s.L > 0.01) { arrow(ctx, X(0), oy + 18, X(s.L), oy + 18, C.ink, 1.5); label(ctx, `L = ${fmt(s.L, 2)} м`, X(s.L / 2), oy + 28, C.ink, "center"); }
+          const vk = 44 / Math.max(s.v, 8), px = X(x), py = Y(y) - 7;
+          if (!st.done) { arrow(ctx, px, py, px + s.vx * vk, py, "#93b4ff", 1.8); arrow(ctx, px, py, px, py - vy * vk, "#93b4ff", 1.8); vec(ctx, px, py, s.vx * vk, -vy * vk, C.blue, "v"); }
+          ball(ctx, px, py, 7, "red"); hud(ctx, [["v", v, 1, "м/с", C.blue, 55], ["y", y, 1, "м", C.violet, 150]], 10, 16, true);
         },
       };
     },
@@ -573,61 +661,57 @@
       const { H, R } = p, s = this.solve(p);
       // путь: горка под 45° → площадка → петля (центр (xc, R)) → площадка дальше
       const s1 = H * Math.SQRT2, xc = 0.5 + R, s2 = s1 + xc, s3 = s2 + 2 * Math.PI * R;
-      function at(sp) {
+      const at = (sp) => {
         if (sp <= s1) { const d = sp / Math.SQRT2; return [-H + d, H - d]; }
         if (sp <= s2) return [sp - s1, 0];
         if (sp <= s3) { const f = (sp - s2) / R; return [xc + R * Math.sin(f), R - R * Math.cos(f)]; }
         return [xc + (sp - s3), 0];
-      }
-      const st = { sp: 0, dir: 1, free: false, x: -H, y: H, vx: 0, vy: 0, t: 0, done: false, path: [] };
+      };
+      const st = { sp: 0, dir: 1, free: false, x: -H, y: H, vx: 0, vy: 0, v: 0, N: 0, t: 0, done: false, flip: 0, nx: Math.SQRT1_2, ny: Math.SQRT1_2 };
+      const tr = Trail(st.x, st.y);
       return {
+        get t() { return st.t; }, get done() { return st.done; }, get end() { return { y: st.y, mode: s.mode, top: st.top || 0, off: st.off }; },
         step(dt) {
           if (st.done) return;
           st.t += dt;
           if (st.t > 10) { st.done = true; return; }
           if (!st.free) {
-            const [, y] = at(st.sp), v2 = 2 * G * (H - y);
-            let v = Math.sqrt(Math.max(v2, 0));
-            if (v2 <= 1e-4 && st.t - (st.flip || 0) > 0.1) { st.dir = -st.dir; st.flip = st.t; }  // остановился — едет обратно
-            if (st.sp > s2 && st.sp < s3) {
-              const f = (st.sp - s2) / R;
-              if (v * v / R + G * Math.cos(f) < (s.pass ? -0.05 * G : 0)) {  // сила реакции стала бы отрицательной — отрыв
-                st.free = true; const [x0, y0] = at(st.sp);
-                st.x = x0; st.y = y0; st.vx = v * Math.cos(f) * st.dir; st.vy = v * Math.sin(f) * st.dir;
-                return;
-              }
+            const y = at(st.sp)[1], v2 = 2 * G * (H - y), v = Math.sqrt(Math.max(v2, 0));
+            if (v2 <= 1e-4 && st.t - st.flip > 0.1) { st.dir = -st.dir; st.flip = st.t; }  // остановился — едет обратно
+            const inLoop = st.sp > s2 && st.sp < s3, f = inLoop ? (st.sp - s2) / R : 0;
+            if (inLoop && (v * v) / R + G * Math.cos(f) < (s.pass ? -0.05 * G : 0)) {      // сила реакции стала бы отрицательной — отрыв
+              st.free = true; st.off = st.y; st.vx = v * Math.cos(f) * st.dir; st.vy = v * Math.sin(f) * st.dir; st.N = 0; return;
             }
-            st.sp += st.dir * Math.max(v, 0.05) * dt;
-            if (st.sp < 0) { st.sp = 0; st.dir = 1; }
-            const [x, y2] = at(st.sp); st.x = x; st.y = y2;
-            if (st.sp > s3 + 1.5) st.done = true;
+            st.v = v; st.N = Math.max(0, inLoop ? (v * v) / (R * G) + Math.cos(f) : st.sp < s1 ? Math.SQRT1_2 : 1);
+            st.sp = Math.max(0, st.sp + st.dir * Math.max(v, 0.05) * dt);
+            if (st.sp === 0) st.dir = 1;
+            [st.x, st.y] = at(st.sp); if (inLoop) st.top = Math.max(st.top || 0, st.y);
+            // нормаль к трассе; на изгибе у подножия горки поворачивается плавно
+            const q = inLoop ? 0 : (Math.PI / 4) * (1 - clamp((st.sp - s1 + 0.15) / 0.3, 0, 1));
+            st.nx = inLoop ? -Math.sin(f) : Math.sin(q); st.ny = inLoop ? Math.cos(f) : Math.cos(q);
+            if (st.sp > s3 + 1.4) st.done = true;
           } else {
-            st.vy -= G * dt; st.x += st.vx * dt; st.y += st.vy * dt;
-            if (st.y <= 0 || Math.hypot(st.x - xc, st.y - R) >= R + 1e-3 && st.y < R) { st.y = Math.max(st.y, 0); st.done = true; }
+            st.vy -= G * dt; st.x += st.vx * dt; st.y += st.vy * dt; st.v = Math.hypot(st.vx, st.vy);
+            const q = Math.max(Math.hypot(xc - st.x, R - st.y), R / 2); st.nx = (xc - st.x) / q; st.ny = (R - st.y) / q;   // шарик внутри петли
+            if (st.y <= 0 || (Math.hypot(st.x - xc, st.y - R) >= R + 1e-3 && st.y < R)) { st.y = Math.max(st.y, 0); st.done = true; }
           }
-          st.path.push([st.x, st.y]);
-          if (st.path.length > 3000) st.path.shift();
+          tr.add(st.t, st.x, st.y);
         },
-        get done() { return st.done; },
-        get state() { return st; },
-        draw(ctx, W, H2) {
-          const left = H + 0.2, right = xc + R + 1.7, top = Math.max(H, 2 * R) + 0.3;
-          const k = Math.min((W - 20) / (left + right), (H2 - 40) / top);
-          const ox = 10 + left * k, oy = H2 - 24, X = (x) => ox + x * k, Y = (y) => oy - y * k;
-          ground(ctx, oy + 6, 6, W - 6);
-          ctx.strokeStyle = C.blue; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(X(-H), Y(H)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(xc + R + 1.6), Y(0)); ctx.stroke();
-          ctx.beginPath(); ctx.arc(X(xc), Y(R), R * k, 0, 2 * Math.PI); ctx.stroke();
-          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(X(-H), Y(H)); ctx.lineTo(X(xc + R + 0.4), Y(H)); ctx.stroke(); ctx.setLineDash([]);
-          label(ctx, `H = ${fmt(H, 2)} м`, X(-H) + 6, Y(H) - 10, C.violet);
-          if (s.mode !== "pass") { ctx.setLineDash([2, 3]); ctx.strokeStyle = C.red; ctx.beginPath(); ctx.moveTo(X(xc - R - 0.2), Y(s.Hmin)); ctx.lineTo(X(xc + R + 0.2), Y(s.Hmin)); ctx.stroke(); ctx.setLineDash([]); label(ctx, "нужно 2,5R", X(xc + R + 0.25), Y(s.Hmin), C.red); }
-          trail(ctx, st.path.map(([x, y]) => [X(x), Y(y)]), C.violet);
-          // шарик — внутри петли, по нормали от трассы
-          let bx = X(st.x), by = Y(st.y);
-          if (!st.free && st.sp > s2 && st.sp < s3) { const f = (st.sp - s2) / R; bx -= Math.sin(f) * 8; by -= Math.cos(f) * 8; }
-          else if (!st.free) by -= 8;
-          ball(ctx, bx, by, 8, C.red);
+        draw(ctx) {
+          const w = H + xc + R + 1.6, k = ease(ctx, "k", Math.min((VW - 36) / w, (VH - 78) / Math.max(H, 2 * R)));
+          const ox = ease(ctx, "ox", (VW - w * k) / 2 + H * k), oy = VH - 30, X = (x) => ox + x * k, Y = (y) => oy - y * k;
+          surface(ctx, () => { ctx.moveTo(X(-H), oy); ctx.lineTo(X(-H), Y(H)); ctx.lineTo(X(0), oy); });
+          ground(ctx, oy, 6, VW - 6);
+          line(ctx, [[X(-H), Y(H)], [X(0), oy], [VW - 6, oy]], C.blue, 3);
+          ctx.strokeStyle = C.blue; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X(xc), Y(R), R * k, 0, 2 * Math.PI); ctx.stroke();
+          dashed(ctx, [[X(-H), Y(H)], [X(xc + R + 0.3), Y(H)]]); label(ctx, `H = ${fmt(H, 2)} м`, X(-H) + 40, Y(H) - 12, C.violet);
+          if (s.mode !== "pass") { dashed(ctx, [[X(xc - R - 0.15), Y(s.Hmin)], [X(xc + R + 0.15), Y(s.Hmin)]], C.red); if (Y(s.Hmin) > 20) label(ctx, "нужно 2,5R", X(xc), Y(s.Hmin) - 11, C.red, "center"); }
+          tr.draw(ctx, X, Y, st.x, st.y);
+          const r = clamp(R * k * 0.2, 5, 8), bx = X(st.x) + st.nx * r, by = Y(st.y) - st.ny * r, n = Math.min(st.N * 22, 100);
+          if (!st.done || s.mode === "pass") { vec(ctx, bx, by, 0, 22, C.red, "mg", -16); vec(ctx, bx, by, st.nx * n, -st.ny * n, C.green, "N"); }
+          ball(ctx, bx, by, r, "red");
+          hud(ctx, [["v", st.v, 2, "м/с", C.blue, 10], ["N/mg", st.N, 1, "", C.green, 10]], 10, 16, true);
+          if (st.free) label(ctx, "сорвался", X(xc), Y(R), C.red, "center");
         },
       };
     },
@@ -671,52 +755,37 @@
     create(p) {
       const s = this.solve(p), st = { x: 0, v: 0, t: 0, done: false };
       return {
+        get t() { return st.t; }, get done() { return st.done; }, get end() { return { v: st.v, t: st.t }; }, still: !s.moves,
         step(dt) {
           if (st.done) return;
           st.t += dt;
-          if (!s.moves) { if (st.t > 1) st.done = true; return; }
-          st.v += s.a * dt; st.x += st.v * dt;
-          if (st.x >= p.h) { st.x = p.h; st.done = true; }
+          if (!s.moves) { st.done = true; return; }
+          st.v = s.a * st.t; st.x = (s.a * st.t * st.t) / 2;
+          if (st.x >= p.h) { st.x = p.h; st.t = s.t; st.v = s.v; st.done = true; }
         },
-        get done() { return st.done; },
-        get pos() { return st.x; },
-        draw(ctx, W, H) {
-          // стол с блоком на краю; нить от середины бруска идёт к верху блока строго горизонтально,
-          // с другой стороны блока — вертикально к грузу
-          const edge = W * 0.62, tableY = 60, th = 10, r = 11;
-          const bw = 30 + p.M * 7, bh = 18 + p.M * 3, mw = 18 + p.m * 6, mh = 18 + p.m * 8;
-          const yS = tableY - bh / 2;                  // высота нити = середина бруска
-          const cx = edge + r + 4, cy = yS + r;        // ось блока: верх блока на уровне нити
-          const top0 = cy + 16;                        // верх груза в начале
-          const k = Math.max(10, Math.min((H - top0 - mh - 24) / p.h, (edge - 24 - bw - 10) / p.h));
-          const floorY = top0 + mh + p.h * k;
-          // стол: столешница и две ножки
-          ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.rect(12, tableY, edge - 12, th); ctx.fill(); ctx.stroke();
-          for (const lx of [22, edge - 10]) { ctx.beginPath(); ctx.moveTo(lx, tableY + th); ctx.lineTo(lx, floorY); ctx.stroke(); }
-          ground(ctx, floorY, 6, W - 6);
-          // кронштейн и блок
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(edge, tableY + th / 2); ctx.lineTo(cx, cy); ctx.stroke();
-          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, 2 * Math.PI); ctx.fill();
-          // брусок: в конце правый край останавливается перед краем стола
-          const bx = edge - 10 - bw / 2 - (p.h - st.x) * k, by = tableY - bh / 2;
-          const gx = cx + r, gTop = top0 + st.x * k;
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.moveTo(bx + bw / 2, yS); ctx.lineTo(cx, yS);
-          ctx.arc(cx, cy, r, -Math.PI / 2, 0); ctx.lineTo(gx, gTop); ctx.stroke();
-          block(ctx, bx, by, bw, bh); label(ctx, "M", bx, by, C.ink, "center");
-          ctx.fillStyle = C.violetSoft; ctx.strokeStyle = C.violet; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.rect(gx - mw / 2, gTop, mw, mh); ctx.fill(); ctx.stroke();
-          label(ctx, "m", gx, gTop + mh / 2, C.violet, "center");
-          // высота h: от низа груза в начале до пола
-          const hx = gx + mw / 2 + 16, y0 = top0 + mh;
-          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(gx + mw / 2 + 4, y0); ctx.lineTo(hx + 10, y0); ctx.stroke(); ctx.setLineDash([]);
-          arrow(ctx, hx, y0, hx, floorY, C.violet, 1.6);
-          label(ctx, `h = ${fmt(p.h, 2)} м`, hx + 6, (y0 + floorY) / 2, C.violet);
-          label(ctx, s.moves ? `v = ${fmt(st.v, 2)} м/с` : "покоятся", 12, 20, s.moves ? C.blue : C.muted);
+        draw(ctx) {
+          // нить от середины бруска идёт к верху блока строго горизонтально, с другой стороны блока — вертикально к грузу
+          const edge = 206, tableY = 66, th = 10, r = 13, floor = VH - 36;
+          const bw = 28 + 14 * Math.sqrt(p.M), bh = 20 + 5 * Math.sqrt(p.M), mw = 18 + 8 * Math.sqrt(p.m), mh = 20 + 9 * Math.sqrt(p.m);
+          const yS = tableY - bh / 2, cx = edge + r + 5, cy = yS + r, top0 = cy + r + 5;
+          const room = floor - top0 - mh, k = ease(ctx, "k", (Math.min(room, edge - 24 - bw - 40) * (0.45 + 0.55 * (p.h - 0.2) / 1.3)) / p.h), q = st.x * k, y0 = floor - p.h * k - mh;
+          ground(ctx, floor, 6, VW - 6);
+          for (const lx of [24, edge - 16]) { ctx.fillStyle = "#a8c2ff"; ctx.strokeStyle = C.blue; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.rect(lx - 3, tableY + th, 6, floor - tableY - th); ctx.fill(); ctx.stroke(); }
+          body(ctx, (12 + edge) / 2, tableY + th / 2, edge - 12, th, "blue");
+          line(ctx, [[edge - 2, tableY + th / 2], [cx, cy]], C.ink, 3);
+          const bx = edge - 12 - bw / 2 - p.h * k + q, gx = cx + r, gt = y0 + q;
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(bx + bw / 2, yS); ctx.lineTo(cx, yS); ctx.arc(cx, cy, r, -Math.PI / 2, 0); ctx.lineTo(gx, gt); ctx.stroke();
+          // блок крутится вместе с нитью
+          ctx.fillStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r - 1.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+          for (let i = 0; i < 3; i++) { const f = q / r + (i * Math.PI) / 3, c = Math.cos(f) * (r - 3), z = Math.sin(f) * (r - 3); line(ctx, [[cx - c, cy - z], [cx + c, cy + z]], C.muted, 1.2); }
+          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, 2 * Math.PI); ctx.fill();
+          body(ctx, bx, yS, bw, bh, "wood", 0, "M"); body(ctx, gx, gt + mh / 2, mw, mh, "violet", 0, "m");
+          const hx = gx + mw / 2 + 12; dashed(ctx, [[gx + mw / 2 + 2, y0 + mh], [hx + 6, y0 + mh]]); arrow(ctx, hx, y0 + mh, hx, floor, C.violet, 1.6);
+          label(ctx, `h = ${fmt(p.h, 2)} м`, hx + 8, (y0 + mh + floor) / 2, C.violet);
+          const Ffr = s.moves ? p.mu * p.M * G : p.m * G, F = 40 / Math.max(p.m * G, Ffr);
+          vec(ctx, bx - bw / 2, tableY - 3, -Ffr * F, 0, C.green, "F_{тр}"); vec(ctx, gx, gt + mh, 0, p.m * G * F * 0.7, C.red, "mg", 16);
+          hud(ctx, [["v", st.v, 2, "м/с", C.blue, 9.99], ["T", s.T, 1, "Н", C.ink, 30], ["a", s.a, 2, "м/с²", C.violet, 9.99]], 42, 112);
+          if (!s.moves) label(ctx, "грузы покоятся", 42, 176, C.red);
         },
       };
     },
@@ -758,55 +827,37 @@
       return { rows, task, steps, note: "Сила Архимеда зависит от объёма погружённой части и плотности жидкости, но не от плотности самого тела." };
     },
     create(p) {
-      const s = this.solve(p), st = { d: null, t: 0, done: false, slack: false };
-      // d — глубина нижней грани под поверхностью в долях стороны куба
+      const s = this.solve(p), a = Math.min(62, 26 + Math.cbrt(p.V) * 3.6), surf = 146;   // сторона куба и уровень жидкости на экране
+      // d — глубина нижней грани под поверхностью в долях стороны куба; z — доля пути, чтобы путь не зависел от размера тела
+      const d0 = 1 - (surf - 70) / a, target = s.floats ? s.frac : 1.35, st = { d: d0, t: 0, t2: 0, done: false };
       return {
+        st, get t() { return st.t; }, get done() { return st.done; }, get end() { return { d: st.d, sub: clamp(st.d, 0, 1) }; },
+        carry(o) { st.d = Math.max(d0, o.st.d); st.t = o.t; return true; },
         step(dt) {
           if (st.done) return;
-          st.t += dt;
-          if (st.d === null) return;                                    // первый кадр ещё не нарисован
-          const target = s.floats ? s.frac : 1.3;
-          st.d = Math.min(target, st.d + 0.45 * dt);
-          if (s.floats && st.d >= s.frac) st.slack = true;
-          if (st.d >= target && st.t > 0.5) { st.t2 = (st.t2 || 0) + dt; if (st.t2 > 0.8) st.done = true; }
+          st.t += dt; const e = target - st.d, sp = Math.min(0.75, Math.abs(e) * 3 + 0.02) * dt;
+          if (Math.abs(e) <= sp) { st.d = target; st.t2 += dt; if (st.t2 > 0.4) st.done = true; } else st.d += Math.sign(e) * sp;
         },
-        get done() { return st.done; },
-        draw(ctx, W, H) {
-          const a = Math.min(64, 28 + Math.cbrt(p.V) * 3.6);            // сторона куба в пикселях
-          const surf = H * 0.56, cx = W * 0.5;
-          st.d0 = Math.min(-0.15, 1 - (surf - 68) / a);                 // старт: верх куба под динамометром
-          if (st.d === null) st.d = st.d0;
-          const d = st.d, sub = Math.max(0, Math.min(1, d));
-          const FA = p.rl * G * s.V * sub, T = st.slack ? 0 : Math.max(0, s.Fg - FA);
-          // сосуд и жидкость
-          const vx1 = cx - 1.4 * a - 20, vx2 = cx + 1.4 * a + 20, bottom = H - 14;
-          ctx.fillStyle = "rgba(59,108,246,.16)"; ctx.fillRect(vx1, surf, vx2 - vx1, bottom - surf);
-          ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(vx1, surf - 40); ctx.lineTo(vx1, bottom); ctx.lineTo(vx2, bottom); ctx.lineTo(vx2, surf - 40); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(vx1, surf); ctx.lineTo(vx2, surf); ctx.stroke();
-          // куб
-          const top = surf + (d - 1) * a;
-          // динамометр: короткий, под потолком, чтобы тело над водой его не закрывало
-          const dy = 14, dh = 44, dx = cx;
-          ceiling(ctx, dx, dy - 6, 60);
-          ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.rect(dx - 13, dy - 6, 26, dh); ctx.fill(); ctx.stroke();
-          const ext = Math.min(dh - 10, 4 + (T / Math.max(s.Fg, 1e-9)) * (dh - 14));
-          ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2; ctx.beginPath();
-          for (let i = 0; i <= 8; i++) ctx.lineTo(dx + (i % 2 ? 6 : -6), dy + (i * ext) / 8);
-          ctx.stroke();
-          ctx.fillStyle = C.red; ctx.fillRect(dx - 9, dy + ext, 18, 3);
-          // нить
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(dx, dy + ext + 3);
-          if (st.slack) { ctx.quadraticCurveTo(dx + 14, (dy + ext + top) / 2, dx, top); } else ctx.lineTo(dx, top);
-          ctx.stroke();
-          ctx.fillStyle = p.rb < p.rl ? C.wood : "#94a3b8"; ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.rect(cx - a / 2, top, a, a); ctx.fill(); ctx.stroke();
-          // силы
-          const F = 50 / Math.max(s.Fg, s.FAfull);
-          const c0 = top + a / 2;
-          arrow(ctx, cx + a / 2 + 14, c0, cx + a / 2 + 14, c0 + s.Fg * F, C.red, 2.4); label(ctx, "mg", cx + a / 2 + 20, c0 + s.Fg * F, C.red);
-          if (FA > 1e-6) { arrow(ctx, cx - a / 2 - 14, c0, cx - a / 2 - 14, c0 - FA * F, C.blue, 2.4); label(ctx, "Fа", cx - a / 2 - 20, c0 - FA * F, C.blue, "right"); }
-          label(ctx, `динамометр: ${fmt(T, 2)} Н`, W - 10, 16, C.ink, "right");
-          label(ctx, `Fа = ${fmt(FA, 2)} Н`, W - 10, 36, C.blue, "right");
+        draw(ctx) {
+          const cx = 206, sub = clamp(st.d, 0, 1), FA = p.rl * G * s.V * sub, T = Math.max(0, s.Fg - FA), slack = s.floats && st.d >= s.frac - 1e-6;
+          const half = 104, x1 = cx - half, x2 = cx + half, bottom = VH - 12, lvl = surf - sub * a * a / (2 * half) * 0.9;   // вытесненная жидкость поднимает уровень
+          const top = surf + (st.d - 1) * a, c0 = top + a / 2;
+          // динамометр
+          const dy = 14, dh = 46, ext = 5 + (T / Math.max(s.Fg, 1e-9)) * (dh - 17);
+          ceiling(ctx, cx, 8, 64); ctx.fillStyle = "#fff"; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; rr(ctx, cx - 13, 8, 26, dh, 5); ctx.fill(); ctx.stroke();
+          const sp = []; for (let i = 0; i <= 60; i++) sp.push([cx + 6 * Math.sin((i / 60) * 12 * Math.PI), dy - 4 + (i * ext) / 60]); line(ctx, sp, C.blue, 1.5);
+          ctx.fillStyle = C.red; ctx.fillRect(cx - 9, dy + ext - 4, 18, 3);
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx, dy + ext); if (slack) ctx.quadraticCurveTo(cx + 12, (dy + ext + top) / 2, cx, top); else ctx.lineTo(cx, top); ctx.stroke();
+          const cube = ease(ctx, "a", a); body(ctx, cx, c0, cube, cube, p.rb < p.rl ? "wood" : "steel");
+          // жидкость поверх тела — видно, какая часть погружена; плотнее жидкость — темнее
+          const dark = 0.2 + 0.22 * ((p.rl - 700) / 1100), g = ctx.createLinearGradient(0, lvl, 0, bottom);
+          g.addColorStop(0, `rgba(59,130,246,${dark})`); g.addColorStop(1, `rgba(37,99,235,${dark + 0.16})`); ctx.fillStyle = g; ctx.fillRect(x1, lvl, x2 - x1, bottom - lvl);
+          line(ctx, [[x1, lvl], [x2, lvl]], C.blue, 1.6); line(ctx, [[x1, surf - 44], [x1, bottom], [x2, bottom], [x2, surf - 44]], "#475569", 2.6);
+          const F = 34 / Math.max(s.Fg, s.FAfull);
+          vec(ctx, cx + a / 2 + 12, c0, 0, s.Fg * F, C.red, "mg", -17); vec(ctx, cx - a / 2 - 12, c0, 0, -FA * F, C.blue, "F_{А}", -14);
+          const dg = s.Fg < 0.1 ? 3 : 2;
+          label(ctx, "динамометр", 10, 16, C.ink); hud(ctx, [["P", T, dg, "Н", C.ink], ["F_{А}", FA, dg, "Н", C.blue], ["mg", s.Fg, dg, "Н", C.red]], 10, 35);
+          label(ctx, "погружено", 10, 200, C.muted); label(ctx, `${lv(sub * 100, 0)} %`, 10, 218, C.blue);
         },
       };
     },
@@ -844,45 +895,33 @@
       return { rows, task, steps, note: "Предельная частота не зависит от массы тела. Чем дальше от оси, тем раньше тело сорвётся." };
     },
     create(p) {
-      const s = this.solve(p), st = { phi: 0, t: 0, done: false, free: null, path: [] };
+      const s = this.solve(p), rd = 94, rp = rd * (0.24 + 0.62 * Math.sqrt((p.R - 0.1) / 2.9));   // радиус диска и окружности на экране
+      const st = { phi: 0, t: 0, done: false, free: null, off: 0 };
       return {
+        st, get endless() { return !s.slips; }, get t() { return st.t; }, get done() { return st.done; }, get end() { return { free: !!st.free }; }, start: 0,
+        carry(o) { st.phi = o.st.phi; st.t = s.slips ? (o.endless ? 0 : o.t) : o.t; if (s.slips && o.st.free) { st.free = o.st.free; st.off = o.st.off; st.done = o.done; } return true; },
         step(dt) {
           if (st.done) return;
-          st.t += dt;
-          if (!st.free) {
-            st.phi += s.w * dt;
-            if (s.slips && st.t > 0.6) {  // сорвалось: дальше по касательной (вид сверху, трение не учитываем)
-              st.free = { x: p.R * Math.cos(st.phi), y: p.R * Math.sin(st.phi), vx: -s.v * Math.sin(st.phi), vy: s.v * Math.cos(st.phi) };
-            }
-            if (!s.slips && st.t > Math.max(2 * s.T, 3)) st.done = true;
-          } else {
-            st.free.x += st.free.vx * dt; st.free.y += st.free.vy * dt;
-            if (Math.hypot(st.free.x, st.free.y) > p.R * 3 || st.t > 6) st.done = true;
-          }
+          st.t += dt; st.phi += s.w * dt;
+          if (!st.free) {   // сорвалось: дальше по касательной (вид сверху, трение уже не удерживает)
+            if (s.slips && st.t > 0.6) { st.off = st.phi; st.free = { x: Math.cos(st.phi) * rp, y: Math.sin(st.phi) * rp, vx: -Math.sin(st.phi), vy: Math.cos(st.phi), v: clamp(s.w * rp, 60, 420) }; st.free.x0 = st.free.x; st.free.y0 = st.free.y; }
+          } else { const f = st.free; f.x += f.vx * f.v * dt; f.y += f.vy * f.v * dt; if (Math.hypot(f.x, f.y) > 215) st.done = true; }
         },
-        get done() { return st.done; },
-        draw(ctx, W, H) {
-          const cx = W / 2, cy = H / 2 + 6, rd = Math.min(W, H) * 0.36, k = rd / (p.R * 1.25);
-          ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(cx, cy, rd, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-          const ang = st.free ? Math.atan2(st.free.y, st.free.x) : st.phi;
-          // радиальные метки — видно, что диск вращается
-          ctx.strokeStyle = "rgba(59,108,246,.35)"; ctx.lineWidth = 1.2;
-          for (let i = 0; i < 6; i++) { const f = st.phi + (i * Math.PI) / 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + rd * Math.cos(f), cy - rd * Math.sin(f)); ctx.stroke(); }
-          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.arc(cx, cy, p.R * k, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
-          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 2 * Math.PI); ctx.fill();
-          let bx, by;
-          if (st.free) { bx = cx + st.free.x * k; by = cy - st.free.y * k; }
-          else { bx = cx + p.R * k * Math.cos(ang); by = cy - p.R * k * Math.sin(ang); }
-          if (!st.free) {
-            const vl = Math.min(60, 18 + s.v * 8), al = Math.min(50, 14 + s.a * 2);
-            arrow(ctx, bx, by, bx - vl * Math.sin(ang), by - vl * Math.cos(ang), C.violet, 2.4); label(ctx, "v", bx - vl * Math.sin(ang) + 6, by - vl * Math.cos(ang), C.violet);
-            arrow(ctx, bx, by, bx - al * Math.cos(ang), by + al * Math.sin(ang), C.red, 2.4); label(ctx, "a", bx - al * Math.cos(ang) + 6, by + al * Math.sin(ang) - 8, C.red);
-          }
-          block(ctx, bx, by, 18, 18, -ang);
-          label(ctx, `v = ${fmt(s.v, 2)} м/с`, 12, 16, C.violet);
-          label(ctx, `a = ${fmt(s.a, 2)} м/с²`, 12, 36, C.red);
-          if (st.free) label(ctx, "сорвалось!", W - 12, 16, C.red, "right");
+        draw(ctx) {
+          const cx = VW / 2, cy = VH / 2 + 8, r = ease(ctx, "r", rp), f = st.free, ang = f ? st.off : st.phi;
+          const g = ctx.createRadialGradient(cx - 30, cy - 34, 10, cx, cy, rd); g.addColorStop(0, "#f3f7ff"); g.addColorStop(1, "#c3d3ff");
+          ctx.save(); ctx.shadowColor = "rgba(15,23,42,.2)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rd, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+          ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, rd, 0, 2 * Math.PI); ctx.stroke();
+          for (let i = 0; i < 8; i++) { const q = st.phi + (i * Math.PI) / 4, c = Math.cos(q), n = Math.sin(q); line(ctx, [[cx + 8 * c, cy - 8 * n], [cx + (rd - 3) * c, cy - (rd - 3) * n]], i ? "rgba(59,108,246,.22)" : "rgba(59,108,246,.75)", i ? 1.2 : 2); }
+          ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 2 * Math.PI); ctx.fill();
+          const x = f ? cx + f.x : cx + r * Math.cos(ang), y = f ? cy - f.y : cy - r * Math.sin(ang), sz = 14 + 4 * Math.sqrt(p.m);
+          if (f) dashed(ctx, [[cx + f.x0, cy - f.y0], [x, y]], C.red);
+          const vl = 16 + 34 * Math.min(1, Math.sqrt(s.v / 12)), al = 14 + 30 * Math.min(1, Math.sqrt(s.a / 60));
+          body(ctx, x, y, sz, sz, "wood", -ang);
+          vec(ctx, x, y, -vl * Math.sin(ang), -vl * Math.cos(ang), C.blue, "v"); if (!f) vec(ctx, x, y, -al * Math.cos(ang), al * Math.sin(ang), C.red, "a");
+          hud(ctx, [["v", s.v, 2, "м/с", C.blue], ["a", s.a, 2, "м/с²", C.red]], 10, 16);
+          if (s.slips) label(ctx, f ? "сорвалось!" : "не удержится", VW - 10, 16, C.red, "right");
         },
       };
     },
@@ -898,7 +937,7 @@
       { id: "v1", label: "Скорость левого v₁ (вправо +)", unit: "м/с", min: -10, max: 10, step: 0.5, value: 4 },
       { id: "m2", label: "Масса правого тела m₂", unit: "кг", min: 0.1, max: 10, step: 0.1, value: 1 },
       { id: "v2", label: "Скорость правого v₂ (вправо +)", unit: "м/с", min: -10, max: 10, step: 0.5, value: -2 },
-      { id: "e", label: "Удар: 0 — неупругий, 1 — упругий", unit: "", min: 0, max: 1, step: 1, value: 0 },
+      { id: "e", label: "Удар", unit: "", options: ["Неупругий", "Упругий"], min: 0, max: 1, step: 1, value: 0 },
     ],
     solve(p) {
       const { m1, v1, m2, v2 } = p, M = m1 + m2, P = m1 * v1 + m2 * v2;
@@ -927,29 +966,27 @@
       return { rows, task, steps, note: "Импульс сохраняется при любом ударе, а кинетическая энергия — только при упругом." };
     },
     create(p) {
-      const s = this.solve(p), st = { t: 0, done: false, hit: false };
-      const w1 = 22 + p.m1 * 3, w2 = 22 + p.m2 * 3, tHit = 1.4;
+      const s = this.solve(p), HIT = 1.4, st = { t: 0, done: false };
       return {
-        step(dt) { if (st.done) return; st.t += dt; if (st.t > tHit + 1.8) st.done = true; },
-        get done() { return st.done; },
-        draw(ctx, W, H) {
-          const y = H * 0.55, cx = W / 2, vmax = Math.max(Math.abs(p.v1), Math.abs(p.v2), Math.abs(s.u1), Math.abs(s.u2), 1);
-          const k = (W * 0.38) / (vmax * tHit);     // пикселей на метр
-          ground(ctx, y + 22, 6, W - 6);
-          const t = st.t, before = !s.hit || t < tHit;
-          const dt1 = t - tHit;
-          // в момент удара тела соприкасаются в центре
-          let x1 = cx - w1 / 2 + (before ? p.v1 * dt1 : s.u1 * dt1) * k;
-          let x2 = cx + w2 / 2 + (before ? p.v2 * dt1 : s.u2 * dt1) * k;
-          if (!s.hit) { x1 = W * 0.3 + p.v1 * t * k; x2 = W * 0.7 + p.v2 * t * k; }
-          const sq = (x, w, col, soft) => { ctx.fillStyle = soft; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(x - w / 2, y + 20 - w, w, w); ctx.fill(); ctx.stroke(); };
-          sq(x1, w1, C.blue, C.blueSoft); sq(x2, w2, C.violet, C.violetSoft);
-          label(ctx, "m₁", x1, y + 20 - w1 / 2, C.blue, "center"); label(ctx, "m₂", x2, y + 20 - w2 / 2, C.violet, "center");
-          const va = before ? [p.v1, p.v2] : [s.u1, s.u2], sc = 40 / vmax;
-          if (Math.abs(va[0]) > 1e-6) arrow(ctx, x1, y - w1 - 2, x1 + va[0] * sc, y - w1 - 2, C.blue, 2.2);
-          if (Math.abs(va[1]) > 1e-6) arrow(ctx, x2, y - w2 - 2, x2 + va[1] * sc, y - w2 - 2, C.violet, 2.2);
-          label(ctx, before ? "до удара" : "после удара", 12, 16, C.ink);
-          label(ctx, `v₁ = ${fmt(va[0], 2)} м/с,  v₂ = ${fmt(va[1], 2)} м/с`, 12, 36, C.muted);
+        noClock: true, get t() { return st.t; }, get done() { return st.done; }, end: { u1: s.u1, u2: s.u2 },
+        step(dt) { if (st.done) return; st.t += dt; if (st.t >= HIT + 1.3) { st.t = HIT + 1.3; st.done = true; } },
+        draw(ctx) {
+          const y = 158, cx = VW / 2, w1 = 24 + 8 * Math.cbrt(p.m1 * 3), w2 = 24 + 8 * Math.cbrt(p.m2 * 3), vm = Math.max(Math.abs(p.v1), Math.abs(p.v2), Math.abs(s.u1), Math.abs(s.u2), 1);
+          const k = ease(ctx, "k", (cx - 8 - Math.max(w1, w2)) / (vm * HIT)), t = st.t - HIT, before = !s.hit || t < 0, va = before ? [p.v1, p.v2] : [s.u1, s.u2];
+          // в момент удара тела соприкасаются в центре; если удара нет — просто едут от своих мест
+          let x1 = cx - w1 / 2 + va[0] * t * k, x2 = cx + w2 / 2 + va[1] * t * k;
+          if (!s.hit) { x1 = VW * 0.32 - w1 / 2 + p.v1 * st.t * k * 0.7; x2 = VW * 0.68 + w2 / 2 + p.v2 * st.t * k * 0.7; }
+          ground(ctx, y, 6, VW - 6);
+          if (s.hit && t >= 0 && t < 0.35) { ctx.globalAlpha = 1 - t / 0.35; ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3; for (let i = 0; i < 7; i++) { const f = 0.35 + (i * (Math.PI - 0.7)) / 6, a = 14 + t * 90; line(ctx, [[cx + a * Math.cos(f), y - 18 - a * Math.sin(f)], [cx + (a + 9) * Math.cos(f), y - 18 - (a + 9) * Math.sin(f)]], "#f59e0b", 2.6); } ctx.globalAlpha = 1; }
+          body(ctx, x1, y - w1 / 2 - 1, w1, w1, "blue", 0, "m_{1}"); body(ctx, x2, y - w2 / 2 - 1, w2, w2, "violet", 0, "m_{2}");
+          const sc = 44 / vm, h = Math.max(w1, w2) + 16; arrow(ctx, x1, y - h, x1 + va[0] * sc, y - h, C.blue, 2.5); arrow(ctx, x2, y - h - 12, x2 + va[1] * sc, y - h - 12, C.violet, 2.5);
+          label(ctx, !s.hit ? "тела не столкнутся" : before ? "до удара" : "после удара", VW - 10, 16, !s.hit ? C.red : C.ink, "right");
+          const n = before ? "v" : "u"; hud(ctx, [[n + "_{1}", va[0], 2, "м/с", C.blue], [n + "_{2}", va[1], 2, "м/с", C.violet]], 10, 16);
+          // импульсы: сумма до и после одна и та же
+          const P = [p.m1 * va[0], p.m2 * va[1]], pm = Math.max(Math.abs(p.m1 * p.v1) + Math.abs(p.m2 * p.v2), Math.abs(p.m1 * s.u1) + Math.abs(p.m2 * s.u2), 1e-6), ps = 120 / pm, y1 = 196;
+          label(ctx, "импульс", 10, y1, C.muted); line(ctx, [[cx, y1 - 9], [cx, VH - 10]], "#cbd5e1", 1.2);
+          arrow(ctx, cx, y1 - 3, cx + P[0] * ps, y1 - 3, C.blue, 3); arrow(ctx, cx + P[0] * ps, y1 + 8, cx + (P[0] + P[1]) * ps, y1 + 8, C.violet, 3); arrow(ctx, cx, y1 + 24, cx + s.P * ps, y1 + 24, C.green, 3.4);
+          label(ctx, `p = ${fmt(s.P, 2)} кг·м/с`, 10, y1 + 38, C.green);
         },
       };
     },
@@ -984,28 +1021,30 @@
       return { rows, task, steps, note: "Знак скорости второго осколка показывает, полетит он вперёд или назад." };
     },
     create(p) {
-      const s = this.solve(p), st = { t: 0, done: false };
-      const tB = 1.2;
+      const s = this.solve(p), B = 1.2, st = { t: 0, done: false };
       return {
-        step(dt) { if (st.done) return; st.t += dt; if (st.t > tB + 1.6) st.done = true; },
-        get done() { return st.done; },
-        draw(ctx, W, H) {
-          const y = H * 0.5, vmax = Math.max(Math.abs(p.v), Math.abs(p.u1), Math.abs(s.u2), 1), k = (W * 0.35) / (vmax * tB), cx = W * 0.5;
-          ctx.setLineDash([3, 5]); ctx.strokeStyle = C.line; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(6, y); ctx.lineTo(W - 6, y); ctx.stroke(); ctx.setLineDash([]);
-          const t = st.t - tB;
+        noClock: true, get t() { return st.t; }, get done() { return st.done; }, end: { u2: s.u2 },
+        step(dt) { if (st.done) return; st.t += dt; if (st.t >= B + 1.1) { st.t = B + 1.1; st.done = true; } },
+        draw(ctx) {
+          const y = 122, cx = VW / 2, vm = Math.max(Math.abs(p.v), Math.abs(p.u1), Math.abs(s.u2), 1), k = ease(ctx, "k", (VW * 0.3) / (vm * B)), t = st.t - B;
+          const r0 = 9 + 2.6 * Math.cbrt(p.M), r1 = r0 * Math.cbrt(p.k), r2 = r0 * Math.cbrt(1 - p.k), sc = 52 / vm;
+          line(ctx, [[8, y], [VW - 8, y]], "#cbd5e1", 1.2, [3, 6]);
           if (t < 0) {
-            const x = cx + p.v * t * k;
-            ball(ctx, x, y, 11, C.ink); if (p.v > 0) arrow(ctx, x + 14, y, x + 14 + 40 * p.v / vmax, y, C.ink, 2.2);
-            label(ctx, "до разрыва", 12, 16, C.ink);
+            const x = cx + p.v * t * k, g = ctx.createLinearGradient(x - 60, 0, x, 0); g.addColorStop(0, "rgba(100,116,139,0)"); g.addColorStop(1, "rgba(100,116,139,.35)");
+            if (p.v > 0) { ctx.fillStyle = g; ctx.fillRect(x - 60, y - r0 * 0.6, 60, r0 * 1.2); }
+            ball(ctx, x, y, r0, "ink"); vec(ctx, x + r0, y, p.v * sc, 0, C.ink, "v");
+            label(ctx, "до разрыва", VW - 10, 16, C.ink, "right"); hud(ctx, [["v", p.v, 0, "м/с", C.ink]], 10, 16);
           } else {
-            if (t < 0.25) { ctx.fillStyle = "rgba(245,158,11,.5)"; ctx.beginPath(); ctx.arc(cx, y, 14 + t * 120, 0, 2 * Math.PI); ctx.fill(); }
-            const x1 = cx + p.u1 * t * k, x2 = cx + s.u2 * t * k, r1 = 6 + 8 * p.k, r2 = 6 + 8 * (1 - p.k);
-            ball(ctx, x1, y - 10, r1, C.blue); ball(ctx, x2, y + 10, r2, C.violet);
-            if (Math.abs(p.u1) > 1e-6) arrow(ctx, x1, y - 10 - r1 - 6, x1 + 40 * p.u1 / vmax, y - 10 - r1 - 6, C.blue, 2.2);
-            if (Math.abs(s.u2) > 1e-6) arrow(ctx, x2, y + 10 + r2 + 6, x2 + 40 * s.u2 / vmax, y + 10 + r2 + 6, C.violet, 2.2);
-            label(ctx, "после разрыва", 12, 16, C.ink);
-            label(ctx, `u₁ = ${fmt(p.u1, 0)} м/с,  u₂ = ${fmt(s.u2, 0)} м/с`, 12, 36, C.muted);
+            if (t < 0.5) { const q = t / 0.5, g = ctx.createRadialGradient(cx, y, 2, cx, y, 16 + 60 * Math.sqrt(q)); g.addColorStop(0, `rgba(255,237,160,${0.95 * (1 - q)})`); g.addColorStop(0.55, `rgba(249,115,22,${0.7 * (1 - q)})`); g.addColorStop(1, "rgba(220,38,38,0)"); ctx.fillStyle = g; ctx.fillRect(cx - 80, y - 80, 160, 160); }
+            const lift = 13 * Math.min(1, t * 5), x1 = cx + p.u1 * t * k, x2 = cx + s.u2 * t * k;
+            ball(ctx, x1, y - lift, r1, "blue"); ball(ctx, x2, y + lift, r2, "violet");
+            vec(ctx, x1, y - lift - r1 - 7, p.u1 * sc, 0, C.blue, "u_{1}"); vec(ctx, x2, y + lift + r2 + 9, s.u2 * sc, 0, C.violet, "u_{2}");
+            label(ctx, "после разрыва", VW - 10, 16, C.ink, "right"); hud(ctx, [["u_{1}", p.u1, 0, "м/с", C.blue], ["u_{2}", s.u2, 0, "м/с", C.violet]], 10, 16);
           }
+          const pm = Math.max(Math.abs(s.P), Math.abs(s.m1 * p.u1) + Math.abs(s.m2 * s.u2), 1e-6), ps = 120 / pm, y1 = 200;
+          label(ctx, "импульс", 10, y1, C.muted); line(ctx, [[cx, y1 - 9], [cx, VH - 10]], "#cbd5e1", 1.2);
+          if (t >= 0) { arrow(ctx, cx, y1 - 3, cx + s.m1 * p.u1 * ps, y1 - 3, C.blue, 3); arrow(ctx, cx + s.m1 * p.u1 * ps, y1 + 8, cx + s.P * ps, y1 + 8, C.violet, 3); }
+          arrow(ctx, cx, y1 + 24, cx + s.P * ps, y1 + 24, C.green, 3.4); label(ctx, `p = ${fmt(s.P, 0)} кг·м/с`, 10, y1 + 38, C.green);
         },
       };
     },
@@ -1021,7 +1060,7 @@
       { id: "m", label: "Масса бруска m", unit: "кг", min: 0.1, max: 3, step: 0.1, value: 0.6 },
       { id: "mu", label: "Трение бруска о доску μ", unit: "", min: 0.05, max: 1, step: 0.05, value: 0.3 },
       { id: "F", label: "Сила F", unit: "Н", min: 0, max: 30, step: 0.5, value: 10 },
-      { id: "on", label: "Сила приложена: 0 — к доске, 1 — к бруску", unit: "", min: 0, max: 1, step: 1, value: 0 },
+      { id: "on", label: "Сила приложена", unit: "", options: ["К доске", "К бруску"], min: 0, max: 1, step: 1, value: 0 },
       { id: "L", label: "Брусок от края доски L", unit: "м", min: 0.2, max: 2, step: 0.1, value: 0.8 },
     ],
     solve(p) {
@@ -1057,31 +1096,23 @@
       return { rows, task, steps, note: "Пока брусок не проскальзывает, сила трения покоя меньше μmg и подстраивается под нужное ускорение." };
     },
     create(p) {
-      const s = this.solve(p), st = { t: 0, done: false, xb: 0, xd: 0 };
-      const T = s.together ? 2 : Math.min(s.t, 4);
+      const s = this.solve(p), T = s.together ? 2 : Math.min(s.t, 6), st = { t: 0, done: false };
       return {
-        step(dt) {
-          if (st.done) return;
-          st.t = Math.min(st.t + dt, T);
-          st.xd = (s.ad * st.t * st.t) / 2; st.xb = (s.ab * st.t * st.t) / 2;
-          if (st.t >= T) st.done = true;
-        },
-        get done() { return st.done; },
-        draw(ctx, W, H) {
-          const y = H * 0.62, boardLen = Math.max(p.L * 2.2, 1.2), maxX = Math.max(st.xd, 0.01) + (s.ad * T * T) / 2;
-          const k = Math.min((W - 40) / (boardLen + (s.ad * T * T) / 2), 220), ox = 16 - 0 * maxX;
-          ground(ctx, y + 14, 6, W - 6);
-          const d0 = ox + st.xd * k, bw = boardLen * k;
-          ctx.fillStyle = C.wood; ctx.strokeStyle = C.woodDark; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(d0, y, bw, 12); ctx.fill(); ctx.stroke();
-          // брусок: изначально на расстоянии L от правого края (при силе на доску) или от левого (сила на брусок тянет его вперёд)
-          const startRel = s.toBlock ? boardLen - p.L : p.L;
-          const bsz = 26 + p.m * 6, bx = ox + (startRel + st.xb) * k;
-          ctx.fillStyle = C.violetSoft; ctx.strokeStyle = C.violet; ctx.beginPath(); ctx.rect(bx - bsz / 2, y - bsz, bsz, bsz); ctx.fill(); ctx.stroke();
-          label(ctx, "m", bx, y - bsz / 2, C.violet, "center"); label(ctx, "M", d0 + 14, y + 6, C.ink);
-          const fx = s.toBlock ? bx + bsz / 2 : d0 + bw, fy = s.toBlock ? y - bsz / 2 : y + 6;
-          if (p.F > 0) { arrow(ctx, fx, fy, fx + 20 + p.F * 1.5, fy, C.red, 2.4); label(ctx, "F", fx + 24 + p.F * 1.5, fy - 8, C.red); }
-          label(ctx, s.together ? "едут вместе" : "брусок проскальзывает", 12, 16, s.together ? C.blue : C.red);
-          label(ctx, `t = ${fmt(st.t, 2)} с`, W - 12, 16, C.muted, "right");
+        get t() { return st.t; }, get done() { return st.done; }, get end() { return { t: st.t }; },
+        step(dt) { if (st.done) return; st.t = Math.min(st.t + dt, T); if (st.t >= T) st.done = true; },
+        draw(ctx) {
+          const y = 128, len = Math.max(p.L * 2.2, 1.2), trip = (Math.max(s.ad, s.ab) * T * T) / 2, xd = (s.ad * st.t * st.t) / 2, xb = (s.ab * st.t * st.t) / 2;
+          const k = ease(ctx, "k", Math.min((VW - 96) / (len + trip), 150)), ox = 14, bw = len * k, x0 = ox + xd * k;
+          ground(ctx, y + 14, 6, VW - 6);
+          for (let m = 0, step = k < 14 ? 5 : k < 50 ? 1 : 0.5; m * k < VW - 30; m += step) { line(ctx, [[ox + m * k, y + 14], [ox + m * k, y + 20]], C.ink, 1.2); }
+          body(ctx, x0 + bw / 2, y + 7, bw, 13, "wood");
+          const size = Math.max(9, Math.min(24 + 9 * Math.sqrt(p.m), bw * 0.4)), bx = ox + ((s.toBlock ? len - p.L : p.L) + xb) * k;   // L — до края, к которому брусок сползает
+          body(ctx, bx, y - size / 2, size, size, "violet", 0, size > 20 ? "m" : ""); if (bw > 60) label(ctx, "M", s.toBlock ? x0 + 14 : x0 + bw - 14, y + 7, SKIN.wood[2], "center");
+          const sF = 58 / Math.max(p.F, s.fr, 1e-9), FF = p.F * sF, ff = s.Ffr * sF, cb = clamp(bx, x0 + 5, x0 + bw - 5), dir = s.toBlock ? -1 : 1;
+          if (p.F > 0) { vec(ctx, s.toBlock ? bx + size / 2 : x0 + bw, s.toBlock ? y - size / 2 : y + 7, FF, 0, C.red, "F"); vec(ctx, cb, y - 3, dir * ff, 0, C.green, ""); vec(ctx, cb, y + 5, -dir * ff, 0, C.green, ""); }
+          label(ctx, s.together ? "едут вместе" : "брусок проскальзывает", 10, 16, s.together ? C.blue : C.red);
+          hud(ctx, [["v_{бруска}", s.ab * st.t, 2, "м/с", C.violet], ["v_{доски}", s.ad * st.t, 2, "м/с", SKIN.wood[2]], ["F_{тр}", s.Ffr, 2, "Н", C.green]], 14, 178);
+          const gone = Math.abs(xd - xb); if (!s.together) { label(ctx, "сдвиг по доске", VW - 14, 178, C.muted, "right"); label(ctx, `${lv(gone, 2)} из ${fmt(p.L, 2)} м`, VW - 14, 197, C.ink, "right"); }
         },
       };
     },
@@ -1136,63 +1167,50 @@
       return { rows, task, steps, note: "Выигрыш в силе равен отношению плеч: чем длиннее плечо, тем меньшая сила нужна для того же момента." };
     },
     create(p) {
-      const s = this.solve(p), st = { th: 0, w: 0, t: 0, done: false };
-      const lim = rad(18);
+      const s = this.solve(p), st = { th: 0, w: 0, t: 0, done: false }, lim = rad(18);
+      // настоящий рычаг падает за доли секунды — показываем замедленно, чтобы движение было видно
+      const fall = s.eq || s.I <= 0 ? 1 : Math.sqrt((2 * lim * s.I) / Math.abs(s.tau)), pace = fall / clamp(0.7 + 0.8 * fall, 0.9, 4);
       return {
+        st, noClock: true, get t() { return st.t; }, get done() { return st.done; }, get end() { return { th: st.th }; }, get still() { return (s.eq || s.I <= 0) && Math.abs(st.th) < 1e-3; },
+        carry(o) { st.th = o.st.th; st.w = o.done ? 0 : o.st.w; st.t = o.done ? 0 : o.t; return true; },   // рычаг продолжает с того же наклона
         step(dt) {
           if (st.done) return;
           st.t += dt;
-          if (s.eq || s.I <= 0) { if (st.t > 1.2) st.done = true; return; }
-          st.w += ((s.tau * Math.cos(st.th)) / s.I) * dt; st.th += st.w * dt;
-          if (Math.abs(st.th) >= lim) { st.th = Math.sign(st.th) * lim; st.done = true; }
-          if (st.t > 6) st.done = true;
+          if (s.eq || s.I <= 0) { st.w = 0; st.th *= Math.exp(-5 * dt); if (Math.abs(st.th) < 1e-3) { st.th = 0; st.done = true; } return; }
+          const d = dt * pace; st.w += ((s.tau * Math.cos(st.th)) / s.I) * d; st.th += st.w * d;
+          if (Math.abs(st.th) >= lim && st.th * s.tau > 0) { st.th = Math.sign(st.th) * lim; st.done = true; }
+          else if (Math.abs(st.th) > lim) { st.th = Math.sign(st.th) * lim; st.w = 0; }
+          if (st.t > 12) st.done = true;
         },
-        get done() { return st.done; },
-        draw(ctx, W, H) {
-          // весь рычаг [−a, b] по ширине холста; опора — там, где она на рычаге
-          const k = Math.min((W - 70) / Math.max(p.a + p.b, 0.05), 400);
-          const px = (W - (p.a + p.b) * k) / 2 + p.a * k, py = H * 0.42;
-          const cos = Math.cos(st.th), sin = Math.sin(st.th);
-          const P = (d) => [px + d * k * cos, py + d * k * sin];   // точка рычага на расстоянии d от опоры (вправо +)
-          // опора
-          ctx.fillStyle = C.blueSoft; ctx.strokeStyle = C.blue; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 16, py + 28); ctx.lineTo(px + 16, py + 28); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ground(ctx, py + 28, px - 24, px + 24);
-          // рычаг
-          const [lx, ly] = P(-p.a), [rx, ry] = P(p.b);
-          ctx.strokeStyle = p.M > 0 ? C.woodDark : C.ink; ctx.lineWidth = p.M > 0 ? 8 : 4; ctx.lineCap = "round";
-          ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); ctx.stroke();
-          ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(px, py, 4, 0, 2 * Math.PI); ctx.fill();
-          // деления через 0,1 м
-          ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1;
-          for (let d = -Math.floor(p.a * 10) / 10; d <= p.b + 1e-9; d += 0.1) { const [x, y] = P(d); ctx.beginPath(); ctx.moveTo(x - 3 * sin, y + 3 * cos); ctx.lineTo(x + 3 * sin, y - 3 * cos); ctx.stroke(); }
-          // грузы
-          const F = 60 / Math.max(p.m1, p.m2, p.M, 0.1) / G;
-          const load = (d, m, col, soft, name) => {
+        draw(ctx) {
+          const k = ease(ctx, "k", (VW - 76) / Math.max(p.a + p.b, 0.05)), px = ease(ctx, "px", (VW - (p.a + p.b) * k) / 2 + p.a * k), py = 112;
+          const c = Math.cos(st.th), n = Math.sin(st.th), P = (d) => [px + d * k * c, py + d * k * n];   // точка рычага на расстоянии d от опоры
+          const F = 34 / Math.max(p.m1, p.m2, p.M, 0.1);
+          surface(ctx, () => { ctx.moveTo(px, py + 3); ctx.lineTo(px - 17, VH - 22); ctx.lineTo(px + 17, VH - 22); }); ground(ctx, VH - 22, 6, VW - 6);
+          const th = p.M > 0 ? 10 : 6, [mx, my] = P((p.b - p.a) / 2);
+          body(ctx, mx, my, (p.a + p.b) * k, th, p.M > 0 ? "wood" : "steel", st.th);
+          const every = (p.a + p.b) * k / 0.1 && k * 0.1 < 7 ? 0.5 : 0.1;
+          for (let i = Math.ceil(-p.a / every + 1e-6); i * every < p.b - 1e-6; i++) { const [x, y] = P(i * every); line(ctx, [[x - (th / 2 - 1.5) * n, y + (th / 2 - 1.5) * c], [x + (th / 2 - 1.5) * n, y - (th / 2 - 1.5) * c]], "rgba(71,85,105,.6)", 1); }
+          const load = (d, m, kind, name) => {
             if (m <= 0) return;
-            const [x, y] = P(d), h = 30, sz = Math.min(34, 14 + Math.cbrt(m) * 8);
-            ctx.strokeStyle = C.ink; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + h); ctx.stroke();
-            ctx.fillStyle = soft; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(x - sz / 2, y + h, sz, sz); ctx.fill(); ctx.stroke();
-            label(ctx, name, x, y + h + sz / 2, col, "center");
-            arrow(ctx, x, y + h + sz, x, y + h + sz + m * G * F, C.red, 2.2);
+            const [x, y] = P(d), z = Math.min(36, 16 + Math.cbrt(m) * 8);
+            line(ctx, [[x, y], [x, y + 24]], C.ink, 1.5); vec(ctx, x, y + 24 + z, 0, Math.min(m * F, VH - 26 - (y + 24 + z)), C.red, ""); body(ctx, x, y + 24 + z / 2, z, z, kind, 0, name);
           };
-          load(-s.d1, p.m1, C.blue, C.blueSoft, "m₁"); load(s.d2, p.m2, C.violet, C.violetSoft, "m₂");
-          if (p.M > 0) { const [x, y] = P(s.c); arrow(ctx, x, y, x, y + p.M * G * F, C.red, 2); label(ctx, "Mg", x + 5, y + p.M * G * F - 4, C.red); }
-          // плечи
-          ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2;
-          const yl = py - 22;
-          ctx.beginPath(); ctx.moveTo(px - (p.m1 > 0 ? s.d1 : 0) * k * cos, yl); ctx.lineTo(px + (p.m2 > 0 ? s.d2 : 0) * k * cos, yl); ctx.stroke(); ctx.setLineDash([]);
-          const show1 = p.m1 > 0 && s.d1 > 0, show2 = p.m2 > 0 && s.d2 > 0;
-          if (show1) label(ctx, `d₁ = ${fmt(s.d1, 2)} м`, px - (s.d1 * k * cos) / 2, yl - (show2 ? 24 : 10), C.blue, "center");
-          if (show2) label(ctx, `d₂ = ${fmt(s.d2, 2)} м`, px + (s.d2 * k * cos) / 2, yl - 10, C.violet, "center");
-          // нужная сила на правом конце
-          if (!s.eq && st.done) {
-            const L = Math.min(60, 20 + Math.abs(s.Fup) * F * G / 2), dir = s.Fup > 0 ? -1 : 1;
-            ctx.setLineDash([4, 3]); arrow(ctx, rx + 10, ry, rx + 10, ry + dir * L, C.green, 2.2); ctx.setLineDash([]);
-            label(ctx, `F = ${fmt(Math.abs(s.Fup), 2)} Н`, rx + 4, ry + dir * (L + 10), C.green, "right");
+          load(-s.d1, p.m1, "blue", "m_{1}"); load(s.d2, p.m2, "violet", p.m1 > 0 && (s.d1 + s.d2) * k < 24 ? "" : "m_{2}");
+          if (p.M > 0) { const [x, y] = P(s.c); vec(ctx, x, y, 0, p.M * F, C.red, "Mg"); }
+          ctx.fillStyle = "#fff"; ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 4, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+          const arm = (d, sg, y, color, name) => {
+            if (!(d * k * c > 6)) return;
+            const x = px + sg * d * k * c; dashed(ctx, [[x, y], [x, P(sg * d)[1]]]); arrow(ctx, px, y, x, y, color, 1.7); label(ctx, `${name} = ${fmt(d, 2)} м`, (px + x) / 2, y - 11, color, "center");
+          };
+          dashed(ctx, [[px, 56], [px, py - 5]]);
+          if (p.m1 > 0) arm(s.d1, -1, 57, C.blue, "d_{1}"); if (p.m2 > 0) arm(s.d2, 1, 78, C.violet, "d_{2}");
+          if (!s.eq && st.done) {   // сила на правом конце, которая вернула бы равновесие
+            const [x, y] = P(p.b), up = s.Fup > 0 ? -1 : 1; arrow(ctx, x + 8, y, x + 8, y + up * 40, C.green, 2.8);
+            label(ctx, `F = ${fmt(Math.abs(s.Fup), 2)} Н`, x + 4, up < 0 ? (y > 142 ? y - 52 : 31) : (p.b - s.d2) * k < 90 ? VH - 36 : y + 52, C.green, "right");
           }
-          label(ctx, s.eq ? "равновесие" : s.tau > 0 ? "поворот по часовой" : "поворот против часовой", 12, 16, s.eq ? C.blue : C.red);
-          label(ctx, `↺ ${fmt(s.M1 + Math.max(-s.Mr, 0), 2)}   ↻ ${fmt(s.M2 + Math.max(s.Mr, 0), 2)} Н·м`, W - 12, 16, C.muted, "right");
+          label(ctx, s.eq ? "равновесие" : s.tau > 0 ? "поворот по часовой" : "поворот против часовой", 10, 14, s.eq ? C.blue : C.red);
+          label(ctx, `↺ ${fmt(s.M1 + Math.max(-s.Mr, 0), 2)}  ↻ ${fmt(s.M2 + Math.max(s.Mr, 0), 2)} Н·м`, VW - 10, 14, C.muted, "right");
         },
       };
     },
@@ -1219,80 +1237,152 @@
   };
   const SIMS = [hemisphere, ballistic, pendulum, spring, incline, projectile, loop, pulley, buoyancy, circle, collide, explode, board, lever];
 
+  const PAUSE = '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1.2"/><rect x="9.4" y="2" width="3.6" height="12" rx="1.2"/></svg>';
+  const PLAY = '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2.6v10.8a.8.8 0 0 0 1.2.7l8.6-5.4a.8.8 0 0 0 0-1.4L5.2 1.9A.8.8 0 0 0 4 2.6z"/></svg>';
+  const AGAIN = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.6-3.6"/><path d="M3 1.8v3.4h3.4"/></svg>';
+
+  // довести модель до момента t (или до конца опыта)
+  function forward(m, t, h) {
+    h = h || 0.001;
+    for (let i = 0; i < 60000 && !m.done && m.t < t - 1e-9; i++) m.step(Math.min(h, t - m.t));
+    return m;
+  }
+
   // opts.params — числа из условия задачи (ползунок встанет на ближайшее деление, а считаем по точным);
   // opts.embedded — симуляция под решением задачи из банка: свой разбор не показываем, решение уже есть выше.
   function mount(key, el, opts) {
     opts = opts || {};
     const sim = SIMS.find((s) => s.key === key);
     if (!sim) { el.innerHTML = '<div class="empty">Симуляция не найдена</div>'; return () => {}; }
-    const p = {};
+    const p = {};      // выбранные величины
     sim.params.forEach((q) => {
       const v = opts.params && opts.params[q.id];
       p[q.id] = typeof v === "number" && isFinite(v) ? Math.min(q.max, Math.max(q.min, v)) : q.value;
     });
+    let shown = { ...p };   // величины на экране: плавно догоняют выбранные
     el.innerHTML = `
-      <div class="card sim-stage"><canvas class="sim-canvas"></canvas>
-        <div class="sim-ctrl"><button class="btn sim-play">⏸ Пауза</button><button class="btn ghost sim-reset">↺ Сначала</button><button class="btn ghost sim-slow">Медленно</button></div>
-      </div>
-      <div class="card sim-params">${sim.params.map((q) => `
-        <label class="sim-row"><span class="sim-lab">${q.label}</span><b class="sim-val" data-v="${q.id}"></b>
-        <input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${p[q.id]}" data-p="${q.id}"></label>`).join("")}
+      <div class="sim-live">
+        <div class="card sim-stage"><canvas class="sim-canvas" role="img" aria-label="${sim.title}"></canvas>
+          <div class="sim-time"><input type="range" class="sim-seek" min="0" max="1000" step="1" value="0" aria-label="Перемотка"><span class="sim-clock"></span></div>
+          <div class="sim-ctrl"><button class="btn sim-play"></button><button class="btn ghost sim-reset">${AGAIN}Сначала</button><button class="btn ghost sim-slow" aria-pressed="false">Медленно</button></div>
+        </div>
+        <div class="card sim-params">${sim.params.map((q) => q.options ? `
+          <div class="sim-row"><span class="sim-lab">${q.label}</span><div class="seg sim-seg">${q.options.map((o, i) => `<button data-c="${q.id}" data-i="${i}">${o}</button>`).join("")}</div></div>` : `
+          <div class="sim-row"><span class="sim-lab">${q.label}</span><b class="sim-val" data-v="${q.id}"></b>
+            <div class="sim-slide"><button class="sim-step" data-s="${q.id}" data-d="-1" aria-label="${q.label}: меньше">−</button>
+            <input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${p[q.id]}" data-p="${q.id}" aria-label="${q.label}">
+            <button class="sim-step" data-s="${q.id}" data-d="1" aria-label="${q.label}: больше">+</button></div></div>`).join("")}
+        </div>
       </div>
       <div class="card sim-res"></div>
       ${opts.embedded ? "" : '<div class="card sim-task"></div>'}`;
-    const canvas = el.querySelector("canvas"), ctx = canvas.getContext("2d");
-    const task = el.querySelector(".sim-task");
+    const $ = (s) => el.querySelector(s);
+    const canvas = $("canvas"), ctx = canvas.getContext("2d"), task = $(".sim-task"), res = $(".sim-res");
+    const playBtn = $(".sim-play"), slowBtn = $(".sim-slow"), seek = $(".sim-seek"), clock = $(".sim-clock"), timeRow = $(".sim-time");
     const inline = (t) => t.replace(/\$([^$]+)\$/g, (_, x) => tex(x));
-    const res = el.querySelector(".sim-res"), playBtn = el.querySelector(".sim-play"), slowBtn = el.querySelector(".sim-slow");
-    let model = null, running = true, slow = false, last = 0, raf = 0, stopped = false;
+    let model = null, dur = 0, running = true, slow = false, rate = 0, last = 0, raf = 0, stopped = false, dirty = true, tween = false, seekTo = null, resDirty = false, stepsTimer = 0, icon = "";
+    ctx._cam = {}; ctx._f = 1;
 
+    const paint = (inp, f) => inp.style.setProperty("--f", (100 * Math.max(0, Math.min(1, f))).toFixed(2) + "%");
     function showVals() {
-      for (const q of sim.params) el.querySelector(`[data-v="${q.id}"]`).textContent = `${fmt(p[q.id], 2)}${q.unit === "°" ? "" : " "}${q.unit}`;
+      for (const q of sim.params) {
+        if (q.options) { el.querySelectorAll(`[data-c="${q.id}"]`).forEach((b) => b.classList.toggle("on", +b.dataset.i === Math.round(p[q.id]))); continue; }
+        $(`[data-v="${q.id}"]`).textContent = `${fmt(p[q.id], 2)}${q.unit === "°" ? "" : " "}${q.unit}`;
+        paint($(`[data-p="${q.id}"]`), (p[q.id] - q.min) / (q.max - q.min));
+        $(`[data-s="${q.id}"][data-d="-1"]`).disabled = p[q.id] <= q.min + 1e-9; $(`[data-s="${q.id}"][data-d="1"]`).disabled = p[q.id] >= q.max - 1e-9;
+      }
     }
-    function showResults() {
-      const r = sim.results(p);
+    function showRows(r) {
       res.innerHTML = `<div class="sim-rows">${r.rows.map(([k, v]) => `<div class="sim-r">${k ? `<span class="sim-k">${tex(k)}</span>` : ""}<span>${inline(v)}</span></div>`).join("")}</div>
         <div class="muted sim-note">${r.note}</div>`;
+    }
+    function showSteps(r) {
       if (task) task.innerHTML = `<div class="h2">Разбор задачи</div>
         <div class="sim-cond">${inline(r.task)}</div>
         <ol class="sim-steps">${r.steps.map(([t, f]) => `<li><div>${inline(t)}</div>${f.map((x) => tex(x, true)).join("")}</li>`).join("")}</ol>`;
     }
-    function reset() { model = sim.create({ ...p }); running = true; playBtn.textContent = "⏸ Пауза"; }
+    function buttons() {
+      const want = model.still ? "play" : model.done ? "again" : running ? "pause" : "play";
+      if (want === icon) return;
+      icon = want;
+      playBtn.innerHTML = want === "again" ? `${AGAIN}Ещё раз` : want === "pause" ? `${PAUSE}Пауза` : `${PLAY}Дальше`;
+    }
+    const measure = () => { dur = model.endless ? 0 : forward(sim.create({ ...shown }), 60, 0.004).t; timeRow.classList.toggle("endless", !!model.endless); };
+    // «Дальше» и перемотка нужны, только когда есть что смотреть: уравновешенный рычаг стоит на месте
+    const setStill = () => { const s = !!model.still; timeRow.classList.toggle("still", s); [playBtn, slowBtn, $(".sim-reset")].forEach((b) => (b.disabled = s)); };
+    function showTime() {
+      if (!model.endless) { const f = model.done ? 1 : dur ? Math.min(1, model.t / dur) : 0; seek.value = Math.round(f * 1000); paint(seek, f); }
+      clock.textContent = model.noClock ? "" : model.endless ? `t = ${lv(model.t, 1)} с` : `${lv(model.t, 2)} с`;
+    }
+    function reset() { model = sim.create({ ...shown }); running = true; dirty = true; measure(); buttons(); }
+    // величина изменилась: опыт не начинается заново — та же минута времени, но уже с новыми числами
+    function retune() {
+      const old = model, m = sim.create({ ...shown });
+      if (old.still && !m.still) running = true;   // тело стояло, а теперь поехало — показываем с начала
+      else if (!(m.carry && m.carry(old))) {
+        if (old.done) m.endless ? forward(m, m.start || 0) : forward(m, 60);
+        else forward(m, old.endless && !m.endless ? m.start || 0 : old.t);
+      }
+      model = m; measure(); dirty = true;
+      if (old.done && !m.done) running = true;
+    }
+    function change(id, v) { p[id] = v; tween = true; resDirty = true; showVals(); }
+
     function size() {
-      const w = canvas.clientWidth || 320, h = Math.round(w * 0.72), dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 320, h = Math.round((w * VH) / VW), dpr = Math.min(3, window.devicePixelRatio || 1);
       // размер меняем только когда он изменился: присваивание width каждый кадр сбрасывает холст и тормозит
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.style.height = h + "px"; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        canvas.style.height = h + "px"; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); dirty = true;
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      return [w, h];
+      const k = canvas.width / VW; ctx.setTransform(k, 0, 0, k, 0, 0);
     }
     function frame(ts) {
       if (stopped || !canvas.isConnected) { stopped = true; return; }
-      const dtReal = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
-      if (running && model) {
-        const dt = dtReal * (slow ? 0.25 : 1), n = Math.max(1, Math.ceil(dt / 0.001));
-        for (let i = 0; i < n && !model.done; i++) model.step(dt / n);
-        if (model.done) { running = false; playBtn.textContent = "▶ Ещё раз"; }
+      const real = last ? Math.min(0.05, Math.max(0, (ts - last) / 1000)) : 0; last = ts;
+      ctx._f = 1 - Math.exp(-real / 0.09);
+      if (tween) {
+        const f = 1 - Math.exp(-real / 0.07); tween = false;
+        for (const q of sim.params) {
+          const d = p[q.id] - shown[q.id];
+          if (q.options || Math.abs(d) < (q.max - q.min) * 5e-4) shown[q.id] = p[q.id]; else { shown[q.id] += d * f; tween = true; }
+        }
+        retune();
       }
-      const [w, h] = size();
-      ctx.clearRect(0, 0, w, h);
-      model.draw(ctx, w, h);
+      if (resDirty) {   // цифры ответа — сразу, а длинный разбор с формулами — когда ползунок остановился
+        resDirty = false; const r = sim.results(p); showRows(r); clearTimeout(stepsTimer); stepsTimer = setTimeout(() => { if (!stopped) showSteps(sim.results(p)); }, 160);
+      }
+      if (seekTo !== null) { model = forward(sim.create({ ...shown }), seekTo * dur); if (seekTo >= 1) forward(model, 60); seekTo = null; running = false; rate = 0; dirty = true; measure(); }
+      const goal = running && !model.done ? (slow ? 0.25 : 1) : 0;   // пауза и «Медленно» — без рывка
+      rate += (goal - rate) * (1 - Math.exp(-real / 0.06)); if (Math.abs(goal - rate) < 0.01) rate = goal;
+      if (rate > 0 && !model.done) {
+        const dt = real * rate, n = Math.max(1, Math.ceil(dt / 0.001));
+        for (let i = 0; i < n && !model.done; i++) model.step(dt / n);
+        if (model.done) { running = false; rate = 0; }
+        dirty = true;
+      }
+      size(); buttons(); setStill();
+      if (dirty) { dirty = false; ctx._moving = false; ctx._was = ctx._now; ctx._now = []; ctx.clearRect(0, 0, VW, VH); model.draw(ctx); showTime(); if (ctx._moving) dirty = true; }
       raf = requestAnimationFrame(frame);
     }
-    el.querySelectorAll("input[type=range]").forEach((inp) => {
-      inp.addEventListener("input", () => { p[inp.dataset.p] = parseFloat(inp.value); showVals(); showResults(); reset(); });
-    });
-    playBtn.onclick = () => {
-      if (model.done) { reset(); return; }
-      running = !running; playBtn.textContent = running ? "⏸ Пауза" : "▶ Дальше";
-    };
-    el.querySelector(".sim-reset").onclick = reset;
-    slowBtn.onclick = () => { slow = !slow; slowBtn.classList.toggle("on", slow); };
-    showVals(); showResults(); reset();
+    el.querySelectorAll("[data-p]").forEach((inp) => inp.addEventListener("input", () => change(inp.dataset.p, parseFloat(inp.value))));
+    el.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => {
+      const q = sim.params.find((x) => x.id === b.dataset.s), i = (p[q.id] - q.min) / q.step, up = +b.dataset.d > 0;
+      const v = q.min + (up ? Math.floor(i + 1e-6) + 1 : Math.ceil(i - 1e-6) - 1) * q.step;
+      const n = +Math.max(q.min, Math.min(q.max, v)).toFixed(6);
+      $(`[data-p="${q.id}"]`).value = n; change(q.id, n);
+    }));
+    el.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => change(b.dataset.c, +b.dataset.i)));
+    seek.addEventListener("input", () => { seekTo = seek.value / 1000; paint(seek, seekTo); });
+    playBtn.onclick = () => { if (model.done) reset(); else { running = !running; buttons(); } };
+    $(".sim-reset").onclick = reset;
+    slowBtn.onclick = () => { slow = !slow; slowBtn.classList.toggle("on", slow); slowBtn.setAttribute("aria-pressed", slow); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { widths.clear(); dirty = true; });
+    const r0 = sim.results(p); showVals(); showRows(r0); showSteps(r0); reset();
     raf = requestAnimationFrame(frame);
-    return () => { stopped = true; cancelAnimationFrame(raf); };
+    const stop = () => { stopped = true; cancelAnimationFrame(raf); clearTimeout(stepsTimer); };
+    stop.model = () => model;   // для автопроверки
+    return stop;
   }
 
-  window.PhysSims = { list: SIMS.map(({ key, title, sub }) => ({ key, title, sub, icon: ICONS[key] || "" })), mount, _sims: SIMS };
+  window.PhysSims = { list: SIMS.map(({ key, title, sub }) => ({ key, title, sub, icon: ICONS[key] || "" })), mount, _sims: SIMS, _forward: forward, _size: [VW, VH] };
 })();

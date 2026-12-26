@@ -470,7 +470,13 @@
     } else if (q.options) {
       $screen.querySelectorAll(".opt").forEach((b) => (b.onclick = () => { if (!tooSoon()) answer(q, { choice: +b.dataset.k }); }));
     } else {
-      const go = () => { const v = readBlank(q); if (v) answer(q, { typed: v }); };
+      const go = () => {
+        const v = readBlank(q);
+        if (v) return answer(q, { typed: v });
+        const box = $screen.querySelector(".answer-row");   // пустой ответ: показываем, куда писать, а не молчим
+        box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+        document.getElementById("ans").focus();
+      };
       document.getElementById("check").onclick = go;
       $screen.querySelectorAll(".answer-row input").forEach((i) => (i.onkeydown = (e) => { if (e.key === "Enter") go(); }));
     }
@@ -564,20 +570,20 @@
     document.getElementById("after").outerHTML = `
       <div class="verdict ${res.correct ? "ok" : "bad"}">${head}<br>${rich(res.explanation)}${res.source ? `<span class="src">Источник: ${esc(res.source)}</span>` : ""}</div>
       ${res.extra_images.map((x) => `<div class="card extra"><div class="h2">${esc(x.title)}</div><img src="${esc(x.url)}" alt="${esc(x.title)}"></div>`).join("")}
-      ${hasSol ? '<button class="btn ghost" id="sol">Полное решение</button>' : ""}
-      ${simButton(res.sim)}
+      ${hasSol ? '<button class="btn ghost" id="sol" aria-expanded="false">Полное решение</button><div id="solbox"></div>' : ""}
+      ${res.sim ? simButton(res.sim) + '<div class="sim-box"></div>' : ""}
       <button class="linkbtn rep-link" id="rep">Нашёл ошибку в задаче? Сообщи</button><div id="repbox"></div>
       <div class="btns">
         ${last ? "" : '<button class="btn ghost" id="stop">Закончить</button>'}
         <button class="btn" id="next">${last ? (s.key === "daily" ? "На главную" : "Итог") : "Дальше"}</button>
-      </div>
-      <div id="solbox"></div>
-      <div class="sim-box"></div>`;
+      </div>`;
     bindSim($screen, res.sim);
     if (hasSol) {
       document.getElementById("sol").onclick = () => {
-        const box = document.getElementById("solbox");
-        box.innerHTML = box.innerHTML ? "" : `<div class="card solution">${rich(res.solution)}${res.solution_images.map((u) => `<img src="${esc(u)}" alt="Решение">`).join("")}</div>`;
+        const box = document.getElementById("solbox"), b = document.getElementById("sol"), open = !box.innerHTML;
+        b.textContent = open ? "Скрыть решение" : "Полное решение"; b.setAttribute("aria-expanded", open);
+        box.innerHTML = !open ? "" : `<div class="card solution">${rich(res.solution)}${res.solution_images.map((u) => `<img src="${esc(u)}" alt="Решение">`).join("")}</div>`;
+        if (open) b.scrollIntoView({ behavior: "smooth", block: "start" });
       };
     }
     document.getElementById("rep").onclick = () => openReport(document.getElementById("repbox"), q.id);
@@ -727,7 +733,8 @@
         <div id="back-side" hidden><div class="fc-tex">$$${c.tex}$$</div><div class="fc-legend">${c.legend}</div></div>
       </button>
       <div class="btns" id="rate" hidden><button class="btn ghost" id="no">Не помню</button><button class="btn" id="yes">Помню</button></div>`);
-    document.getElementById("flip").onclick = () => {
+    document.getElementById("flip").onclick = (e) => {
+      e.currentTarget.disabled = true;   // уже открыта — второй раз нажимать незачем
       document.getElementById("back-side").hidden = false;
       document.getElementById("hint").hidden = true;
       document.getElementById("rate").hidden = false;
@@ -1122,8 +1129,19 @@
     };
     const copy = document.getElementById("refcopy");
     copy.onclick = async () => {
-      try { await navigator.clipboard.writeText(r.link); copy.textContent = "Скопировано"; haptic("success"); }
-      catch (e) { prompt("Ссылка для друга:", r.link); }
+      let ok = false;
+      try { await navigator.clipboard.writeText(r.link); ok = true; } catch (e) { /* Telegram может не дать буфер обмена */ }
+      // запасной путь: поле со ссылкой прямо в карточке — выделяем и копируем (prompt() в Telegram ненадёжен)
+      let f = document.getElementById("reflink");
+      if (!ok) {
+        if (!f) {
+          copy.parentElement.insertAdjacentHTML("afterend", '<div class="answer-row"><input id="reflink" readonly aria-label="Ссылка для друга"></div>');
+          f = document.getElementById("reflink"); f.value = r.link;
+        }
+        f.focus(); f.select();
+        try { ok = document.execCommand("copy"); } catch (e) { /* останется выделенной */ }
+      }
+      if (ok) { copy.textContent = "Скопировано"; haptic("success"); setTimeout(() => (copy.textContent = "Скопировать ссылку"), 2000); }
     };
   }
 
@@ -1331,7 +1349,7 @@
     bindBars();
     const find = async () => {
       const box = document.getElementById("adres"), q = document.getElementById("adq").value.trim();
-      if (!q) return;
+      if (!q) return document.getElementById("adq").focus();
       box.innerHTML = '<div class="muted">Ищу…</div>';
       let r;
       try { r = await api("/api/admin/user?q=" + encodeURIComponent(q)); } catch (e) { box.innerHTML = `<div class="muted">${esc(e.message)}</div>`; return; }

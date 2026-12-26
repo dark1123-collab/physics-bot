@@ -10,6 +10,8 @@ TOKEN = "123456:TEST-token"
 tmp = tempfile.mkdtemp(); core.DB_PATH = os.path.join(tmp, "stats.db"); core.init_db()
 core.touch_user(6001, "Премиум")
 core.record_premium_payment(6001, "month", 149, "test-charge-6001")
+for _u in range(6100, 6160):  # отдельный Premium-ученик на каждый экран для crawl.py: попытки пробника не мешают друг другу
+    core.touch_user(_u, "Премиум"); core.record_premium_payment(_u, "month", 149, f"test-charge-{_u}")
 # SEED_ADMIN: выдуманные ученики за 40 дней — для экрана «Админ»
 import random as _r
 from datetime import datetime as _dt, timedelta as _td
@@ -49,7 +51,7 @@ async def index(request):
     data, f = init_data(uid, start)
     plat = "android" if request.query.get("tgback") else "unknown"
     stub = f"""<script>
-window.__alerts=[]; window.alert=(m)=>window.__alerts.push(String(m)); window.confirm=(m)=>{{window.__alerts.push('confirm:'+m);return true;}};
+window.__alerts=[]; window.alert=(m)=>window.__alerts.push(String(m)); window.prompt=(m)=>{{window.__alerts.push('prompt:'+m);return null;}}; window.confirm=(m)=>{{window.__alerts.push('confirm:'+m);return true;}};
 window.__events=[];
 window.Telegram={{WebApp:{{initData:{json.dumps(data)}, initDataUnsafe:{{user:{f['user']}, start_param:{json.dumps(start)} }},
  platform:{json.dumps(plat)}, isVersionAtLeast(){{return true}},
