@@ -200,34 +200,34 @@
 "w": 830
 },
 "graph52_q10.png": {
-"h": 886,
-"sha": "75aaeb34963bf345",
-"w": 866
+"h": 1138,
+"sha": "59101bcb2e228c67",
+"w": 1300
 },
 "graph53_q11.png": {
-"h": 886,
-"sha": "5ca4e26cda9033b6",
-"w": 866
+"h": 1138,
+"sha": "70c055a586b628fb",
+"w": 1300
 },
 "graph54_q12.png": {
-"h": 886,
-"sha": "0c95a0d27094a7e3",
-"w": 866
+"h": 1138,
+"sha": "41b4b77fe1dd181c",
+"w": 1300
 },
 "graph55_q13.png": {
-"h": 886,
-"sha": "65dd5cba7cdef67a",
-"w": 866
+"h": 1138,
+"sha": "70584272d3a971cd",
+"w": 1300
 },
 "graph56_q18.png": {
-"h": 886,
-"sha": "ad379484e8042af2",
-"w": 866
+"h": 1138,
+"sha": "7c0e3f12d7d5f1d2",
+"w": 1300
 },
 "graph57_q19.png": {
-"h": 886,
-"sha": "f5ba16c25be06737",
-"w": 866
+"h": 1138,
+"sha": "ba9133ca4df43769",
+"w": 1300
 },
 "graph58_q20.png": {
 "h": 886,
@@ -3334,6 +3334,16 @@
 "sha": "d92d7bb0289a502f",
 "w": 1331
 },
+"t6_pendulum_v0_Ek_vx_graphs.png": {
+"h": 1138,
+"sha": "b8394217f425bad8",
+"w": 1300
+},
+"t6_pendulum_vx_x_graphs.png": {
+"h": 1138,
+"sha": "da61daffeab0dfbe",
+"w": 1300
+},
 "t6_puck_incline_ay_py.png": {
 "h": 676,
 "sha": "3ef93a7caa84cb18",
@@ -3348,6 +3358,16 @@
 "h": 676,
 "sha": "ed5007be39b36f7d",
 "w": 1235
+},
+"t6_puck_x_E_graphs.png": {
+"h": 1138,
+"sha": "9a3649dc886a7451",
+"w": 1300
+},
+"t6_spring_1_2_3.png": {
+"h": 444,
+"sha": "b4efcd1c02bda5e4",
+"w": 1145
 },
 "t6_spring_pendulum_graphs_Ek_vx.png": {
 "h": 780,
@@ -3368,6 +3388,21 @@
 "h": 612,
 "sha": "c5d6cc5f6e211175",
 "w": 1021
+},
+"t6_x_6_4t_3t2_graphs.png": {
+"h": 568,
+"sha": "a93ce9dd955e1006",
+"w": 1300
+},
+"t6_x_8_2t2_graphs.png": {
+"h": 568,
+"sha": "1ed1c2af308b0992",
+"w": 1300
+},
+"t6_x_t_parabola_up_graphs.png": {
+"h": 1138,
+"sha": "fc07a4b172298d7b",
+"w": 1300
 },
 "t7_VT_isotherm_1_4.png": {
 "h": 706,

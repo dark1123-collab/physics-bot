@@ -262,3 +262,177 @@ if want("t6_stone_Ek_ay_graphs"):
     ax.set_xlim(-1.1, 3.6)
     ax.set_ylim(-1.5, 4.5)
     save(fig, out("t6_stone_Ek_ay_graphs"))
+
+
+# ═════════════ №6: схема сверху, графики А и Б под ней ═════════════
+
+def setup_balcony(ax, v="$\\vec v_0$"):
+    arrow(ax, (0, 0), (3.2, 0))
+    arrow(ax, (0, 0), (0, 2.5))
+    txt(ax, 3.2, -0.12, "$x$", va="top")
+    txt(ax, -0.15, 2.45, "$y$", ha="right")
+    txt(ax, -0.12, -0.12, "0", ha="right", va="top", size=-1)
+    ax.plot([0, 2.2], [1.2, 1.2], color=MUTED, lw=1.1, ls=DASH)
+    txt(ax, -0.15, 1.2, "$h$", ha="right")
+    arrow(ax, (0, 1.2), (1.0, 1.9), color=ACCENT, lw=2.2)
+    ax.plot(0, 1.2, "o", color=ACCENT, ms=7, zorder=6)
+    txt(ax, 0.45, 1.8, v, va="bottom", color=ACCENT)
+    ax.add_patch(Arc((0, 1.2), 1.0, 1.0, theta1=0, theta2=35, color=INK, lw=1.2))
+    txt(ax, 0.62, 1.36, r"$\alpha$", ha="left")
+    ax.set_xlim(-0.8, 3.6)
+    ax.set_ylim(-0.6, 2.7)
+
+
+def setup_pendulum(ax, v0=False):
+    """Маятник: отклонён влево (или, при v0, выходит из равновесия со скоростью влево)."""
+    from style import hatch
+    hatch(ax, -0.7, 0.7, 2.6, down=False, step=0.2)
+    arrow(ax, (-1.6, -0.35), (1.7, -0.35), color=MUTED if not v0 else INK)
+    txt(ax, 1.7, -0.45, "$x$", va="top")
+    txt(ax, 0, -0.45, "0", va="top", size=-1)
+    if v0:
+        ax.plot([0, 0], [2.6, -0.0], color=INK, lw=LW)
+        for s in (-1, 1):
+            ax.plot([0, s * 1.05], [2.6, 0.28], color=MUTED, lw=1.2, ls=DASH)
+            ax.add_patch(plt.Circle((s * 1.05, 0.28), 0.12, fc="white", ec=INK, lw=1.5, zorder=5))
+        ax.add_patch(plt.Circle((0, 0), 0.13, fc=ACCENT, ec=INK, lw=1.5, zorder=6))
+        arrow(ax, (-0.13, 0), (-1.0, 0), color=ACCENT, lw=2.2)
+        txt(ax, -0.55, 0.12, r"$\vec v_0$", va="bottom", color=ACCENT)
+    else:
+        ax.plot([0, 0], [2.6, -0.35], color=MUTED, lw=1.2, ls=DASH)
+        ax.plot([0, -0.95], [2.6, 0.35], color=INK, lw=LW)
+        import matplotlib.transforms as mt
+        r = Rectangle((-0.15, -0.36), 0.3, 0.42, fc=ACCENT, ec=INK, lw=LW, zorder=4)
+        r.set_transform(mt.Affine2D().rotate_deg(-22.9).translate(-0.95, 0.35) + ax.transData)
+        ax.add_patch(r)
+    ax.set_xlim(-2.2, 2.2)
+    ax.set_ylim(-0.95, 2.95)
+
+
+def setup_puck(ax):
+    import math
+    a = math.radians(17)
+    c, s = math.cos(a), math.sin(a)
+    arrow(ax, (0, 0), (3.0, 0), color=MUTED)
+    arrow(ax, (0, 0), (0, 1.9), color=MUTED)
+    txt(ax, 3.0, -0.12, "$x$", va="top")
+    txt(ax, -0.15, 1.85, "$y$", ha="right")
+    txt(ax, 0.05, -0.12, "0", va="top", size=-1)
+    ax.plot([-0.5 * c, 2.9 * c], [-0.5 * s, 2.9 * s], color=INK, lw=LW)
+    P = lambda u, w: (u * c - w * s, u * s + w * c)
+    ax.add_patch(Polygon([P(-0.35, 0), P(0.35, 0), P(0.35, 0.32), P(-0.35, 0.32)], fc=ACCENT, ec=INK, lw=LW, zorder=4))
+    arrow(ax, P(0.42, 0.3), P(1.3, 0.3), color=INK, lw=1.8)
+    q = P(0.85, 0.42)
+    txt(ax, *q, r"$\vec v_0$", va="bottom")
+    ax.set_xlim(-0.9, 3.4)
+    ax.set_ylim(-0.5, 2.1)
+
+
+def setup_x(fn, t1, y0=0.0):
+    def draw(ax):
+        arrow(ax, (0, y0), (3.4, y0))
+        arrow(ax, (0, min(y0, 0) - 0.05), (0, 2.6))
+        txt(ax, 3.4, y0 - 0.12, "$t$", va="top")
+        txt(ax, -0.15, 2.55, "$x$", ha="right")
+        txt(ax, -0.12, y0 - 0.02, "0", ha="right", va="top", size=-1)
+        xs = [x for x in np.linspace(0, 3.1, 400) if -0.02 <= fn(x) <= 2.45]
+        ax.plot(xs, [fn(x) for x in xs], color=ACCENT, lw=LW + 0.6, solid_capstyle="round", zorder=4)
+        ax.plot([t1, t1], [y0, fn(t1)], color=MUTED, lw=1.1, ls=DASH)
+        below = fn(t1) < y0
+        txt(ax, t1, y0 + (0.1 if below else -0.12), "$t_1$", va="bottom" if below else "top")
+        ax.set_xlim(-0.6, 3.8)
+        ax.set_ylim(-0.6, 2.8)
+    return draw
+
+
+def comp6(name, setup, fa, fb, ya, yb, end=None, tick=None, tmax=1.0):
+    """ya, yb — (низ, верх) оси; end — подпись конца (T, t₀) с пунктиром; tick — (t, подпись) на оси."""
+    if not want(name):
+        return
+    if setup:
+        fig = plt.figure(figsize=(8.0, 7.0))
+        gs = fig.add_gridspec(2, 2, height_ratios=[1.25, 1], hspace=0.08, wspace=0.1)
+        ax = fig.add_subplot(gs[0, :])
+        ax.axis("off")
+        ax.set_aspect("equal")
+        setup(ax)
+        row = [fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])]
+    else:
+        fig, row = plt.subplots(1, 2, figsize=(8.0, 3.3), gridspec_kw=dict(wspace=0.1))
+    for ax, fn, (lo, hi), letter in zip(row, (fa, fb), (ya, yb), "АБ"):
+        ax.axis("off")
+        arrow(ax, (0, 0), (1.28, 0), ms=14)
+        arrow(ax, (0, lo - (0.12 if lo < 0 else 0)), (0, hi + 0.3), ms=14)
+        ts = np.linspace(0, tmax, 401)
+        ax.plot(ts, [fn(t) for t in ts], color=ACCENT, lw=LW + 0.6, solid_capstyle="round", zorder=4)
+        txt(ax, 1.28, -0.08, "$t$", va="top")
+        txt(ax, -0.05, -0.02 if lo < 0 else -0.06, "0", ha="right", va="top" if lo >= 0 else "center", size=-1)
+        for t, s in ([(tmax, end)] if end else []) + ([tick] if tick else []):
+            v = fn(t)
+            if abs(v) > 0.05:
+                ax.plot([t, t], [0, v], color=MUTED, lw=1.1, ls=DASH)
+            ax.plot([t, t], [-0.03, 0.03], color=INK, lw=1.4)
+            neg = v < -0.05
+            txt(ax, t + (0.02 if end and t == tmax else 0), 0.07 if neg else -0.08, s, va="bottom" if neg else "top")
+        ax.text(-0.2, hi + 0.15, letter, ha="center", va="center", color="white", fontsize=FONT, fontweight="bold",
+                bbox=dict(boxstyle="circle,pad=0.25", fc=INK, ec=INK))
+        ax.set_xlim(-0.32, 1.36)
+        m = max(hi - lo, 1.0)
+        ax.set_ylim(lo - 0.3, lo - 0.3 + m + 0.75)
+    save(fig, out(name))
+
+
+W = 2 * np.pi
+cos2, sin2 = (lambda t: np.cos(W * t) ** 2), (lambda t: np.sin(W * t) ** 2)
+# прежние №6: были только графики, без схемы из условия
+comp6("graph52_q10", lambda ax: setup_balcony(ax, r"$\vec v$"), lambda t: 0.6, lambda t: 0.2 + 2.25 * (t - 1 / 3) ** 2, (0, 1), (0, 1.1))
+comp6("graph54_q12", setup_pendulum, cos2, lambda t: -0.6 * np.cos(W * t), (0, 1), (-0.6, 0.6), end="$T$")
+comp6("graph55_q13", setup_pendulum, cos2, lambda t: 0.6 * np.sin(W * t), (0, 1), (-0.6, 0.6), end="$T$")
+comp6("graph56_q18", setup_x(lambda t: 2.3 - 0.75 * (t - 1.24) ** 2, 1.24), lambda t: 2.7 * (t - 0.4) ** 2,
+      lambda t: 0.45 - 1.125 * t, (0, 1), (-0.6, 0.5), tick=(0.4, "$t_1$"))
+comp6("graph57_q19", setup_puck, lambda t: -0.5, lambda t: 4 * (t - 0.5) ** 2, (-0.6, 0.4), (0, 1), end="$t_0$")
+# новые
+comp6("t6_x_8_2t2_graphs", None, lambda t: -0.45, lambda t: -0.85 * t, (-0.85, 0.3), (-0.85, 0.3))
+comp6("t6_x_6_4t_3t2_graphs", None, lambda t: 0.5 - t, lambda t: 0.6, (-0.5, 0.5), (0, 1))
+comp6("t6_pendulum_vx_x_graphs", setup_pendulum, lambda t: 0.6 * np.sin(W * t), lambda t: -0.6 * np.cos(W * t),
+      (-0.6, 0.6), (-0.6, 0.6), end="$T$")
+comp6("t6_pendulum_v0_Ek_vx_graphs", lambda ax: setup_pendulum(ax, True), cos2, lambda t: -0.6 * np.cos(W * t),
+      (0, 1), (-0.6, 0.6), end="$T$")
+comp6("t6_puck_x_E_graphs", setup_puck, lambda t: 4 * t * (1 - t), lambda t: 0.6, (0, 1), (0, 1), end="$t_0$")
+comp6("t6_x_t_parabola_up_graphs", setup_x(lambda t: 0.05 + 0.75 * (t - 1.0) ** 2, 1.0, y0=1.05), lambda t: 0.7,
+      lambda t: 1.4 * abs(t - 0.32), (0, 1), (0, 1), tick=(0.32, "$t_1$"))
+if want("t6_spring_1_2_3"):
+    from style import hatch, hatch_v, spring
+    fig, ax = canvas((7.0, 2.6))
+    hatch(ax, 0, 6.6, 0)
+    hatch_v(ax, 0, 0, 1.4)
+    spring(ax, 0, 3.4, 0.55, coils=9)
+    ax.add_patch(Rectangle((3.4, 0), 1.1, 1.05, fc=ACCENT, ec=INK, lw=LW, zorder=3))
+    for x, s in ((2.65, "1"), (3.95, "2"), (5.25, "3")):
+        ax.plot([x, x], [-0.14, 0.14], color=INK, lw=1.8, zorder=5)
+        txt(ax, x, -0.32, s, va="top")
+    ax.set_xlim(-0.4, 6.8)
+    ax.set_ylim(-0.95, 1.6)
+    save(fig, out("t6_spring_1_2_3"))
+
+
+def setup_stone_from_origin(ax):
+    """Начало координат — в точке броска, высота h — вниз до земли."""
+    from style import hatch
+    hatch(ax, -0.6, 3.2, 0)
+    arrow(ax, (0, 1.2), (3.2, 1.2))
+    arrow(ax, (0, 0), (0, 2.7))
+    txt(ax, 3.2, 1.08, "$x$", va="top")
+    txt(ax, -0.15, 2.65, "$y$", ha="right")
+    txt(ax, -0.15, 1.2, "0", ha="right", size=-1)
+    txt(ax, -0.15, 0.6, "$h$", ha="right")
+    arrow(ax, (0, 1.2), (1.0, 1.9), color=ACCENT, lw=2.2)
+    ax.plot(0, 1.2, "o", color=ACCENT, ms=7, zorder=6)
+    txt(ax, 0.45, 1.8, r"$\vec v_0$", va="bottom", color=ACCENT)
+    ax.add_patch(Arc((0, 1.2), 1.0, 1.0, theta1=0, theta2=35, color=INK, lw=1.2))
+    txt(ax, 0.62, 1.36, r"$\alpha$", ha="left")
+    ax.set_xlim(-0.8, 3.6)
+    ax.set_ylim(-0.4, 2.9)
+
+
+comp6("graph53_q11", setup_stone_from_origin, lambda t: 4 * t * (1 - t), lambda t: 0.5 - t, (0, 1), (-0.5, 0.5), end="$t_0$")

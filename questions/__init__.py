@@ -121,6 +121,14 @@ for _v in VARIANTS:
         PROBNIK_ONLY.append(_q)
         QUESTION_INDEX.setdefault(_q["id"], (_v.get("exam", "ege"), f"task{_q['n']:02d}", _q))
 
+# Снятые с показа повторы (RETIRED в файле номера): только в индексе — ради сохранённых попыток пробника.
+from .ege import task06 as _task06  # noqa: E402
+
+for _q in _task06.RETIRED:
+    _q["id"] = "ege:" + hashlib.sha1(_q["text"].encode("utf-8")).hexdigest()[:10]
+    _q["probnik_only"] = True
+    QUESTION_INDEX.setdefault(_q["id"], ("ege", "task06", _q))
+
 # Разделы, которые были до перехода на номера заданий. Старые ответы в stats.db
 # записаны с этими ключами — по ним статистика показывается с понятными названиями.
 LEGACY_SECTION_TITLES = {
