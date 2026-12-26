@@ -183,4 +183,27 @@ SIM_LINKS = {
     "oge:e3a5166481": {"key": "lever"},
     "oge:3b1e6b711b": {"key": "lever"},
     "oge:e3b240169c": {"key": "lever"},
+    # декабрь 2026: новые №5 и №6
+    "ege:05fbc7350a": {"key": "spring", "params": {"m": 2, "k": 20, "A": 3}},           # T = 2 с, A = 3 см
+    "ege:c447847092": {"key": "buoyancy", "params": {"rb": 1000, "rl": 1250, "V": 10}},  # цилиндр в глицерине
+    "ege:dcfec866ae": {"key": "buoyancy", "params": {"rb": 1000, "rl": 1250, "V": 10}},
+    "ege:019ec6d387": {"key": "projectile", "params": {"a": 90, "h0": 0, "v0": 5}},      # бросок вверх из таблицы
+    "ege:6770cc412e": {"key": "buoyancy", "params": {"rb": 500, "rl": 1000, "V": 1000}},  # кубик 10 см, F = 5 Н
+    "ege:45b6240f5a": {"key": "buoyancy", "params": {"rb": 400, "rl": 1000, "V": 1000}},  # F = 6 Н
+    "ege:28a38ab8d1": {"key": "collide", "params": {"m1": 1, "v1": 0, "m2": 0.2, "v2": -3, "e": 0}},
+    "ege:955e0e2462": {"key": "projectile", "params": {"h0": 10, "a": 45, "v0": 10}},
+    "ege:a1c4fbfbd7": {"key": "spring"},
+    "ege:1eb73ce575": {"key": "projectile", "params": {"a": 0, "h0": 10, "v0": 10}},
+    "ege:4ec651623b": {"key": "buoyancy", "params": {"rb": 600, "rl": 900}},             # в масле
+    "ege:e511265be0": {"key": "buoyancy", "params": {"rb": 600, "rl": 1000}},            # меняй плотность воды
+    "ege:719a70458b": {"key": "projectile"},
+    "ege:5b129e31ed": {"key": "projectile"},
+    "ege:426d18365d": {"key": "projectile"},
+    "ege:d68c68f2be": {"key": "pendulum", "params": {"a0": 10}},
+    "ege:6f3c2799c0": {"key": "pendulum", "params": {"a0": 10}},
+    "ege:e079edf29f": {"key": "pendulum", "params": {"a0": 10}},                         # меняй массу — период тот же
+    "ege:2402f03695": {"key": "spring"},
+    "ege:1d9fad54f9": {"key": "spring"},
+    "ege:f4c87a927e": {"key": "circle", "params": {"R": 0.25}},
+    "ege:0cd0aa3362": {"key": "circle", "params": {"R": 0.25}},
 }
