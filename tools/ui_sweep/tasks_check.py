@@ -42,7 +42,9 @@ RUN = r"""(async (items) => {
 def items():
     from questions import QUESTION_INDEX
     from webapp import server
-    def num(v): return (f"{v:.12f}".rstrip("0").rstrip(".") or "0").replace(".", ",").replace("-0,", "-0,")
+    def num(v):
+        if v and abs(v) < 1e-6: m, e = f"{v:.6e}".split("e"); return m.rstrip("0").rstrip(".").replace(".", ",") + f"·10^{int(e)}"   # иначе округлится до нуля
+        return (f"{v:.12f}".rstrip("0").rstrip(".") or "0").replace(".", ",").replace("-0,", "-0,")
     out = []
     for qid, (_, _, q) in QUESTION_INDEX.items():
         if q.get("probnik_only"): continue
