@@ -216,6 +216,35 @@ def init_db() -> None:
         )
         """
     )
+    # Предзапись на курс «Фокус» (fokus.py). status: new — открыл, но не ответил на оба вопроса; active; cancelled.
+    # notified_at — когда человеку дошла последняя рассылка /fokus_send.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS fokus_signups (
+            user_id INTEGER PRIMARY KEY,
+            username TEXT,
+            full_name TEXT,
+            tariff TEXT,
+            level TEXT,
+            source TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'new',
+            notified_at TEXT
+        )
+        """
+    )
+    # Кому какое сообщение рассылки уже дошло: повтор /fokus_send не пришлёт его второй раз.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS fokus_deliveries (
+            message_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            sent_at TEXT NOT NULL,
+            PRIMARY KEY (message_id, user_id)
+        )
+        """
+    )
     conn.commit()
     conn.close()
 

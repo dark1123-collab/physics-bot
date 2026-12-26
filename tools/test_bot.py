@@ -9,6 +9,7 @@
     текста/подписи, длина текста кнопки и callback_data, файлы картинок существуют;
   * кнопки из старых сообщений (другой раздел, до перезапуска, старый формат);
   * статистика, серия дней, напоминания, донаты, админ-команды;
+  * запись на курс «Фокус»: все входы, путь, изменение, отмена, админ-команды, рассылка;
   * кодовые слова из роликов: слово в чате (регистр, опечатка), /start <code>, /video_stats.
 Код выхода 1, если есть ошибки.
 """
@@ -31,6 +32,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 os.environ.setdefault("BOT_TOKEN", "123456:TEST-TOKEN-NOT-REAL-aaaaaaaaaaaaaaaaaaaa")
+
+from aiogram.client.session.base import BaseSession  # noqa: E402
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter  # noqa: E402
+from aiogram.types import (  # noqa: E402
+    CallbackQuery, Chat, MessageEntity, MessageId, PhotoSize, Update, Message as TgMessage, User as TgUser,
+)
 
 import bot  # noqa: E402
 import core  # noqa: E402
@@ -840,6 +847,274 @@ async def test_reminders() -> None:
         bot.bot.send_message = saved
 
 
+# ───────────── «Фокус»: через настоящий диспетчер aiogram, поддельный только сервер Telegram ─────────────
+
+class FakeTelegram(BaseSession):
+    """Принимает методы Bot API вместо серверов Telegram, проверяет разметку и помнит, что отправлено."""
+    def __init__(self):
+        super().__init__()
+        self.calls, self.blocked, self.retry, self.broken, self.slow = [], set(), {}, set(), 0
+        self.messages, self.n = {}, 5000
+
+    async def close(self):
+        pass
+
+    async def stream_content(self, *_, **__):
+        yield b""
+
+    async def make_request(self, bot_, method, timeout=None):
+        kind, chat = type(method).__name__, getattr(method, "chat_id", None)
+        if self.slow and kind == "CopyMessage":
+            await asyncio.sleep(self.slow)
+        if kind in ("SendMessage", "CopyMessage"):
+            if chat in self.blocked:
+                raise TelegramForbiddenError(method=method, message="Forbidden: bot was blocked by the user")
+            if chat in self.broken:
+                raise TelegramBadRequest(method=method, message="Bad Request: chat not found")
+            if self.retry.get(chat):
+                self.retry[chat] -= 1
+                raise TelegramRetryAfter(method=method, message="Too Many Requests", retry_after=0)
+        text = getattr(method, "text", None) if kind != "AnswerCallbackQuery" else None
+        caption = getattr(method, "caption", None)
+        if text or caption:
+            check_html(f"[Фокус] {kind}", text or caption, 4096 if text else 1024)
+        check_markup(f"[Фокус] {kind}", getattr(method, "reply_markup", None))
+        self.calls.append(method)
+        if kind.startswith("Send"):
+            self.n += 1
+            photo = [PhotoSize(file_id="PHOTO", file_unique_id="u", width=9, height=9)] if kind == "SendPhoto" else None
+            self.messages[self.n] = m = TgMessage(message_id=self.n, date=datetime.now(), chat=Chat(id=chat, type="private"),
+                                                  photo=photo, text=text, caption=caption)
+            return m
+        if kind.startswith("Edit"):
+            old = self.messages[method.message_id]
+            if (kind == "EditMessageText") != (old.photo is None):
+                raise TelegramBadRequest(method=method, message="Bad Request: there is no text in the message to edit")
+            if (text or caption) == (old.text or old.caption):
+                raise TelegramBadRequest(method=method, message="Bad Request: message is not modified")
+            self.messages[method.message_id] = old.model_copy(update={"text": text, "caption": caption})
+        return MessageId(message_id=1) if kind == "CopyMessage" else True
+
+
+async def test_fokus() -> None:
+    context[0] = "Фокус"
+    fokus, tg, real = bot.fokus, FakeTelegram(), bot.bot.session
+    patched = {k: bot.bot.__dict__.pop(k) for k in ("send_message", "send_invoice") if k in bot.bot.__dict__}   # подмены прошлых тестов
+    bot.bot.session = tg
+    saved = fokus.SEND_PAUSE, fokus.IMAGE, fokus.started
+    fokus.SEND_PAUSE = 0
+    upd = [0]
+
+    def need(ok, what) -> None:
+        if not ok:
+            fail(f"[Фокус] {what}")
+
+    def person(uid, name="Ученик", username=None):
+        return TgUser(id=uid, is_bot=False, first_name=name, username=username)
+
+    async def feed(**kw) -> list:
+        upd[0] += 1
+        n = len(tg.calls)
+        try:
+            await bot.dp.feed_update(bot.bot, Update(update_id=upd[0], **kw))
+        except Exception:
+            fail(f"[Фокус] обработчик упал:\n{traceback.format_exc()}")
+        return tg.calls[n:]
+
+    async def say(user, text, reply=None) -> list:
+        chat = Chat(id=user.id, type="private")
+        ent = [MessageEntity(type="bot_command", offset=0, length=len(text.split()[0]))] if text.startswith("/") else None
+        old = TgMessage(message_id=reply, date=datetime.now(), chat=chat, text="Привет!") if reply else None
+        return await feed(message=TgMessage(message_id=1, date=datetime.now(), chat=chat, from_user=user, text=text,
+                                            entities=ent, reply_to_message=old))
+
+    async def tap(user, data, mid=None) -> list:
+        return await feed(callback_query=CallbackQuery(id="1", from_user=user, chat_instance="1", data=data,
+                                                       message=tg.messages[mid or tg.n]))
+
+    def text_of(calls) -> str:
+        return " || ".join(t for c in calls if type(c).__name__ != "AnswerCallbackQuery"
+                           for t in [getattr(c, "text", None) or getattr(c, "caption", None)] if t)
+
+    def buttons(calls) -> list:
+        return [b.callback_data or b.url for c in calls if hasattr(getattr(c, "reply_markup", None), "inline_keyboard")
+                for r in c.reply_markup.inline_keyboard for b in r]
+
+    def to_admin(calls) -> list:
+        return [c for c in calls if type(c).__name__ == "SendMessage" and c.chat_id == bot.ADMIN_ID]
+
+    async def sign(user, enter="/fokus", tariff="self", level="base") -> list:
+        return [*await say(user, enter), *await tap(user, f"fk:t:{tariff}"), *await tap(user, f"fk:l:{level}")]
+
+    try:
+        need(not fokus.get(1) and "active" not in str(fokus._rows()), "таблица заявок не пустая в начале")
+        for sample in ("Фокус", "«фокус»!", "ФОКУС"):
+            need(bot.normalize_word(sample) == "фокус", f"слово «{sample}» не узнаётся")
+        need(not {c for c in bot.VIDEO_INDEX if fokus.source_from_code(c)}, "код ролика похож на метку курса")
+
+        # все входы и источники; новому по ссылке приходит и нижняя клавиатура
+        for i, (enter, source) in enumerate([
+                ("/start fokus", "link"), ("/start fokus_reels", "reels"), ("/start fokus_tt", "tt"), ("/start fokus_tg", "tg"),
+                ("/start FOKUS_Reels", "reels"), ("/start fokus_vk", "other"), ("/start fokus_", "other"),
+                ("/fokus", "command"), ("Фокус", "word"), ("«фокус»!", "word")]):
+            u = person(8000 + i)
+            out = await say(u, enter)
+            row = fokus.get(u.id)
+            need(row and row["source"] == source and row["status"] == "new", f"вход «{enter}»: {row}")
+            need("Старт 12 января" in text_of(out) and buttons(out) == ["fk:t:self", "fk:t:check", "fk:t:think"], f"вход «{enter}»: не первый экран")
+            need(type(out[-1]).__name__ == "SendPhoto", f"вход «{enter}»: без картинки")
+            if enter.startswith("/start"):
+                need(out[0].reply_markup is bot.MAIN_KEYBOARD and len(out) == 2, f"вход «{enter}»: нижняя клавиатура")
+                need(len(await say(u, enter)) == 1, f"вход «{enter}»: клавиатура прислана второй раз")
+            conn = core.connect()
+            need(conn.execute("SELECT 1 FROM users WHERE user_id = ?", (u.id,)).fetchone(), f"вход «{enter}»: нет touch_user")
+            conn.close()
+        u = person(8020)
+        out = await say(u, "/start")
+        need("fk:open" in buttons(out) and bot.CHANNEL_URL in buttons(out), "в приветствии нет кнопки курса рядом с каналом")
+        await tap(u, "fk:open")
+        need(fokus.get(u.id)["source"] == "bot", "источник кнопки в приветствии")
+
+        # полный путь: одно сообщение редактируется, админу — одно сообщение; имя с < > &, без ника
+        u = person(8100, "Аня <b> & Ко")
+        await say(u, "/start fokus_tt")
+        card = tg.n
+        out = await tap(u, "fk:t:check", card)
+        need([type(c).__name__ for c in out] == ["AnswerCallbackQuery", "EditMessageCaption"] and text_of(out) == fokus.ASK_LEVEL, "экран 2")
+        need(fokus.get(u.id)["status"] == "new", "активна после одного вопроса")
+        need(buttons(out) == ["fk:l:zero", "fk:l:base", "fk:l:part2"], "кнопки экрана 2")
+        out = await tap(u, "fk:l:part2", card)
+        row = fokus.get(u.id)
+        need((row["status"], row["tariff"], row["level"], row["source"], row["username"]) == ("active", "check", "part2", "tt", None), f"заявка: {row}")
+        need("Готово, ты в списке ✅ Перед стартом напишу сюда, как начать. Не блокируй бота, иначе сообщение не дойдёт." in text_of(out), "экран 3")
+        need(buttons(out) == ["fk:edit", "fk:cancel", bot.CHANNEL_URL], f"кнопки экрана 3: {buttons(out)}")
+        note = to_admin(out)
+        need(len(note) == 1 and all(s in note[0].text for s in ("Аня &lt;b&gt; &amp; Ко", "без ника", "1890", "вторая часть", "TikTok")), f"сообщение админу: {note}")
+        need(not to_admin(await tap(u, "fk:l:part2", card)), "двойное нажатие: второе сообщение админу")
+
+        # повторный вход, изменение, отмена, запись снова
+        for enter in ("/start fokus_reels", "/fokus", "фокус"):
+            out = await say(u, enter)
+            need("Ты уже в списке" in text_of(out) and "С проверкой" in text_of(out), f"повторный вход «{enter}»: {text_of(out)[:80]}")
+        need(len(fokus._rows("WHERE user_id = 8100")) == 1 and fokus.get(u.id)["source"] == "tt", "повтор: дубль или источник переписан")
+        out = [*await tap(u, "fk:edit"), *await tap(u, "fk:t:self")]
+        need(fokus.get(u.id)["status"] == "active", "изменение сняло активность")
+        out += await tap(u, "fk:l:zero")
+        row = fokus.get(u.id)
+        need((row["tariff"], row["level"]) == ("self", "zero") and not to_admin(out), "изменение выбора")
+        out = await tap(u, "fk:cancel")
+        need(fokus.get(u.id)["status"] == "cancelled" and "отменена" in text_of(out), "отмена")
+        need(buttons(await say(u, "/fokus"))[0] == "fk:t:self", "после отмены вход не с первого экрана")
+        await tap(u, "fk:t:think")
+        need(fokus.get(u.id)["status"] == "cancelled", "после отмены активна без второго вопроса")
+        note = to_admin(await tap(u, "fk:l:base"))
+        need(fokus.get(u.id)["status"] == "active" and len(note) == 1 and "снова" in note[0].text, "запись после отмены")
+        out = await tap(person(8101), "fk:l:base")
+        need(fokus.get(8101)["status"] == "new" and "fk:t:self" in buttons(out), "второй вопрос без первого")
+        need(fokus.get(8000)["status"] == "new", "чужая заявка изменилась")
+        for bad in ("fk:t:xxx", "fk:l:xxx"):
+            await tap(u, bad)
+        need(fokus.get(u.id)["tariff"] == "think", "неизвестная кнопка изменила заявку")
+
+        # без картинки — текстом, редактируется текст; после 12 января — другие тексты
+        fokus.IMAGE = "images/net-takogo.png"
+        u = person(8110, username="nick_1")
+        out = await sign(u, tariff="think")
+        need({type(c).__name__ for c in out} == {"SendMessage", "EditMessageText", "AnswerCallbackQuery"} and fokus.get(u.id)["status"] == "active", "путь без картинки")
+        need("@nick_1" in to_admin(out)[0].text, "ник в сообщении админу")
+        fokus.IMAGE = saved[1]
+        fokus.started = lambda: True
+        out = await sign(person(8111))
+        need(fokus.START_AFTER in text_of(out) and "Старт 12 января" not in text_of(out) and "Перед стартом" not in text_of(out), "тексты после старта")
+        fokus.started = saved[2]
+
+        class Clock(datetime):
+            now_ = None
+
+            @classmethod
+            def utcnow(cls):
+                return cls.now_
+        fokus.datetime = Clock
+        for moment, want in ((datetime(2027, 1, 11, 20, 59), False), (datetime(2027, 1, 11, 21, 0), True)):   # полночь по Москве
+            Clock.now_ = moment
+            need(fokus.started() is want, f"старт в {moment} UTC")
+        fokus.datetime = datetime
+
+        # админ-команды: чужому — тишина
+        admin = person(bot.ADMIN_ID, "Админ")
+        stranger = person(8200)
+        for cmd in ("/fokus_list", "/fokus_csv", "/fokus_send"):
+            await say(stranger, "/start")
+            need(not await say(stranger, cmd, reply=77), f"{cmd} отвечает чужому")
+        await say(admin, "/start")
+        n = tg.n
+        for data in ("fk:send:77", "fk:nosend:77"):
+            out = await tap(stranger, data, n)
+            need([type(c).__name__ for c in out] == ["AnswerCallbackQuery"] and fokus.sending is None, f"{data} сработала у чужого")
+        text = text_of(await say(admin, "/fokus_list"))
+        need("Заявки на «Фокус»: 3</b>" in text and "Аня &lt;b&gt;" in text and "TikTok: 1 из 2" in text, f"/fokus_list: {text}")
+        for i in range(30):
+            fokus.remember(SimpleNamespace(id=8300 + i, full_name="<&>" * 40, username="u" * 32), "reels")
+            fokus.set_tariff(8300 + i, "check")
+            fokus.set_level(8300 + i, "part2")
+        text = text_of(await say(admin, "/fokus_list"))     # длину и разметку проверяет FakeTelegram
+        need(text.count("@uuu") == 20, "последние 20")
+        fokus.remember(SimpleNamespace(id=8400, full_name="=1+1", username=None), "tg")
+        out = await say(admin, "/fokus_csv")
+        table = out[0].document.data.decode("utf-8") if out else ""
+        need(table.startswith("\ufeffid;имя;ник") and "Аня <b> & Ко" in table and "'=1+1" in table and len(table.splitlines()) == len(fokus._rows()) + 1, "/fokus_csv")
+        need("Фокус: заявок <b>33</b>" in text_of(await say(admin, "/admin")), "строка в сводке")
+
+        # рассылка: предпросмотр, отмена, блокировка, RetryAfter, двойное нажатие, повтор
+        need("ответь" in text_of(await say(admin, "/fokus_send")), "подсказка без ответа на сообщение")
+        out = await say(admin, "/fokus_send", reply=77)
+        need([(c.chat_id, c.message_id) for c in out if type(c).__name__ == "CopyMessage"] == [(bot.ADMIN_ID, 77)], "предпросмотр ушёл не только админу")
+        need("Получателей: <b>33</b>" in text_of(out) and buttons(out) == ["fk:send:77", "fk:nosend:77"], f"предпросмотр: {text_of(out)}")
+        out = await tap(admin, "fk:nosend:77")
+        need("отменена" in text_of(out) and fokus.sending is None, "отмена рассылки")
+        await say(admin, "/fokus_send", reply=77)
+        ask = tg.n
+        tg.blocked, tg.broken, tg.retry, tg.slow = {8300}, {8301}, {8302: 2}, 0.01
+        n = len(tg.calls)
+        saved_sleep = asyncio.sleep
+        fokus.asyncio = SimpleNamespace(sleep=lambda s: saved_sleep(0), create_task=asyncio.create_task, Task=asyncio.Task)   # не ждать секунды RetryAfter
+        await asyncio.gather(tap(admin, "fk:send:77", ask), tap(admin, "fk:send:77", ask))
+        need(not fokus.sending.done(), "рассылка держит обработчик")
+        need("Ты уже в списке" in text_of(await say(person(8110, username="nick_1"), "/fokus")), "бот не отвечает во время рассылки")
+        await tap(person(8329), "fk:cancel", ask)     # отменил запись, пока идёт рассылка
+        await fokus.sending
+        got = [c.chat_id for c in tg.calls[n:] if type(c).__name__ == "CopyMessage"]
+        need(len(got) == len(set(got)) == 30 and not {8300, 8301, 8329, 8000} & set(got) and 8302 in got, f"кому ушло: {sorted(got)}")
+        report = text_of(tg.calls[-1:])
+        need(all(s in report for s in ("Доставлено: 30 из 33", "Заблокировали бота: 1", "Не отправилось: 1", "по ходу: 1")), f"отчёт: {report}")
+        need(fokus.get(8302)["notified_at"] and not fokus.get(8300)["notified_at"], "notified_at")
+        tg.blocked = set()
+        out = await say(admin, "/fokus_send", reply=77)
+        need("Получателей: <b>2</b>" in text_of(out) and "30 уже получили" in text_of(out), f"повтор: {text_of(out)}")
+        n = len(tg.calls)
+        await tap(admin, "fk:send:77")
+        await fokus.sending
+        need([c.chat_id for c in tg.calls[n:] if type(c).__name__ == "CopyMessage"] == [8300], "повтор ушёл не только недополучившим")
+        need("Получателей: <b>32</b>" in text_of(await say(admin, "/fokus_send", reply=78)), "новое сообщение — снова всем")
+
+        # старое работает как раньше
+        out = await say(person(8500), "/start ref_8100")
+        conn = core.connect()
+        need(conn.execute("SELECT inviter FROM referrals WHERE invitee = 8500").fetchone() == (8100,) and "Physics Bot" in text_of(out), "ref_")
+        conn.close()
+        code = next(iter(bot.VIDEO_INDEX))
+        need("Задача из ролика" in text_of(await say(person(8501), f"/start {code}")), "код ролика")
+        need("Задача из ролика" in text_of(await say(person(8501), bot.VIDEO_LINKS[code]["keywords"][0])), "слово ролика")
+        need("люблю" in text_of(await say(person(8501), "Зайка")), "пасхалка")
+        need(not await say(person(8501), "непонятный текст"), "ответ на незнакомый текст")
+        need(not fokus.get(8501) and not fokus.get(8500), "заявка у того, кто на курс не заходил")
+    finally:
+        fokus.SEND_PAUSE, fokus.IMAGE, fokus.started = saved
+        fokus.asyncio, fokus.datetime = asyncio, datetime
+        bot.bot.session = real
+        bot.bot.__dict__.update(patched)
+
+
 async def main() -> None:
     tmp = tempfile.mkdtemp(prefix="physbot-test-")
     core.DB_PATH = os.path.join(tmp, "stats.db")
@@ -864,6 +1139,7 @@ async def main() -> None:
     await test_misc_commands()
     await test_video_links()
     await test_reminders()
+    await test_fokus()
 
     print(f"Сообщений проверено: {checked['messages']}, кнопок: {checked['buttons']}")
     uniq = list(dict.fromkeys(failures))

@@ -218,6 +218,17 @@ def _avg(x) -> float | None:
     return round(x, 1) if x is not None else None
 
 
+def _fokus_line() -> str:
+    """Заявки на курс «Фокус» (fokus.py) для сводки."""
+    conn = core.connect()
+    active, today = conn.execute(
+        "SELECT COUNT(*), COALESCE(SUM(date(created_at, '+3 hours') = date('now', '+3 hours')), 0) "
+        "FROM fokus_signups WHERE status = 'active'").fetchone()
+    unfinished = conn.execute("SELECT COUNT(*) FROM fokus_signups WHERE status = 'new'").fetchone()[0]
+    conn.close()
+    return f"🎯 Фокус: заявок <b>{active}</b>, сегодня {today} · не дошли до конца {unfinished}"
+
+
 def digest(s: dict | None = None) -> str:
     """Короткая сводка (HTML для Telegram): /admin и утреннее сообщение админу."""
     s = s or collect()
@@ -237,6 +248,7 @@ def digest(s: dict | None = None) -> str:
         f"📝 Ответов: сегодня <b>{le['answers']['today']}</b> · 7 дней {le['answers']['d7']} · верно {pc(le['answers']['pct'])}\n"
         f"🕓 Пробников: начато {le['probnik']['started']}, закончено {le['probnik']['finished']}"
         + (f", средний первичный {le['probnik']['avg_full']}" if le["probnik"]["avg_full"] is not None else "")
+        + f"\n\n{_fokus_line()}"
         + f"\n\n🐞 Жалоб за неделю: {s['feedback']['reports_d7']} · ошибок JS сегодня: {s['feedback']['js_d1']}"
     )
 

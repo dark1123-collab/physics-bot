@@ -30,6 +30,7 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 import core
+import fokus
 from webapp import admin as admin_stats
 from core import (
     _days_word, get_donation_stats, get_inactive_users, get_mistakes, get_section_stats,
@@ -90,6 +91,7 @@ logging.basicConfig(level=logging.INFO)
 
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
+dp.include_router(fokus.setup(bot, ADMIN_ID, CHANNEL_URL))   # запись на курс «Фокус»
 
 
 @dp.message.outer_middleware()
@@ -369,6 +371,13 @@ async def cmd_start(message: Message) -> None:
     if ref:
         core.add_referral(message.from_user.id, int(ref[1]))
     touch_user(message.from_user.id, message.from_user.full_name)
+    # Запись на курс: t.me/<бот>?start=fokus или fokus_<метка источника>.
+    source = fokus.source_from_code(code)
+    if source:
+        if keyboard_outdated(message.from_user.id):   # пришёл впервые — сразу даём нижнюю клавиатуру
+            await message.answer("⚡️ <b>Physics Bot</b> — тренажёр по физике. Кнопки внизу 👇", reply_markup=MAIN_KEYBOARD)
+        await fokus.open_card(message, message.from_user, source)
+        return
     # Ссылка из ролика: t.me/<бот>?start=<code> → сразу задача из ролика.
     if code in VIDEO_INDEX:
         await start_video_session(message, code, "deeplink")
@@ -385,6 +394,8 @@ async def cmd_start(message: Message) -> None:
 
     channel_builder = InlineKeyboardBuilder()
     channel_builder.button(text="📢 Перейти в канал", url=CHANNEL_URL)
+    channel_builder.button(text=fokus.BUTTON, callback_data="fk:open")
+    channel_builder.adjust(1)
     await message.answer(
         "Кстати — если готовишься к ЕГЭ по физике, загляни на канал "
         "<b>@nicholas_physics</b>: разборы задач, формулы, лайфхаки и мотивация, "
@@ -1254,6 +1265,10 @@ async def video_word(message: Message) -> None:
     if normalize_word(message.text) in ("любишь", "любишьменя", "тылюбишь", "тылюбишьменя", "тыменялюбишь"):  # пасхалка
         await message.answer("Дааа, зааай, люблю ❤️")
         return
+    if normalize_word(message.text) == "фокус":      # запись на курс
+        touch_user(message.from_user.id, message.from_user.full_name)
+        await fokus.open_card(message, message.from_user, "word")
+        return
     code = match_video_word(message.text)
     if code:
         await start_video_session(message, code, "word")
@@ -1327,6 +1342,7 @@ async def main() -> None:
         BotCommand(command="quiz", description="🧮 Квиз"),
         BotCommand(command="stats", description="📊 Статистика"),
         BotCommand(command="mistakes", description="🔁 Работа над ошибками"),
+        BotCommand(command="fokus", description=fokus.COMMAND_DESCRIPTION),
         BotCommand(command="donate", description="⭐ Поддержать бота"),
         BotCommand(command="paysupport", description="Вопросы по оплате"),
         BotCommand(command="terms", description="Условия"),
