@@ -1569,6 +1569,11 @@
 "sha": "2e28bc5ea4810046",
 "w": 866
 },
+"t12_flux_4_minus8.png": {
+"h": 768,
+"sha": "920febb3951f79f6",
+"w": 1055
+},
 "t12_flux_segments.png": {
 "h": 799,
 "sha": "c36a9476c9d68695",
@@ -1578,6 +1583,11 @@
 "h": 737,
 "sha": "ccec693007f9a105",
 "w": 1215
+},
+"t13_LC_simple.png": {
+"h": 567,
+"sha": "01291a929565e96d",
+"w": 618
 },
 "t13_key_4c.png": {
 "h": 673,
@@ -1594,6 +1604,11 @@
 "sha": "313c2f19fd9348ee",
 "w": 835
 },
+"t13_key_L_Lx_C.png": {
+"h": 703,
+"sha": "533314ee53fefc0a",
+"w": 804
+},
 "t13_key_Lx.png": {
 "h": 645,
 "sha": "285b4c996230ac5a",
@@ -1603,6 +1618,26 @@
 "h": 460,
 "sha": "23dc1969e797a239",
 "w": 835
+},
+"t13_lens_S_inside_F.png": {
+"h": 683,
+"sha": "e48b4b3107ddc735",
+"w": 1021
+},
+"t13_lens_S_left_2_8F.png": {
+"h": 525,
+"sha": "8ffd07fe81a59bb4",
+"w": 1207
+},
+"t13_lens_S_on_axis_3F.png": {
+"h": 495,
+"sha": "c5d2ce7b94961a74",
+"w": 1207
+},
+"t13_lens_S_right_1_5F.png": {
+"h": 559,
+"sha": "9a1576f1d0181800",
+"w": 1207
 },
 "t13_lens_arrows_1234.png": {
 "h": 538,
@@ -1619,6 +1654,11 @@
 "sha": "eec0a3a3bcb13a29",
 "w": 1176
 },
+"t13_lens_two_rays_grid.png": {
+"h": 528,
+"sha": "fbfdac93dde9fd93",
+"w": 1362
+},
 "t13_mirror_44.png": {
 "h": 698,
 "sha": "5792b74ab462b177",
@@ -1628,6 +1668,11 @@
 "h": 482,
 "sha": "128f8f4760ab7d34",
 "w": 742
+},
+"t13_mirror_ray_25.png": {
+"h": 403,
+"sha": "e5eac7a88dd8cc7d",
+"w": 866
 },
 "t13_mirror_reflected_gamma.png": {
 "h": 552,
@@ -1864,6 +1909,21 @@
 "sha": "0a55c0931ba01c30",
 "w": 615
 },
+"t19_ammeter_030.png": {
+"h": 827,
+"sha": "8d47705dda2de2e0",
+"w": 897
+},
+"t19_ammeter_046.png": {
+"h": 830,
+"sha": "96fb297d3594bd51",
+"w": 886
+},
+"t19_ammeter_06A_014.png": {
+"h": 891,
+"sha": "a6e98665db7517fe",
+"w": 867
+},
 "t19_ammeter_088.png": {
 "h": 590,
 "sha": "931e82af9093ce84",
@@ -1884,15 +1944,50 @@
 "sha": "459cb70e238ffd80",
 "w": 1014
 },
+"t19_barometer_998.png": {
+"h": 738,
+"sha": "3a73ccd7ab9156a8",
+"w": 1455
+},
+"t19_circuit_battery_26V.png": {
+"h": 1833,
+"sha": "489ee5604987c564",
+"w": 2326
+},
 "t19_dynamometer.png": {
 "h": 1684,
 "sha": "9bf819679083e44a",
 "w": 2309
 },
+"t19_dynamometer_14.png": {
+"h": 768,
+"sha": "e2aa9dbb64b91c47",
+"w": 692
+},
+"t19_dynamometer_18.png": {
+"h": 984,
+"sha": "4832e9ab13d46ac7",
+"w": 542
+},
 "t19_dynamometer_27.png": {
 "h": 1322,
 "sha": "d67413c13fd74220",
 "w": 897
+},
+"t19_dynamometer_weight_11.png": {
+"h": 1353,
+"sha": "827fa1208ff66341",
+"w": 760
+},
+"t19_manometer_196.png": {
+"h": 1338,
+"sha": "a7eec63cdc592c6d",
+"w": 2309
+},
+"t19_manometer_244.png": {
+"h": 1726,
+"sha": "49142aeb1c8cf22f",
+"w": 2060
 },
 "t19_manometer_94.png": {
 "h": 1338,
@@ -1923,6 +2018,11 @@
 "h": 1230,
 "sha": "79081a78e4095303",
 "w": 431
+},
+"t19_voltmeter_12.png": {
+"h": 768,
+"sha": "36453daddf81b28b",
+"w": 833
 },
 "t19_voltmeter_3V_0_4.png": {
 "h": 891,

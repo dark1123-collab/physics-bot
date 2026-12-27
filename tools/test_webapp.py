@@ -525,6 +525,13 @@ async def check_api():
             fail(f"задача дня: {qid}, {d2['question']['id']}, {do['question']['id']}")
         if TRACKS["ege"]["sections"][QUESTION_INDEX[qid][1]].get("group") != "part1":
             fail("задача дня не из первой части")
+        conn = core.connect()     # задача дня может совпасть с той, на которую выше уже отвечали другие ученики
+        before = {u for (u,) in conn.execute("SELECT user_id FROM answers WHERE question_id = ?", (qid,))}
+        if before & {301, 302}:
+            fail(f"задача дня: у новых учеников уже есть ответы {before}")
+        conn.execute("DELETE FROM answers WHERE question_id = ?", (qid,))
+        conn.commit()
+        conn.close()
         right = QUESTION_INDEX[qid][2]["correct"]
         await client.post("/api/answer", json={"id": qid, "choice": right}, headers=hd1)
         await client.post("/api/answer", json={"id": qid, "choice": (right + 1) % 4}, headers=hd1)  # второй раз не считается
