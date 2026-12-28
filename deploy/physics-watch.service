@@ -7,3 +7,4 @@ EnvironmentFile=/root/physics-bot/.env
 ExecStart=/root/physics-bot/venv/bin/python /root/physics-bot/deploy/ops.py watch
 TimeoutStartSec=300
 Nice=10
+MemoryHigh=120M
