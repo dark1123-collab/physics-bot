@@ -1504,6 +1504,26 @@
 "sha": "ef523637ba92fd57",
 "w": 1114
 },
+"t11_AB_2_6_3_ohm.png": {
+"h": 446,
+"sha": "613ec9fac9b823ff",
+"w": 990
+},
+"t11_AB_half_r_2r.png": {
+"h": 443,
+"sha": "67d4afc29c25da26",
+"w": 1145
+},
+"t11_A_parallel_3_1_5.png": {
+"h": 738,
+"sha": "399788d501640672",
+"w": 897
+},
+"t11_A_three_r_parallel.png": {
+"h": 451,
+"sha": "56e173baa9344ada",
+"w": 1300
+},
 "t11_I_U_100ohm.png": {
 "h": 676,
 "sha": "483df1b6241de4c9",
@@ -1519,10 +1539,40 @@
 "sha": "b17f7106bb737426",
 "w": 736
 },
+"t11_I_t_16_12_4.png": {
+"h": 706,
+"sha": "97164cc4bcd72e7a",
+"w": 959
+},
+"t11_I_t_mA_30_20.png": {
+"h": 706,
+"sha": "008d7dcebb9215fa",
+"w": 959
+},
 "t11_circuit_1_2_3_ohm_V24.png": {
 "h": 668,
 "sha": "df987d0c99750361",
 "w": 1176
+},
+"t11_circuit_digital_08_16.png": {
+"h": 762,
+"sha": "c9e6b663760f6360",
+"w": 1455
+},
+"t11_eight_V_across_half.png": {
+"h": 661,
+"sha": "61c5e3a1fdfef5db",
+"w": 1393
+},
+"t11_eight_V_across_quarter.png": {
+"h": 700,
+"sha": "1b444e01632c7433",
+"w": 1393
+},
+"t11_eight_V_across_two.png": {
+"h": 738,
+"sha": "d6a893591271fb09",
+"w": 1393
 },
 "t11_i_t_8_24.png": {
 "h": 531,
@@ -3529,6 +3579,46 @@
 "sha": "92890c31ece346fe",
 "w": 762
 },
+"t7_pV_line_1_2_3.png": {
+"h": 676,
+"sha": "bad3cb00195bec88",
+"w": 1006
+},
+"t7_pV_states_4_8.png": {
+"h": 737,
+"sha": "2e8eabb9220074a9",
+"w": 831
+},
+"t8_VT_compression.png": {
+"h": 706,
+"sha": "8f169c3af3ebffed",
+"w": 833
+},
+"t8_VT_rect_cycle.png": {
+"h": 676,
+"sha": "bcb1f255e3c2a075",
+"w": 866
+},
+"t8_Vp_isochore_5.png": {
+"h": 617,
+"sha": "b74c9159a8a35171",
+"w": 970
+},
+"t8_boil_6kg.png": {
+"h": 676,
+"sha": "0edcfa5fa782a528",
+"w": 1053
+},
+"t8_cooling_T_Q.png": {
+"h": 706,
+"sha": "f6caa79049469542",
+"w": 992
+},
+"t8_melting_2kg.png": {
+"h": 676,
+"sha": "98f3de5e4b92cf6d",
+"w": 1130
+},
 "t8_pT_isotherm_400.png": {
 "h": 646,
 "sha": "8ef919c9d52d377c",
@@ -3539,10 +3629,35 @@
 "sha": "d1cd8f58d7a141f8",
 "w": 804
 },
+"t8_pV_cycle_min_work.png": {
+"h": 706,
+"sha": "e3a2a286959e549d",
+"w": 897
+},
+"t8_pV_cycle_through_origin.png": {
+"h": 706,
+"sha": "6954ac9c4b283522",
+"w": 835
+},
 "t8_pV_isobar_10_50.png": {
 "h": 646,
 "sha": "6a1403a7162d0c36",
 "w": 859
+},
+"t8_pV_two_isobars.png": {
+"h": 706,
+"sha": "a0ec6991f21ddda2",
+"w": 915
+},
+"t8_pV_work_1_2.png": {
+"h": 645,
+"sha": "869bf4a0449208fe",
+"w": 835
+},
+"t8_pV_work_3_2.png": {
+"h": 645,
+"sha": "6a7ced0b5644ea2c",
+"w": 835
 },
 "t9_Tp_123.png": {
 "h": 737,
