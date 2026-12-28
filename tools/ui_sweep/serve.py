@@ -58,7 +58,7 @@ window.Telegram={{WebApp:{{initData:{json.dumps(data)}, initDataUnsafe:{{user:{f
  ready(){{}}, expand(){{}}, setHeaderColor(){{}}, setBackgroundColor(){{}},
  BackButton:{{cb:null, show(){{window.__events.push('back:show')}}, hide(){{window.__events.push('back:hide')}}, onClick(f){{this.cb=f}} }},
  HapticFeedback:{{notificationOccurred(){{}}, impactOccurred(){{}} }},
- openInvoice(u,cb){{window.__events.push('invoice:'+u)}}, openTelegramLink(u){{window.__events.push('tglink:'+u)}} }} }};
+ openInvoice(u,cb){{window.__events.push('invoice:'+u)}}, openLink(u){{window.__events.push('link:'+u)}}, openTelegramLink(u){{window.__events.push('tglink:'+u)}} }} }};
 window.onerror=(m,s,l)=>window.__events.push('ERR '+m+' @'+l);
 </script>"""
     html = server.index_html().replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', stub)

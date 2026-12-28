@@ -25,13 +25,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.environ.get("OPS_DB", os.path.join(ROOT, "stats.db"))
 BACKUPS = os.environ.get("OPS_BACKUPS", "/root/backups")
 STATE = os.path.join(BACKUPS, "watch_state.json")
+LAST = os.path.join(BACKUPS, "last_backup.json")
 ADMIN_ID = 881618387
 HOST = "physics112.space"
 SERVICES = ("physics-bot", "physics-webapp", "nginx")
 KEEP_DAILY, KEEP_WEEKLY, KEEP_SNAPSHOTS = 14, 12, 20
 
 
-def telegram(method: str, fields: dict, file: tuple[str, bytes] | None = None) -> bool:
+def telegram(method: str, fields: dict, file: tuple[str, bytes] | None = None) -> dict | None:
+    """Ответ Telegram ({"result": …}) или None, если не вышло."""
     boundary, body = uuid.uuid4().hex, b""
     for k, v in fields.items():
         body += f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
@@ -44,11 +46,27 @@ def telegram(method: str, fields: dict, file: tuple[str, bytes] | None = None) -
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
-                return bool(json.load(r).get("ok"))
+                return json.load(r)
         except Exception as e:  # noqa: BLE001 — в текст ошибки адрес с токеном не попадает
             print("telegram:", type(e).__name__, getattr(e, "code", ""))
+            if getattr(e, "code", 0) == 400:
+                break
             time.sleep(5 * (attempt + 1))
-    return False
+    return None
+
+
+def read_json(path: str) -> dict:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def write_json(path: str, data: dict) -> None:
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(path + ".tmp", path)
 
 
 def counts(path: str) -> dict[str, int]:
@@ -98,6 +116,11 @@ def backup(send: bool) -> None:
     except Exception as e:  # noqa: BLE001
         telegram("sendMessage", {"chat_id": ADMIN_ID, "text": f"⚠️ Копия базы не сделана: {e}"})
         raise
+    last = read_json(LAST)
+    if n["answers"] < 0.9 * last.get("answers", 0):      # /delete_me столько не сотрёт — похоже на потерю данных
+        telegram("sendMessage", {"chat_id": ADMIN_ID, "text": f"🚨 В базе стало меньше ответов: было {last['answers']}, сейчас {n['answers']}. "
+                                                              "Вчерашнюю копию в чате не трогаю."})
+        send = False
     if now.weekday() == 6:
         shutil.copy2(path, os.path.join(BACKUPS, f"weekly-{now:%Y%m%d}.db.gz"))
     prune("daily-", KEEP_DAILY)
@@ -106,12 +129,16 @@ def backup(send: bool) -> None:
     if send:
         with open(path, "rb") as f:
             data = f.read()
-        ok = telegram("sendDocument", {"chat_id": ADMIN_ID, "disable_notification": "true",
+        sent = telegram("sendDocument", {"chat_id": ADMIN_ID, "disable_notification": "true",
                                        "caption": f"💾 Копия базы за {now:%d.%m.%Y}, проверена восстановлением. Ответов: {n['answers']}. "
                                                   "Внутри данные учеников — никому не пересылай."},
                       (f"stats-{now:%Y%m%d}.db.gz", data))
-        if not ok:
+        if not sent:
             sys.exit("копия сделана, но не отправлена")
+        # в чате держим одну последнюю копию: меньше чужих данных лежит без нужды (старые есть на сервере)
+        if last.get("message_id"):
+            telegram("deleteMessage", {"chat_id": ADMIN_ID, "message_id": last["message_id"]})
+        write_json(LAST, {"answers": n["answers"], "message_id": sent["result"]["message_id"]})
 
 
 def run(*cmd: str) -> str:
@@ -171,11 +198,7 @@ def problems(state: dict) -> dict[str, str]:
 
 def watch() -> None:
     os.makedirs(BACKUPS, mode=0o700, exist_ok=True)
-    try:
-        with open(STATE, encoding="utf-8") as f:
-            state = json.load(f)
-    except (OSError, ValueError):
-        state = {}
+    state = read_json(STATE)
     bad, active, now = problems(state), state.setdefault("active", {}), time.time()
     fresh = [t for k, t in bad.items() if k not in active]
     for k in bad:
@@ -192,9 +215,7 @@ def watch() -> None:
         telegram("sendMessage", {"chat_id": ADMIN_ID, "text": "🚨 Сервер Physics:\n• " + "\n• ".join(fresh)})
     if gone:
         telegram("sendMessage", {"chat_id": ADMIN_ID, "text": "✅ Снова в порядке: " + ", ".join(gone)})
-    with open(STATE + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(state, f, ensure_ascii=False)
-    os.replace(STATE + ".tmp", STATE)
+    write_json(STATE, state)
     print("неполадки:", bad or "нет")
 
 

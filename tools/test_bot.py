@@ -15,15 +15,17 @@
 """
 import asyncio
 import html
+import json
 import os
 import random
 import re
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import time
 import traceback
-from datetime import datetime, timedelta
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
 from types import SimpleNamespace
@@ -502,8 +504,6 @@ async def test_misc_commands() -> None:
     context[0] = "команды"
     await send_text(bot.cmd_start)
     await send_text(bot.cmd_donate)
-    await send_text(bot.cmd_paysupport)
-    await send_text(bot.cmd_terms)
     invoices = []
 
     async def fake_invoice(**kw):
@@ -764,12 +764,6 @@ async def test_video_links() -> None:
             fail(f"[пасхалка] на «{text}» ответ: {[x.text for x in sent]}")
     if await send_text(bot.video_word, "зайки", user=SimpleNamespace(id=7500, full_name="x")):
         fail("[пасхалка] «зайки» тоже сработало")
-    # мини-приложение: /app только у тестировщиков
-    sent = await send_text(bot.cmd_app, "/app", user=SimpleNamespace(id=bot.ADMIN_ID, full_name="admin"))
-    if len(sent) != 1 or not any(b.web_app and b.web_app.url == bot.WEBAPP_URL for row in sent[0].markup.inline_keyboard for b in row):
-        fail(f"[приложение] /app у админа: {[x.text for x in sent]}")
-    if await send_text(bot.cmd_app, "/app", user=SimpleNamespace(id=7500, full_name="x")):
-        fail("[приложение] /app ответил не тестировщику")
     for text in ("любишь?", "Любишь", "ты меня любишь?", "Любишь меня?!"):
         sent = await send_text(bot.video_word, text, user=SimpleNamespace(id=7500, full_name="x"))
         if len(sent) != 1 or sent[0].text != "Дааа, зааай, люблю ❤️":
@@ -894,6 +888,107 @@ class FakeTelegram(BaseSession):
                 raise TelegramBadRequest(method=method, message="Bad Request: message is not modified")
             self.messages[method.message_id] = old.model_copy(update={"text": text, "caption": caption})
         return MessageId(message_id=1) if kind == "CopyMessage" else True
+
+
+async def test_launch() -> None:
+    """Режимы запуска приложения (/launch), первые ученики по ссылке, документы, обращения, удаление данных."""
+    context[0] = "Запуск"
+    launch, tg, real = bot.launch, FakeTelegram(), bot.bot.session
+    patched = {k: bot.bot.__dict__.pop(k) for k in ("send_message", "send_invoice") if k in bot.bot.__dict__}
+    bot.bot.session = tg
+    bot.bot._me = TgUser(id=1, is_bot=True, first_name="bot", username="physics112_bot")
+    seats, launch.EARLY_SEATS = launch.EARLY_SEATS, 2
+    upd = [90000]
+
+    def need(ok, what) -> None:
+        if not ok:
+            fail(f"[запуск] {what}")
+
+    async def feed(**kw) -> list:
+        upd[0] += 1
+        n = len(tg.calls)
+        await bot.dp.feed_update(bot.bot, Update(update_id=upd[0], **kw))
+        return tg.calls[n:]
+
+    async def say(uid, text) -> list:
+        ent = [MessageEntity(type="bot_command", offset=0, length=len(text.split()[0]))] if text.startswith("/") else None
+        return await feed(message=TgMessage(message_id=1, date=datetime.now(), chat=Chat(id=uid, type="private"), text=text, entities=ent,
+                                            from_user=TgUser(id=uid, is_bot=False, first_name="<Ученик>")))
+
+    async def tap(uid, data) -> list:
+        return await feed(callback_query=CallbackQuery(id="1", chat_instance="1", data=data, message=tg.messages[tg.n],
+                                                       from_user=TgUser(id=uid, is_bot=False, first_name="x")))
+
+    def has_app(calls) -> bool:
+        return any(b.web_app and b.web_app.url == bot.WEBAPP_URL for c in calls
+                   if hasattr(getattr(c, "reply_markup", None), "inline_keyboard") for r in c.reply_markup.inline_keyboard for b in r)
+
+    def menus(calls) -> dict:
+        return {c.chat_id: type(c.menu_button).__name__ for c in calls if type(c).__name__ == "SetChatMenuButton"}
+
+    def texts(calls) -> str:
+        return " || ".join(c.text for c in calls if getattr(c, "text", None))
+
+    async def switch(m) -> list:
+        await say(bot.ADMIN_ID, "/launch")
+        return [*await tap(bot.ADMIN_ID, f"launch:ask:{m}"), *await tap(bot.ADMIN_ID, f"launch:set:{m}")]
+    try:
+        need(launch.mode() == 0, "по умолчанию не закрыто")
+        need(has_app(await say(bot.ADMIN_ID, "/app")) and has_app(await say(bot.ADMIN_ID, "/start")), "админ не видит приложение")
+        for text in ("/app", "/start", "/start early"):
+            out = await say(9101, text)
+            need(out and not has_app(out) and not menus(out), f"закрыто: «{text}» показал приложение")
+        need(not await say(9101, "/launch"), "/launch ответил ученику")
+        await say(bot.ADMIN_ID, "/launch")
+        await tap(9101, "launch:set:2")
+        need(launch.mode() == 0, "ученик переключил режим")
+
+        out = await switch(1)
+        need(launch.mode() == 1 and menus(out)[None] == "MenuButtonCommands", f"режим 1: {menus(out)}")
+        out = await say(9101, "/start early")
+        need(has_app(out) and menus(out) == {9101: "MenuButtonWebApp"}, "первый ученик не получил приложение")
+        need(has_app(await say(9101, "/app")) and not has_app(await say(9102, "/start")), "режим 1: доступ не у тех")
+        await say(9102, "/start early")
+        out = await say(9103, "/start early")
+        need("закончились" in texts(out) and not has_app(out) and len(launch.early_users()) == 2, "лимит мест не работает")
+
+        out = await switch(2)
+        need(menus(out)[None] == "MenuButtonWebApp" and menus(out)[9101] == "MenuButtonDefault", f"режим 2: {menus(out)}")
+        need(any(type(c).__name__ == "SetMyCommands" and c.commands[0].command == "app" for c in out), "режим 2: нет /app в командах")
+        need(has_app(await say(9103, "/start")) and has_app(await say(9103, "/app")), "режим 2: нет приложения у всех")
+        out = await switch(0)
+        need(menus(out)[None] == "MenuButtonCommands" and not has_app(await say(9101, "/app")), "не закрылось обратно")
+
+        for text, word in (("/terms", "149"), ("/privacy", "/delete_me"), ("/paysupport", "/paysupport Оплатил")):
+            need(word in texts(await say(9101, text)), f"{text}: нет «{word}»")
+        out = await say(9101, "/paysupport Не открылся <b>Premium")
+        need([c.chat_id for c in out] == [bot.ADMIN_ID, 9101] and "&lt;b&gt;Premium" in out[0].text, "обращение не дошло до админа")
+        out = await say(bot.ADMIN_ID, "/reply 9101 Проверил, всё открыто")
+        need(out[0].chat_id == 9101 and "Проверил" in out[0].text, "ответ админа не дошёл")
+        need(not await say(9101, "/reply 9102 взлом"), "/reply сработал у ученика")
+
+        core.record_answer(9101, "ege:task01", True, None)
+        core.record_premium_payment(9101, "month", 149, "charge-del")
+        need(len(core.PERSONAL_TABLES) == 14, "новая таблица? проверь список для /delete_me")
+        await say(9101, "/delete_me")
+        await tap(9101, "delme:no")
+        conn = core.connect()
+        count = lambda t: conn.execute(f"SELECT COUNT(*) FROM {t} WHERE user_id = 9101").fetchone()[0]  # noqa: E731
+        need(count("answers") == 1, "«Оставить» удалило данные")
+        await say(9101, "/delete_me")
+        await tap(9101, "delme:yes")
+        have = {t for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")}
+        left = [t for t in have - {"referrals"} if count(t)]
+        need(left == ["premium_payments"], f"после /delete_me осталось: {left}")
+        need(core.premium_until(9101), "пропал оплаченный Premium")
+        conn.close()
+    except Exception:
+        fail(f"[запуск] тест упал:\n{traceback.format_exc()}")
+    finally:
+        launch.EARLY_SEATS = seats
+        bot.bot.session = real
+        for k, v in patched.items():
+            setattr(bot.bot, k, v)
 
 
 async def test_fokus() -> None:
@@ -1115,7 +1210,11 @@ async def test_fokus() -> None:
         bot.bot.__dict__.update(patched)
 
 
-async def main() -> None:
+PARTS = 5
+
+
+async def main(part: int) -> None:
+    """Часть 0: своя доля разделов и все остальные проверки; части 1…: только своя доля разделов. База у каждой своя."""
     tmp = tempfile.mkdtemp(prefix="physbot-test-")
     core.DB_PATH = os.path.join(tmp, "stats.db")
     # временной базе не нужна запись «насквозь» на диск: тысячи ответов проходят за минуту, а не за полчаса
@@ -1129,20 +1228,42 @@ async def main() -> None:
     rng = random.Random(42)
 
     sections = await test_menus()
-    print(f"Разделов в меню: {len(sections)}")
-    for data in sections:
+    for data in sections[part::PARTS]:
         await test_section(data, rng)
-    await test_stale_buttons(sections)
-    await test_restart(sections)
-    await test_mistakes(sections)
-    await test_stats_and_streak()
-    await test_misc_commands()
-    await test_video_links()
-    await test_reminders()
-    await test_fokus()
+    if part == 0:
+        await test_stale_buttons(sections)
+        await test_restart(sections)
+        await test_mistakes(sections)
+        await test_stats_and_streak()
+        await test_misc_commands()
+        await test_video_links()
+        await test_reminders()
+        await test_fokus()
+        await test_launch()
 
-    print(f"Сообщений проверено: {checked['messages']}, кнопок: {checked['buttons']}")
-    uniq = list(dict.fromkeys(failures))
+    print(json.dumps({"sections": len(sections), **checked, "failures": list(dict.fromkeys(failures))}, ensure_ascii=False))
+
+
+def run_all() -> None:
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    procs = [subprocess.Popen([sys.executable, os.path.abspath(__file__), str(k)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+             for k in range(PARTS)]
+    with ThreadPoolExecutor(PARTS) as pool:
+        outs = list(pool.map(lambda pr: pr.communicate(), procs))
+    total, uniq = {"messages": 0, "buttons": 0}, []
+    for k, (pr, (out, err)) in enumerate(zip(procs, outs)):
+        lines = out.decode("utf-8", "replace").strip().splitlines()
+        if pr.returncode or not lines:
+            uniq.append(f"часть {k} упала: {err.decode('utf-8', 'replace')[-1500:]}")
+            continue
+        res = json.loads(lines[-1])
+        for key in total:
+            total[key] += res[key]
+        uniq += [f for f in res["failures"] if f not in uniq]
+        sections = res["sections"]
+    if len(uniq) < PARTS:
+        print(f"Разделов в меню: {sections}")
+    print(f"Сообщений проверено: {total['messages']}, кнопок: {total['buttons']}")
     for f in uniq[:80]:
         print("✗", f)
     if len(uniq) > 80:
@@ -1152,4 +1273,4 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main(int(sys.argv[1]))) if len(sys.argv) > 1 else run_all()

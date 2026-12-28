@@ -21,7 +21,6 @@ from aiogram.types import (
     InlineKeyboardButton,
     KeyboardButton,
     LabeledPrice,
-    MenuButtonWebApp,
     Message,
     PreCheckoutQuery,
     ReplyKeyboardMarkup,
@@ -31,6 +30,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 import core
 import fokus
+import launch
 from webapp import admin as admin_stats
 from core import (
     _days_word, get_donation_stats, get_inactive_users, get_mistakes, get_section_stats,
@@ -65,9 +65,8 @@ if not BOT_TOKEN:
 OPTION_LETTERS = ["А", "Б", "В", "Г", "Д", "Е"]
 CHANNEL_URL = "https://t.me/nicholas_physics"
 ADMIN_ID = 881618387
-# Мини-приложение (webapp/). Пока тестируется — кнопка «Открыть» и /app только у админа.
+# Мини-приложение (webapp/). Кому показывать кнопку «Открыть» — launch.py, команда /launch.
 WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://physics112.space/")
-WEBAPP_TESTERS = {ADMIN_ID}
 
 DONATE_BUTTON = "⭐ Поддержать бота"
 DONATE_AMOUNTS = [10, 25, 50, 100, 250, 500]  # варианты суммы в Telegram Stars
@@ -92,6 +91,17 @@ logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
 dp.include_router(fokus.setup(bot, ADMIN_ID, CHANNEL_URL))   # запись на курс «Фокус»
+COMMANDS = [
+    BotCommand(command="quiz", description="🧮 Квиз"),
+    BotCommand(command="stats", description="📊 Статистика"),
+    BotCommand(command="mistakes", description="🔁 Работа над ошибками"),
+    BotCommand(command="fokus", description=fokus.COMMAND_DESCRIPTION),
+    BotCommand(command="donate", description="⭐ Поддержать бота"),
+    BotCommand(command="paysupport", description="Вопросы по оплате"),
+    BotCommand(command="terms", description="Условия"),
+    BotCommand(command="privacy", description="Конфиденциальность"),
+]
+dp.include_router(launch.setup(bot, ADMIN_ID, WEBAPP_URL, COMMANDS))   # режим запуска приложения, документы, обращения
 
 
 @dp.message.outer_middleware()
@@ -378,21 +388,27 @@ async def cmd_start(message: Message) -> None:
             await message.answer("⚡️ <b>Physics Bot</b> — тренажёр по физике. Кнопки внизу 👇", reply_markup=MAIN_KEYBOARD)
         await fokus.open_card(message, message.from_user, source)
         return
+    if code == launch.EARLY_CODE and await launch.join_early(message):   # первые ученики приложения
+        if keyboard_outdated(message.from_user.id):
+            await message.answer("А это обычные кнопки бота 👇", reply_markup=MAIN_KEYBOARD)
+        return
     # Ссылка из ролика: t.me/<бот>?start=<code> → сразу задача из ролика.
     if code in VIDEO_INDEX:
         await start_video_session(message, code, "deeplink")
         return
+    app = launch.has_access(message.from_user.id)
     await message.answer(
-        "⚡️ <b>Physics Bot</b>\n"
-        "Тренажёр формул по физике\n\n"
-        "Проверь, как хорошо ты знаешь формулы: выбирай раздел, отвечай на вопросы "
-        "и сразу получай разбор с правильной формулой.\n\n"
-        "Пользуйся кнопками внизу 👇",
+        "⚡️ <b>Physics Bot</b> — подготовка к ЕГЭ и ОГЭ по физике\n\n"
+        + ("Открой приложение и реши первую задачу: это займёт минуту. Там же пробники, работа над ошибками и карточки формул.\n\n"
+           "Кнопка «Открыть» всегда слева от поля ввода. Квиз прямо в чате тоже работает, кнопки внизу 👇" if app else
+           "Выбирай раздел, отвечай на вопросы и сразу получай разбор.\n\nПользуйся кнопками внизу 👇"),
         reply_markup=MAIN_KEYBOARD,
     )
     mark_keyboard_sent(message.from_user.id)
 
     channel_builder = InlineKeyboardBuilder()
+    if app:
+        channel_builder.button(text=launch.APP_BUTTON, web_app=WebAppInfo(url=WEBAPP_URL))
     channel_builder.button(text="📢 Перейти в канал", url=CHANNEL_URL)
     channel_builder.button(text=fokus.BUTTON, callback_data="fk:open")
     channel_builder.adjust(1)
@@ -1139,30 +1155,6 @@ async def process_successful_payment(message: Message) -> None:
         logging.exception("Не удалось уведомить админа о донате")
 
 
-@dp.message(Command("paysupport"))
-async def cmd_paysupport(message: Message) -> None:
-    await message.answer(
-        "💬 <b>Вопросы по оплате</b>\n\n"
-        "Если с оплатой звёздами (поддержка или Premium) что-то пошло не так или ты хочешь вернуть платёж — "
-        "напиши автору бота через канал @nicholas_physics, указав дату и сумму. "
-        "Ответим и при необходимости вернём звёзды."
-    )
-
-
-@dp.message(Command("terms"))
-async def cmd_terms(message: Message) -> None:
-    await message.answer(
-        "📄 <b>Условия</b>\n\n"
-        "Physics Bot — тренажёр по физике для подготовки к ОГЭ и ЕГЭ. "
-        "Кнопка «Поддержать бота» — добровольный платёж в поддержку проекта; "
-        "сам по себе он не открывает дополнительного доступа. "
-        "Premium в приложении оплачивается звёздами Telegram: подписка на 30 дней с автопродлением "
-        "(отмена — в настройках Telegram, раздел «Мои звёзды») или один платёж с доступом до 30 июня. "
-        "Состав бесплатных и платных возможностей может меняться — об изменениях сообщаем заранее. "
-        "Возврат платежа возможен по запросу через /paysupport."
-    )
-
-
 @dp.message(Command("refund"))
 async def cmd_refund(message: Message) -> None:
     """Только для админа: /refund <user_id> <charge_id> — вернуть звёзды."""
@@ -1191,26 +1183,6 @@ async def cmd_refund(message: Message) -> None:
     else:
         mark_donation_refunded(charge_id)
     await message.answer("✅ Звёзды возвращены." + (" Premium по этому платежу снят." if plan else ""))
-
-
-@dp.message(Command("app"))
-async def cmd_app(message: Message) -> None:
-    """Мини-приложение — пока только для тестировщиков."""
-    if message.from_user.id not in WEBAPP_TESTERS:
-        return
-    builder = InlineKeyboardBuilder()
-    builder.button(text="📱 Открыть приложение", web_app=WebAppInfo(url=WEBAPP_URL))
-    await message.answer("Тестовая версия мини-приложения 👇", reply_markup=builder.as_markup())
-
-
-async def set_tester_menu_buttons() -> None:
-    """Кнопка «Открыть» слева от поля ввода — только в чатах тестировщиков."""
-    for user_id in WEBAPP_TESTERS:
-        try:
-            await bot.set_chat_menu_button(
-                chat_id=user_id, menu_button=MenuButtonWebApp(text="Открыть", web_app=WebAppInfo(url=WEBAPP_URL)))
-        except Exception:
-            logging.exception("Не удалось поставить кнопку мини-приложения для %s", user_id)
 
 
 @dp.message(Command("admin"))
@@ -1338,16 +1310,7 @@ async def admin_digest_loop() -> None:
 
 async def main() -> None:
     init_db()
-    await bot.set_my_commands([
-        BotCommand(command="quiz", description="🧮 Квиз"),
-        BotCommand(command="stats", description="📊 Статистика"),
-        BotCommand(command="mistakes", description="🔁 Работа над ошибками"),
-        BotCommand(command="fokus", description=fokus.COMMAND_DESCRIPTION),
-        BotCommand(command="donate", description="⭐ Поддержать бота"),
-        BotCommand(command="paysupport", description="Вопросы по оплате"),
-        BotCommand(command="terms", description="Условия"),
-    ])
-    await set_tester_menu_buttons()
+    await launch.apply()
     asyncio.create_task(daily_reminder_loop())
     asyncio.create_task(admin_digest_loop())
     await dp.start_polling(bot)

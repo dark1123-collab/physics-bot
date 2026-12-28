@@ -1102,6 +1102,7 @@
         ${rows.map((r) => `<div class="r"><div>${r[0]}</div><div>${r[1]}</div><div>${r[2]}</div></div>`).join("")}
       </div>
       <div id="buy"></div>
+      <div class="muted legal"><a href="/terms" data-doc>Условия</a> · <a href="/privacy" data-doc>Конфиденциальность</a></div>
       <div id="ref"></div>
       <div id="tester"></div>`);
     showBuy().then(showReferral);
@@ -1144,6 +1145,14 @@
       if (ok) { copy.textContent = "Скопировано"; haptic("success"); setTimeout(() => (copy.textContent = "Скопировать ссылку"), 2000); }
     };
   }
+
+  // Документы открываем поверх приложения (в браузере Telegram), а не вместо него
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest && e.target.closest("[data-doc]");
+    if (!link) return;
+    e.preventDefault();
+    if (tg && tg.openLink) tg.openLink(link.href); else window.open(link.href, "_blank");
+  });
 
   // Статус Premium или кнопки оплаты звёздами (счёт создаёт сервер, оплату подтверждает бот).
   async function showBuy() {

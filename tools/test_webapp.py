@@ -514,6 +514,11 @@ async def check_api():
         if (await client.post("/api/cards/mark", json={"id": "nope", "known": True}, headers=hc)).status != 404:
             fail("отметка несуществующей карточки")
 
+        for path, word in (("/privacy", "/delete_me"), ("/terms", "590")):      # документы открываются без Telegram
+            r = await client.get(path)
+            if r.status != 200 or word not in await r.text():
+                fail(f"страница {path}: {r.status}")
+
         # задача дня: одна на всех, из первой части, ответ через /api/answer засчитывается
         from webapp import daily
         hd1, hd2 = {"X-Init-Data": init_data(301)}, {"X-Init-Data": init_data(302)}

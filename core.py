@@ -506,6 +506,22 @@ def set_flag(user_id: int, name: str, value: int) -> None:
     conn.close()
 
 
+PERSONAL_TABLES = ("answers", "users", "quiz_sessions", "video_link_hits", "video_link_answers", "app_flags",
+                   "probnik_attempts", "card_progress", "fokus_signups", "fokus_deliveries",
+                   "user_profile", "study_plan", "feedback", "app_events")      # последние создаёт приложение при первом обращении
+
+
+def delete_user_data(user_id: int) -> None:
+    """/delete_me: стереть всё, кроме оплат (возвраты, действующий Premium) и приглашений (накрутка дней Premium)."""
+    conn = connect_durable()
+    exist = {t for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    for table in exist.intersection(PERSONAL_TABLES):
+        conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
+    conn.execute("UPDATE donations SET full_name = NULL WHERE user_id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+
+
 def record_donation(user_id: int, full_name: str, stars: int, charge_id: str) -> None:
     conn = connect_durable()
     conn.execute(

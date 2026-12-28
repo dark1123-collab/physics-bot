@@ -21,6 +21,7 @@ from datetime import timedelta
 from aiohttp import ClientSession, web
 
 import core
+import legal
 from formula_render import render_formula
 from webapp import answers as ans
 from webapp import images
@@ -461,6 +462,8 @@ def make_app(token: str | None = None) -> web.Application:
     app["notify"] = telegram_notify
     app["question_payload"] = question_payload
     app.router.add_get("/", index)
+    for path, doc in (("/privacy", legal.PRIVACY), ("/terms", legal.TERMS)):
+        app.router.add_get(path, lambda _, html_=legal.page(doc): web.Response(text=html_, content_type="text/html"))
     app.router.add_get("/api/me", api_me)
     app.router.add_get("/api/tracks", api_tracks)
     app.router.add_get("/api/session", api_session)
