@@ -12,8 +12,22 @@ from questions.video_links import VIDEO_LINKS
 DB_PATH = "stats.db"
 
 
+_keeper: sqlite3.Connection | None = None
+
+
 def connect() -> sqlite3.Connection:
-    return sqlite3.connect(DB_PATH)
+    """База в режиме WAL (включает init_db): бот и приложение не ждут друг друга, запись — без сброса диска на каждый ответ.
+    Копировать stats.db простым cp нельзя (часть данных в stats.db-wal) — только deploy/ops.py snapshot."""
+    conn = sqlite3.connect(DB_PATH, timeout=10)
+    conn.execute("PRAGMA synchronous = NORMAL")
+    return conn
+
+
+def connect_durable() -> sqlite3.Connection:
+    """Для платежей: запись доходит до диска сразу, даже если через мгновение пропадёт питание."""
+    conn = connect()
+    conn.execute("PRAGMA synchronous = FULL")
+    return conn
 
 
 def record_video_hit(user_id: int, code: str, source: str) -> None:
@@ -47,7 +61,14 @@ def get_video_stats() -> dict[str, dict]:
 
 
 def init_db() -> None:
+    global _keeper
     conn = connect()
+    conn.execute("PRAGMA journal_mode = WAL")
+    if _keeper:
+        _keeper.close()
+    # одно соединение открыто всё время: иначе при закрытии последнего SQLite каждый раз сбрасывает WAL на диск
+    _keeper = connect()
+    _keeper.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS answers (
@@ -82,6 +103,7 @@ def init_db() -> None:
         # «exam» — ответ вписан в мини-приложении в режиме «как на экзамене» (для дневного лимита).
         conn.execute("ALTER TABLE answers ADD COLUMN mode TEXT")
     conn.execute("CREATE INDEX IF NOT EXISTS answers_user ON answers (user_id, id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS answers_question ON answers (question_id, created_at)")   # задача дня
     existing_user_columns = [row[1] for row in conn.execute("PRAGMA table_info(users)")]
     if "current_streak" not in existing_user_columns:
         conn.execute("ALTER TABLE users ADD COLUMN current_streak INTEGER NOT NULL DEFAULT 0")
@@ -349,7 +371,7 @@ def record_premium_payment(user_id: int, plan: str, stars: int, charge_id: str,
         until = expires or now + timedelta(seconds=SUBSCRIPTION_PERIOD)
     else:
         until = season_end(now)
-    conn = connect()
+    conn = connect_durable()
     conn.execute(
         "INSERT OR IGNORE INTO premium_payments (user_id, plan, stars, charge_id, created_at, until) "
         "VALUES (?, ?, ?, ?, ?, ?)",
@@ -369,7 +391,7 @@ def premium_plan_of(charge_id: str) -> str | None:
 
 
 def mark_premium_refunded(charge_id: str) -> None:
-    conn = connect()
+    conn = connect_durable()
     conn.execute("UPDATE premium_payments SET refunded = 1 WHERE charge_id = ?", (charge_id,))
     conn.commit()
     conn.close()
@@ -485,7 +507,7 @@ def set_flag(user_id: int, name: str, value: int) -> None:
 
 
 def record_donation(user_id: int, full_name: str, stars: int, charge_id: str) -> None:
-    conn = connect()
+    conn = connect_durable()
     conn.execute(
         "INSERT OR IGNORE INTO donations (user_id, full_name, stars, charge_id, created_at) VALUES (?, ?, ?, ?, ?)",
         (user_id, full_name, stars, charge_id, datetime.utcnow().isoformat()),
@@ -495,7 +517,7 @@ def record_donation(user_id: int, full_name: str, stars: int, charge_id: str) ->
 
 
 def mark_donation_refunded(charge_id: str) -> None:
-    conn = connect()
+    conn = connect_durable()
     conn.execute("UPDATE donations SET refunded = 1 WHERE charge_id = ?", (charge_id,))
     conn.commit()
     conn.close()

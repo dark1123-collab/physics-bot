@@ -1,0 +1,9 @@
+[Unit]
+Description=Physics: Daily database backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=/root/physics-bot/.env
+ExecStart=/root/physics-bot/venv/bin/python /root/physics-bot/deploy/ops.py backup
+TimeoutStartSec=300
+Nice=10

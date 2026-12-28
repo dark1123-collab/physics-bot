@@ -1,0 +1,26 @@
+# Бот. Токен — только в /root/physics-bot/.env (права 600), в этом файле его быть не должно.
+[Unit]
+Description=Physics Quiz Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/physics-bot
+EnvironmentFile=/root/physics-bot/.env
+ExecStart=/root/physics-bot/venv/bin/python /root/physics-bot/bot.py
+Restart=always
+RestartSec=5
+# песочница: служба не может менять систему и повышать права
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/root/physics-bot
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -483,6 +483,7 @@ def make_app(token: str | None = None) -> web.Application:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.WARNING)      # «ERROR:…» в начале строки — по нему ищет ошибки deploy/ops.py
     os.chdir(ROOT)  # stats.db, images/ и formula_cache/ — относительно корня проекта, как у бота
     core.init_db()
     web.run_app(make_app(), host="127.0.0.1", port=int(os.environ.get("WEBAPP_PORT", "8080")))
