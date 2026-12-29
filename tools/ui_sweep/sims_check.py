@@ -18,7 +18,7 @@ MODEL = r"""(async (keys) => { await document.fonts.ready; const P = window.Phys
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g._cam = {}; g._f = 1;
     for (const f of ['moveTo', 'lineTo', 'arc', 'fillText', 'rect', 'fillRect', 'translate', 'quadraticCurveTo', 'ellipse']) { const o = g[f].bind(g); g[f] = (...a) => { if (a.some((x) => typeof x === 'number' && !isFinite(x))) throw new Error('не число в ' + f); return o(...a); }; }
     let t0 = -1; const seen = new Set();
-    for (const f of [0, .1, .25, .4, .55, .7, .85, 1]) { P._forward(m, f * end, 0.002); if (f === 1 && !m.endless) P._forward(m, 60, 0.002);
+    for (const f of [0, .06, .12, .18, .25, .32, .4, .47, .55, .62, .7, .77, .85, .9, .95, 1]) { P._forward(m, f * end, 0.002); if (f === 1 && !m.endless) P._forward(m, 60, 0.002);
      if (!(m.t >= t0)) bad(s.key, p, 'время идёт назад'); t0 = m.t; g._now = []; m.draw(g); g._was = g._now; g._now = []; g._labels = []; m.draw(g);
      const L = g._labels; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const [a, x1, y1, w1] = L[i], [b, x2, y2, w2] = L[j];
       const ox = Math.min(x1 + w1, x2 + w2) - Math.max(x1, x2), oy = 12 - Math.abs(y1 - y2); const id = a.replace(/[\d,−]+/g, '#') + '|' + b.replace(/[\d,−]+/g, '#');

@@ -69,7 +69,7 @@
     const rs = runs(ctx, s), w = rs.reduce((a, r) => a + r.w, 0);
     let x0 = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
     x0 = Math.max(5, Math.min(VW - 5 - w, x0)); y = Math.max(10, Math.min(VH - 10, y));
-    if (!moving && ctx._now) ctx._now.push([x0, y, w]);
+    if (ctx._now) (moving ? (ctx._now.mv = ctx._now.mv || []) : ctx._now).push([x0, y, w]);
     if (ctx._labels) ctx._labels.push([s, x0, y, w]);   // автопроверка ищет наложения
     ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.fillStyle = color || C.ink;
     for (const pass of ["strokeText", "fillText"]) {
@@ -98,19 +98,22 @@
   }
   // вектор с подписью у конца; side: число — подпись сбоку от стрелки (вправо/влево по ходу), "tip" — продолжением стрелки
   function vec(ctx, x, y, dx, dy, color, name, side) {
-    const L = Math.hypot(dx, dy);
-    if (!(L > 1)) return;
-    arrow(ctx, x, y, x + dx, y + dy, color);
-    if (!name || L < 4) return;
+    const L = Math.hypot(dx, dy), ex = x + dx, ey = y + dy;
+    if (!(L > 4)) return;   // короче — не стрелка, а обрывок
+    arrow(ctx, x, y, ex, ey, color);
+    if (!name || ex < 0 || ex > VW || ey < 0 || ey > VH) return;   // стрелка ушла за сцену — подпись у края не нужна
     let lx = x + dx + (dx / L) * 11 + (Math.abs(dx) < L * 0.3 ? 12 : 0), ly = y + dy + (dy / L) * 9 - (Math.abs(dy) < L * 0.3 ? 11 : 0);
     if (side === "tip") { lx = x + dx + (dx / L) * (6 + textWidth(ctx, name) / 2); ly = y + dy + (dy / L) * 11; }
     else if (side) { lx = x + dx * 0.8 - (dy / L) * side; ly = y + dy * 0.8 + (dx / L) * side; }
-    if (free(ctx, name, lx, ly)) label(ctx, name, lx, ly, color, "center", true);
+    // занято (например, «mg» и «v» смотрят почти в одну сторону) — подпись сбоку от стрелки, справа или слева
+    const q = 8 + textWidth(ctx, name) / 2, at = (k, f) => [x + dx * f - (dy / L) * k, y + dy * f + (dx / L) * k];
+    const p = [[lx, ly], at(-q, 0.8), at(q, 0.8), at(-q, 0.45), at(q, 0.45)].find(([a, b]) => free(ctx, name, a, b));
+    if (p) label(ctx, name, p[0], p[1], color, "center", true);
   }
   // подпись стрелки не ложится поверх постоянных надписей (их места известны с прошлого кадра)
   function free(ctx, s, x, y) {
     const w = textWidth(ctx, s); x = clamp(x - w / 2, 5, VW - 5 - w); y = clamp(y, 10, VH - 10);
-    return !(ctx._was || []).some(([x2, y2, w2]) => Math.min(x + w, x2 + w2) - Math.max(x, x2) > 1 && Math.abs(y - y2) < 11);
+    return ![...(ctx._was || []), ...((ctx._now && ctx._now.mv) || [])].some(([x2, y2, w2]) => Math.min(x + w, x2 + w2) - Math.max(x, x2) > 1 && Math.abs(y - y2) < 11);
   }
   function line(ctx, pts, color, w, dash) {
     ctx.strokeStyle = color; ctx.lineWidth = w || 1.6; ctx.lineCap = ctx.lineJoin = "round"; ctx.setLineDash(dash || []);
@@ -853,7 +856,7 @@
           const dark = 0.2 + 0.22 * ((p.rl - 700) / 1100), g = ctx.createLinearGradient(0, lvl, 0, bottom);
           g.addColorStop(0, `rgba(59,130,246,${dark})`); g.addColorStop(1, `rgba(37,99,235,${dark + 0.16})`); ctx.fillStyle = g; ctx.fillRect(x1, lvl, x2 - x1, bottom - lvl);
           line(ctx, [[x1, lvl], [x2, lvl]], C.blue, 1.6); line(ctx, [[x1, surf - 44], [x1, bottom], [x2, bottom], [x2, surf - 44]], "#475569", 2.6);
-          const F = 34 / Math.max(s.Fg, s.FAfull);
+          const F = Math.min(46, bottom - 6 - (surf + (target - 0.5) * a)) / Math.max(s.Fg, s.FAfull);
           vec(ctx, cx + a / 2 + 12, c0, 0, s.Fg * F, C.red, "mg", -17); vec(ctx, cx - a / 2 - 12, c0, 0, -FA * F, C.blue, "F_{А}", -14);
           const dg = s.Fg < 0.1 ? 3 : 2;
           label(ctx, "динамометр", 10, 16, C.ink); hud(ctx, [["P", T, dg, "Н", C.ink], ["F_{А}", FA, dg, "Н", C.blue], ["mg", s.Fg, dg, "Н", C.red]], 10, 35);
@@ -1201,7 +1204,9 @@
           ctx.fillStyle = "#fff"; ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 4, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
           const arm = (d, sg, y, color, name) => {
             if (!(d * k * c > 6)) return;
-            const x = px + sg * d * k * c; dashed(ctx, [[x, y], [x, P(sg * d)[1]]]); arrow(ctx, px, y, x, y, color, 1.7); label(ctx, `${name} = ${fmt(d, 2)} м`, (px + x) / 2, y - 11, color, "center");
+            const x = px + sg * d * k * c; dashed(ctx, [[x, y], [x, P(sg * d)[1]]]); arrow(ctx, px, y, x, y, color, 1.7);
+            const t = `${name} = ${fmt(d, 2)} м`, short = textWidth(ctx, t) > Math.abs(x - px);   // короткое плечо: подпись целиком на своей стороне от опоры
+            label(ctx, t, short ? px + sg * 5 : (px + x) / 2, y - 11, color, short ? (sg < 0 ? "right" : "left") : "center");
           };
           dashed(ctx, [[px, 56], [px, py - 5]]);
           if (p.m1 > 0) arm(s.d1, -1, 57, C.blue, "d_{1}"); if (p.m2 > 0) arm(s.d2, 1, 78, C.violet, "d_{2}");
@@ -1361,7 +1366,7 @@
         dirty = true;
       }
       size(); buttons(); setStill();
-      if (dirty) { dirty = false; ctx._moving = false; ctx._was = ctx._now; ctx._now = []; ctx.clearRect(0, 0, VW, VH); model.draw(ctx); showTime(); if (ctx._moving) dirty = true; }
+      if (dirty) { dirty = false; ctx._moving = false; ctx._was = ctx._now; ctx._now = []; ctx.clearRect(0, 0, VW + 2, VH + 2); model.draw(ctx); showTime(); if (ctx._moving) dirty = true; }
       raf = requestAnimationFrame(frame);
     }
     el.querySelectorAll("[data-p]").forEach((inp) => inp.addEventListener("input", () => change(inp.dataset.p, parseFloat(inp.value))));

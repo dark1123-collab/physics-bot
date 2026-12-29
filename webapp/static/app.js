@@ -51,9 +51,19 @@
     const url = devUser ? path + (path.includes("?") ? "&" : "?") + "dev_user=" + devUser : path;
     const opts = { headers: { "X-Init-Data": tg ? tg.initData : "" } };
     if (body) { opts.method = "POST"; opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
-    const r = await fetch(url, opts);
-    if (!r.ok) { const err = new Error(await r.text()); err.status = r.status; throw err; }
-    return r.json();
+    // Нет сети, обрыв или молчание дольше 30 с — понятная фраза вместо «Failed to fetch»
+    const ac = window.AbortController ? new AbortController() : null, timer = ac && setTimeout(() => ac.abort(), 30000);
+    if (ac) opts.signal = ac.signal;
+    let r, text;
+    try { r = await fetch(url, opts); text = await r.text(); }
+    catch (e) { const err = new Error("Нет связи с сервером. Проверь интернет и попробуй ещё раз."); err.offline = true; throw err; }
+    finally { clearTimeout(timer); }
+    if (!r.ok) {   // 5xx и страница nginx (HTML) ученику ни о чём не говорят
+      const own = text && r.status < 500 && !/^\s*</.test(text);
+      const err = new Error(own ? text : r.status === 429 ? "Слишком много запросов подряд — подожди пару секунд." : "Сервер сейчас не отвечает. Попробуй через минуту.");
+      err.status = r.status; throw err;
+    }
+    return JSON.parse(text);
   }
 
   // ───── ошибки JavaScript на устройстве ученика → сервер (видно в «Админ»); не больше 5 за запуск
@@ -63,7 +73,7 @@
     api("/api/log", { msg: String(msg).slice(0, 300), src: String(src || "").slice(-120), line: String(line || ""), screen: $title.textContent }).catch(() => {});
   }
   window.addEventListener("error", (e) => logError(e.message, e.filename, `${e.lineno}:${e.colno}`));
-  window.addEventListener("unhandledrejection", (e) => { const r = e.reason; if (!(r && r.status)) logError("promise: " + (r && (r.message || r))); });
+  window.addEventListener("unhandledrejection", (e) => { const r = e.reason; if (!(r && (r.status || r.offline))) logError("promise: " + (r && (r.message || r))); });
 
   // Форма «Сообщить об ошибке» прямо на экране (prompt() в Telegram на iPhone ненадёжен)
   function openReport(box, qid) {
@@ -114,7 +124,12 @@
     }).join("") + "</tr>").join("");
     return `<div class="tbl-wrap"><table class="q-table">${html}</table></div>`;
   }
-  const rich = (s) => String(s || "")
+  // Число не отрывается от единицы, «№» от номера, «м/с²» не рвётся на дроби. Формулы ($…$) не трогаем.
+  const UNIT = "(?:(?:[кмнпМГдс]|мк)?(?:м|с|г|Н|Дж|Вт|В|А|Ом|К|Па|Гц|Тл|Кл|Ф|Гн|эВ|л|моль)|мин|ч|сут|°C|°С|%|Вб|дптр|атм|звёзд|баллов|балла|балл)";
+  const RE_UNIT = new RegExp(`(\\d) (?=${UNIT}(?![а-яёА-ЯЁa-zA-Z]))`, "g");
+  const glue = (s) => String(s).split(/(\$\$[\s\S]*?\$\$|\$[^$]*\$)/).map((t, i) => (i % 2 ? t : t
+    .replace(/№ (?=\d)/g, "№\u00a0").replace(RE_UNIT, "$1\u00a0").replace(/([а-яА-Я²³])\/(?=[а-яА-Я])/g, "$1/\u2060"))).join("");
+  const rich = (s) => glue(s || "")
     .replace(/\n*<pre>([\s\S]*?)<\/pre>\n*/g, (m, body) => preTable(body) || m)
     .replace(/(\$\$[^$]+\$\$)\n/g, "$1").replace(/\n/g, "<br>");  // текст задач — наш HTML (<b>, <i>, <sub>)
   // рисунок задачи: размеры известны заранее — место на экране занято сразу, текст не прыгает
@@ -224,7 +239,7 @@
   function mistakesLine(me) {
     const parts = [];
     if (me.mistakes) parts.push(`${me.mistakes} вопр. ждут разбора`);
-    if (me.reviews) parts.push(`повторить сегодня: ${me.reviews}`);
+    if (me.reviews) parts.push(`повторить сегодня:\u00a0${me.reviews}`);
     if (parts.length) return parts.join(" · ");
     return me.premium ? "Ошибок нет, повторять сегодня нечего" : "Ошибок нет — отлично!";
   }
@@ -542,7 +557,10 @@
       }
       unpress();
       $screen.querySelectorAll(".opt, #check").forEach((b) => (b.disabled = false));
-      return alert(e.message || e);
+      const note = document.getElementById("after");
+      if (!note) return alert(e.message || e);
+      note.innerHTML = `<div class="verdict bad"><b>Ответ не отправлен.</b> ${esc(e.message || e)}</div>`;
+      return;
     }
     if (t === navId) unpress();
     if (res.correct) s.right += 1;
@@ -1083,7 +1101,7 @@
       ["Квиз с 4 вариантами", "да", "да"],
       ["Серия, напоминания", "да", "да"],
       ["Полные решения", "да", "да"],
-      ["Режим «как на экзамене»", "20 задач в день", "без ограничений"],
+      ["Режим «как на экзамене»", "20 задач в день", "без лимита"],
       ["Работа над ошибками", "да", "+ повтор по графику"],
       ["Пробник: варианты ФИПИ на время", "1 вариант", "все"],
       ["Свой вариант из любых номеров", "—", "да"],
@@ -1494,7 +1512,7 @@
         <span><span class="t">Продолжить: ${esc(d.active.title)}</span><span class="s" style="display:block">Таймер идёт — осталось ${hms((Date.parse(d.active.deadline) - Date.now()) / 1000)}</span></span>
       </button>` : "";
     const variants = d.variants.length
-      ? d.variants.map((v) => `<button class="row-btn" data-var="${esc(v.key)}"><span>${esc(v.title)}<span class="muted" style="display:block;font-weight:600;font-size:13px">${esc(v.source)} · ${v.minutes} мин</span></span><span class="pill ${v.best == null ? "" : "g"}">${v.best != null ? "лучший " + v.best : !open ? "Premium" : free ? "бесплатно" : "не решал"}</span></button>`).join("")
+      ? d.variants.map((v) => `<button class="row-btn" data-var="${esc(v.key)}"><span>${glue(esc(v.title))}<span class="muted" style="display:block;font-weight:600;font-size:13px">${glue(esc(v.source))} · ${v.minutes}\u00a0мин</span></span><span class="pill ${v.best == null ? "" : "g"}">${v.best != null ? "лучший " + v.best : !open ? "Premium" : free ? "бесплатно" : "не решал"}</span></button>`).join("")
       : '<div class="muted">Варианты ФИПИ скоро появятся здесь. А пока — собери свой вариант ниже.</div>';
     const history = d.history.length ? `
       <div class="group-title">Последние результаты</div>

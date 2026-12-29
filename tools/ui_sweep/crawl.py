@@ -11,7 +11,7 @@ from cdp import Browser
 from sweep import FLOWS, CHECK, q
 RUN = r"""(async (name, steps) => {
  const out = [], errs = [], scr = document.getElementById('screen'), CHECK = () => %s;
- if (!window.__c) { window.__c = { pend: 0, bump: 0 }; const n = Date.now; Date.now = () => n() + __c.bump; const f = window.fetch; window.fetch = (...a) => { __c.pend++; return f(...a).finally(() => __c.pend--); }; }
+ if (!window.__c) { window.__c = { pend: 0, bump: 0 }; const n = Date.now; Date.now = () => n() + __c.bump; const f = window.fetch; window.fetch = (...a) => { __c.pend++; return f(...a).then(async (r) => new Response(r.status === 204 ? null : await r.arrayBuffer(), { status: r.status, headers: r.headers })).finally(() => setTimeout(() => __c.pend--, 15)); }; }  // ждём ответ целиком, а не только заголовки
  addEventListener('error', (e) => errs.push(e.message)); addEventListener('unhandledrejection', (e) => errs.push('promise ' + (e.reason && e.reason.message || e.reason)));
  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
  const idle = async () => { await wait(25); for (let i = 0; i < 1000 && __c.pend; i++) await wait(10); await wait(10); document.getAnimations().forEach((a) => { try { a.finish(); } catch (e) { a.cancel(); } }); __c.bump += 1000; };
