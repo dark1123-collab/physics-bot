@@ -113,7 +113,8 @@
   // подпись стрелки не ложится поверх постоянных надписей (их места известны с прошлого кадра)
   function free(ctx, s, x, y) {
     const w = textWidth(ctx, s); x = clamp(x - w / 2, 5, VW - 5 - w); y = clamp(y, 10, VH - 10);
-    return ![...(ctx._was || []), ...((ctx._now && ctx._now.mv) || [])].some(([x2, y2, w2]) => Math.min(x + w, x2 + w2) - Math.max(x, x2) > 1 && Math.abs(y - y2) < 11);
+    const hit = (list, gap) => (list || []).some(([x2, y2, w2]) => Math.min(x + w, x2 + w2) - Math.max(x, x2) > gap && Math.abs(y - y2) < 11);
+    return !hit(ctx._was, 1) && !hit(ctx._now && ctx._now.mv, -5);   // между подписями двух стрелок — просвет, иначе читается «mgv»
   }
   function line(ctx, pts, color, w, dash) {
     ctx.strokeStyle = color; ctx.lineWidth = w || 1.6; ctx.lineCap = ctx.lineJoin = "round"; ctx.setLineDash(dash || []);

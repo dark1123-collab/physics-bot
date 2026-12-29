@@ -130,7 +130,7 @@
   const glue = (s) => String(s).split(/(\$\$[\s\S]*?\$\$|\$[^$]*\$)/).map((t, i) => (i % 2 ? t : t
     .replace(/№ (?=\d)/g, "№\u00a0").replace(RE_UNIT, "$1\u00a0").replace(/([а-яА-Я²³])\/(?=[а-яА-Я])/g, "$1/\u2060"))).join("");
   const rich = (s) => glue(s || "")
-    .replace(/\n*<pre>([\s\S]*?)<\/pre>\n*/g, (m, body) => preTable(body) || m)
+    .replace(/\n*<(pre|code)>([\s\S]*?)<\/\1>\n*/g, (m, tag, body) => preTable(body) || m)
     .replace(/(\$\$[^$]+\$\$)\n/g, "$1").replace(/\n/g, "<br>");  // текст задач — наш HTML (<b>, <i>, <sub>)
   // рисунок задачи: размеры известны заранее — место на экране занято сразу, текст не прыгает
   const qImg = (q) => !q.image ? "" : `<img class="q-img" src="${esc(q.image)}" alt="Рисунок к задаче" onload="this.style.background='none'"${q.image_size ? ` width="${q.image_size[0]}" height="${q.image_size[1]}"` : ""}>`;

@@ -110,6 +110,7 @@ main { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: 
 .q-table th, .q-table td { border: 1px solid #cfd6e4; padding: 5px 8px; text-align: center; white-space: nowrap; }
 .q-table th { background: var(--blue-soft); font-weight: 700; }
 .q-text pre, .solution pre { white-space: pre; overflow-x: auto; font-size: 13px; }
+code { font-family: inherit; }  /* в моноширинном шрифте Android нет «₁», «ₚ» — были пустые квадратики */
 .q-text code, .solution code { white-space: pre; font-size: 14px; display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: top; }
 
 .answer-row.pm { align-items: center; }
