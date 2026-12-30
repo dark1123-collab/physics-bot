@@ -283,7 +283,26 @@ def resolve_video_links() -> dict[str, tuple[str, str, int]]:
     return resolved
 
 
+def resolve_video_similar(index: dict[str, tuple[str, str, int]]) -> dict[str, list[int]]:
+    """code -> индексы похожих задач (поле similar). Начало условия, которое не находит
+    ровно один вопрос, пропускается с ошибкой в логе: вместо него будет случайная задача."""
+    similar = {}
+    for code, (track_key, section_key, video_index) in index.items():
+        questions = TRACKS[track_key]["sections"][section_key]["questions"]
+        for text_prefix in VIDEO_LINKS[code].get("similar", []):
+            prefix = " ".join(text_prefix.split())
+            found = [i for i, q in enumerate(questions)
+                     if i != video_index and " ".join(q["text"].split()).startswith(prefix)]
+            if len(found) != 1:
+                logging.error("video_links: «%s» — похожая задача «%s»: найдено вопросов: %d (нужен ровно 1)",
+                              code, prefix, len(found))
+                continue
+            similar.setdefault(code, []).append(found[0])
+    return similar
+
+
 VIDEO_INDEX = resolve_video_links()
+VIDEO_SIMILAR = resolve_video_similar(VIDEO_INDEX)
 
 
 def match_video_word(text: str) -> str | None:
@@ -576,8 +595,9 @@ async def start_video_session(message: Message, code: str, source: str) -> None:
     record_video_hit(user_id, code, source)
     track_key, section_key, video_index = VIDEO_INDEX[code]
     questions = get_section(track_key, section_key)["questions"]
-    others = [i for i in range(len(questions)) if i != video_index]
-    order = [video_index] + random.sample(others, min(VIDEO_EXTRA, len(others)))
+    similar = VIDEO_SIMILAR.get(code, [])[:VIDEO_EXTRA]
+    others = [i for i in range(len(questions)) if i != video_index and i not in similar]
+    order = [video_index] + similar + random.sample(others, min(VIDEO_EXTRA - len(similar), len(others)))
     user_sessions[user_id] = {
         "track": track_key,
         "section": section_key,

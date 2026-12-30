@@ -626,6 +626,8 @@ async def test_video_links() -> None:
         same = [q for q in questions if " ".join(q["text"].split()).startswith(" ".join(link["text_prefix"].split()))]
         if len(same) != 1 or questions[idx] is not same[0]:
             fail(f"[ролики] {code}: ссылка находит не ровно один вопрос")
+        if len(bot.VIDEO_SIMILAR.get(code, [])) != len(link.get("similar", [])):
+            fail(f"[ролики] {code}: найдены не все похожие задачи")
 
     def typo(word: str) -> str:
         mid = len(word) // 2
@@ -644,6 +646,9 @@ async def test_video_links() -> None:
         if not s or s.get("video") != code or s["order"][0] != idx or len(s["order"]) != 3 \
                 or len(set(s["order"])) != 3 or (s["track"], s["section"]) != (track_key, section_key):
             fail(f"[ролики] {how}: неверная сессия {s}")
+        similar = bot.VIDEO_SIMILAR.get(code, [])[:bot.VIDEO_EXTRA]
+        if s and s["order"][1:1 + len(similar)] != similar:
+            fail(f"[ролики] {how}: после задачи из ролика идут не похожие задачи: {s['order']}")
 
     # слово в чате: разный регистр, кавычки/пробелы, ё, одна опечатка
     for n, (code, link) in enumerate(bot.VIDEO_LINKS.items()):
