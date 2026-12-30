@@ -18,7 +18,7 @@ def serve():
     core.DB_PATH = os.path.join(tempfile.mkdtemp(), "stats.db"); core.init_db()
     ids = [(k, f"{v[0]}:{v[1]}") for k, v in QUESTION_INDEX.items() if not v[2].get("probnik_only")]
     c, now = core.connect(), datetime.utcnow()
-    c.executemany("INSERT INTO users (user_id, full_name, first_seen, last_seen) VALUES (?, ?, ?, ?)",
+    c.executemany("INSERT INTO users (user_id, first_seen, last_seen) VALUES (?, ?, ?)",
                   [(u, "Ученик", now.isoformat(), now.isoformat()) for u in range(1, 1001)])
     c.executemany("INSERT INTO answers (user_id, section, correct, created_at, question_id) VALUES (?, ?, ?, ?, ?)",
                   [(random.randint(1, 1000), s, random.random() < .6, (now - timedelta(minutes=random.randint(0, 40000))).isoformat(), q)

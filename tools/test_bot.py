@@ -473,7 +473,7 @@ async def test_stats_and_streak() -> None:
 
     context[0] = "серия"
     uid = 3003
-    bot.touch_user(uid, "Серия")
+    bot.touch_user(uid)
     conn = sqlite3.connect(core.DB_PATH)
 
     def set_last(days_ago, streak):
@@ -527,11 +527,17 @@ async def test_misc_commands() -> None:
     if await send_text(bot.cmd_refund, "/refund 1 x"):
         fail("[админ] /refund отвечает не админу")
 
-    bot.record_donation(5, "Донатер <script>", 50, "charge-1")
-    bot.record_donation(5, "Донатер <script>", 50, "charge-1")  # повтор того же платежа
+    bot.record_donation(5, 50, "charge-1")
+    bot.record_donation(5, 50, "charge-1")  # повтор того же платежа
     if bot.get_donation_stats()["count"] != 1:
         fail("[донат] повторное уведомление о платеже посчитано дважды")
-    await send_text(bot.cmd_admin, user=admin)
+    async def donor(user_id):
+        return SimpleNamespace(full_name="Донатер <script>", username=None)
+    bot.bot.get_chat = donor
+    out = await send_text(bot.cmd_admin, user=admin)
+    if not any("Донатер &lt;script&gt;" in x.text for x in out):
+        fail("[админ] в /admin нет имени из Telegram")
+    del bot.bot.get_chat
 
     # Premium звёздами: счёт принимается только на точную цену тарифа; оплата включает Premium
     context[0] = "Premium"
@@ -575,7 +581,7 @@ async def test_misc_commands() -> None:
     context[0] = "напоминания"
     conn = sqlite3.connect(core.DB_PATH)
     old = (datetime.utcnow() - timedelta(days=10)).isoformat()
-    conn.execute("INSERT OR REPLACE INTO users (user_id, full_name, first_seen, last_seen) VALUES (4004,'x',?,?)", (old, old))
+    conn.execute("INSERT OR REPLACE INTO users (user_id, first_seen, last_seen) VALUES (4004,?,?)", (old, old))
     conn.commit()
     conn.close()
     if 4004 not in bot.get_inactive_users() or USER.id in bot.get_inactive_users():
@@ -592,7 +598,7 @@ async def test_misc_commands() -> None:
         calls.append(message.text)
 
     old_user = SimpleNamespace(id=5005, full_name="Старый")
-    bot.touch_user(old_user.id, old_user.full_name)  # keyboard_version = 0, как у старых
+    bot.touch_user(old_user.id)  # keyboard_version = 0, как у старых
     for _ in range(2):
         msg = FakeMessage(old_user)
         msg.text = bot.QUIZ_BUTTON
@@ -818,7 +824,7 @@ async def test_reminders() -> None:
     from aiogram.exceptions import TelegramForbiddenError
     blocked, normal = 8801, 8802
     for uid in (blocked, normal):
-        bot.touch_user(uid, "Спящий")
+        bot.touch_user(uid)
     conn = core.connect()
     old = (datetime.utcnow() - timedelta(days=10)).isoformat()
     conn.execute("UPDATE users SET last_seen = ?, last_reminder_sent = NULL WHERE user_id IN (?, ?)", (old, blocked, normal))
@@ -853,7 +859,7 @@ class FakeTelegram(BaseSession):
     def __init__(self):
         super().__init__()
         self.calls, self.blocked, self.retry, self.broken, self.slow = [], set(), {}, set(), 0
-        self.messages, self.n = {}, 5000
+        self.messages, self.n, self.people = {}, 5000, {}
 
     async def close(self):
         pass
@@ -863,6 +869,11 @@ class FakeTelegram(BaseSession):
 
     async def make_request(self, bot_, method, timeout=None):
         kind, chat = type(method).__name__, getattr(method, "chat_id", None)
+        if kind == "GetChat":       # имён в базе нет — бот спрашивает их у Telegram
+            if chat not in self.people:
+                raise TelegramBadRequest(method=method, message="Bad Request: chat not found")
+            name, nick = self.people[chat]
+            return Chat(id=chat, type="private", first_name=name, username=nick)
         if self.slow and kind == "CopyMessage":
             await asyncio.sleep(self.slow)
         if kind in ("SendMessage", "CopyMessage"):
@@ -996,6 +1007,45 @@ async def test_launch() -> None:
             setattr(bot.bot, k, v)
 
 
+def test_names_not_stored() -> None:
+    """Старая база с именами: после init_db их нет ни в таблицах, ни в файле, остальное цело; новая — без таких столбцов."""
+    path, real = os.path.join(tempfile.mkdtemp(), "old.db"), core.DB_PATH
+    conn = sqlite3.connect(path)
+    conn.executescript("""
+        CREATE TABLE users (user_id INTEGER PRIMARY KEY, full_name TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL);
+        CREATE TABLE donations (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, full_name TEXT, stars INTEGER NOT NULL,
+            charge_id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, refunded INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE fokus_signups (user_id INTEGER PRIMARY KEY, username TEXT, full_name TEXT, tariff TEXT, level TEXT, source TEXT NOT NULL,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', notified_at TEXT);
+        INSERT INTO users VALUES (1, 'SecretName', 'a', 'b');
+        INSERT INTO donations (user_id, full_name, stars, charge_id, created_at) VALUES (1, 'SecretName', 50, 'c', 'a');
+        INSERT INTO fokus_signups VALUES (1, 'secretnick', 'SecretName', 'self', 'base', 'tg', 'a', 'a', 'active', NULL);
+    """)
+    conn.close()
+    try:
+        core.DB_PATH = path
+        core.init_db()
+        core.touch_user(1)
+        core.touch_user(2)
+        conn = core.connect()
+        rows = [conn.execute(f"SELECT * FROM {t}").fetchall() for t in ("users", "donations", "fokus_signups")]
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        conn.close()
+        if [len(r) for r in rows] != [2, 1, 1] or "ecret" in str(rows) or "active" not in str(rows[2]):
+            fail(f"[имена] старая база после init_db: {rows}")
+        with open(path, "rb") as f:
+            if b"ecret" in f.read():
+                fail("[имена] имя осталось в файле базы")
+    finally:
+        core.DB_PATH = real
+        core.init_db()
+    conn = core.connect()
+    for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
+        if {"full_name", "username"} & {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
+            fail(f"[имена] столбец с именем в таблице {table}")
+    conn.close()
+
+
 async def test_fokus() -> None:
     context[0] = "Фокус"
     fokus, tg, real = bot.fokus, FakeTelegram(), bot.bot.session
@@ -1010,6 +1060,7 @@ async def test_fokus() -> None:
             fail(f"[Фокус] {what}")
 
     def person(uid, name="Ученик", username=None):
+        tg.people[uid] = (name, username)
         return TgUser(id=uid, is_bot=False, first_name=name, username=username)
 
     async def feed(**kw) -> list:
@@ -1085,7 +1136,7 @@ async def test_fokus() -> None:
         need(buttons(out) == ["fk:l:zero", "fk:l:base", "fk:l:part2"], "кнопки экрана 2")
         out = await tap(u, "fk:l:part2", card)
         row = fokus.get(u.id)
-        need((row["status"], row["tariff"], row["level"], row["source"], row["username"]) == ("active", "check", "part2", "tt", None), f"заявка: {row}")
+        need((row["status"], row["tariff"], row["level"], row["source"]) == ("active", "check", "part2", "tt"), f"заявка: {row}")
         need("Готово, ты в списке ✅ Перед стартом напишу сюда, как начать. Не блокируй бота, иначе сообщение не дойдёт." in text_of(out), "экран 3")
         need(buttons(out) == ["fk:edit", "fk:cancel", bot.CHANNEL_URL], f"кнопки экрана 3: {buttons(out)}")
         note = to_admin(out)
@@ -1154,15 +1205,16 @@ async def test_fokus() -> None:
         text = text_of(await say(admin, "/fokus_list"))
         need("Заявки на «Фокус»: 3</b>" in text and "Аня &lt;b&gt;" in text and "TikTok: 1 из 2" in text, f"/fokus_list: {text}")
         for i in range(30):
-            fokus.remember(SimpleNamespace(id=8300 + i, full_name="<&>" * 40, username="u" * 32), "reels")
+            tg.people[8300 + i] = ("<&>" * 40, "u" * 32)
+            fokus.remember(8300 + i, "reels")
             fokus.set_tariff(8300 + i, "check")
             fokus.set_level(8300 + i, "part2")
         text = text_of(await say(admin, "/fokus_list"))     # длину и разметку проверяет FakeTelegram
         need(text.count("@uuu") == 20, "последние 20")
-        fokus.remember(SimpleNamespace(id=8400, full_name="=1+1", username=None), "tg")
+        fokus.remember(8400, "tg")
         out = await say(admin, "/fokus_csv")
         table = out[0].document.data.decode("utf-8") if out else ""
-        need(table.startswith("\ufeffid;имя;ник") and "Аня <b> & Ко" in table and "'=1+1" in table and len(table.splitlines()) == len(fokus._rows()) + 1, "/fokus_csv")
+        need(table.startswith("\ufeffid;формат") and "Аня" not in table and len(table.splitlines()) == len(fokus._rows()) + 1, "/fokus_csv")
         need("Фокус: заявок <b>33</b>" in text_of(await say(admin, "/admin")), "строка в сводке")
 
         # рассылка: предпросмотр, отмена, блокировка, RetryAfter, двойное нажатие, повтор
@@ -1241,6 +1293,7 @@ async def main(part: int) -> None:
         await test_mistakes(sections)
         await test_stats_and_streak()
         await test_misc_commands()
+        test_names_not_stored()
         await test_video_links()
         await test_reminders()
         await test_fokus()

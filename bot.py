@@ -30,6 +30,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 import core
 import fokus
+import who
 import launch
 from webapp import admin as admin_stats
 from core import (
@@ -399,7 +400,7 @@ async def cmd_start(message: Message) -> None:
     ref = re.fullmatch(r"ref_(\d+)", code)
     if ref:
         core.add_referral(message.from_user.id, int(ref[1]))
-    touch_user(message.from_user.id, message.from_user.full_name)
+    touch_user(message.from_user.id)
     # Запись на курс: t.me/<бот>?start=fokus или fokus_<метка источника>.
     source = fokus.source_from_code(code)
     if source:
@@ -465,7 +466,7 @@ async def show_menu(callback: CallbackQuery, text: str, markup) -> None:
 @dp.message(Command("quiz"))
 @dp.message(F.text == QUIZ_BUTTON)
 async def cmd_quiz(message: Message) -> None:
-    touch_user(message.from_user.id, message.from_user.full_name)
+    touch_user(message.from_user.id)
     await message.answer(TRACKS_TEXT, reply_markup=tracks_markup(message.from_user.id))
 
 
@@ -591,7 +592,7 @@ async def choose_section(callback: CallbackQuery) -> None:
 async def start_video_session(message: Message, code: str, source: str) -> None:
     """Сессия «задача из ролика + VIDEO_EXTRA задач того же номера»; первой — задача из ролика."""
     user_id = message.from_user.id
-    touch_user(user_id, message.from_user.full_name)
+    touch_user(user_id)
     record_video_hit(user_id, code, source)
     track_key, section_key, video_index = VIDEO_INDEX[code]
     questions = get_section(track_key, section_key)["questions"]
@@ -903,7 +904,7 @@ async def check_answer(callback: CallbackQuery) -> None:
         await notify_referral_bonus(rewarded_id, days, friend=rewarded_id == user_id)
     if session.get("video") and index == session["order"][0]:
         record_video_answer(user_id, session["video"], is_correct)
-    touch_user(user_id, callback.from_user.full_name)
+    touch_user(user_id)
     update_streak(user_id)
 
     await callback.answer("Верно! ✅" if is_correct else "Неверно ❌")
@@ -991,7 +992,7 @@ async def start_mistakes(user_id: int, message: Message) -> None:
 @dp.message(Command("mistakes"))
 @dp.message(F.text == MISTAKES_BUTTON)
 async def cmd_mistakes(message: Message) -> None:
-    touch_user(message.from_user.id, message.from_user.full_name)
+    touch_user(message.from_user.id)
     await start_mistakes(message.from_user.id, message)
 
 
@@ -1156,7 +1157,6 @@ async def process_successful_payment(message: Message) -> None:
         return
     record_donation(
         message.from_user.id,
-        message.from_user.full_name,
         payment.total_amount,
         payment.telegram_payment_charge_id,
     )
@@ -1211,12 +1211,13 @@ async def cmd_admin(message: Message) -> None:
         return
     # сводка — та же, что на экране «Админ» в мини-приложении (сутки московские)
     donations = get_donation_stats()
+    donors = await who.labels(bot, [uid for uid, _, _ in donations["last"]])
     await message.answer(
         admin_stats.digest()
         + "\n\nПодробно — экран «Админ» в приложении (профиль → внизу). Таблица пользователей — /admin_csv"
         + "".join(
-            f"\n· {html.escape(name or '?')}: {stars} ⭐ ({created[:10]})"
-            for name, stars, created in donations["last"]
+            f"\n· {donors[uid]}: {stars} ⭐ ({created[:10]})"
+            for uid, stars, created in donations["last"]
         )
     )
 
@@ -1258,7 +1259,7 @@ async def video_word(message: Message) -> None:
         await message.answer("Дааа, зааай, люблю ❤️")
         return
     if normalize_word(message.text) == "фокус":      # запись на курс
-        touch_user(message.from_user.id, message.from_user.full_name)
+        touch_user(message.from_user.id)
         await fokus.open_card(message, message.from_user, "word")
         return
     code = match_video_word(message.text)

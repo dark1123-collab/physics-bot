@@ -256,14 +256,11 @@ def digest(s: dict | None = None) -> str:
 def find_users(text: str) -> list[dict]:
     text = (text or "").strip()
     conn = core.connect()
-    if text.isdigit():
-        rows = conn.execute("SELECT user_id, full_name, first_seen, last_seen, current_streak FROM users WHERE user_id = ?",
-                            (int(text),)).fetchall()
-    else:
-        rows = conn.execute("SELECT user_id, full_name, first_seen, last_seen, current_streak FROM users "
-                            "WHERE full_name LIKE ? ORDER BY last_seen DESC LIMIT 10", (f"%{text}%",)).fetchall() if text else []
+    # только по id: имён в базе нет (legal.PRIVACY)
+    rows = conn.execute("SELECT user_id, first_seen, last_seen, current_streak FROM users WHERE user_id = ?",
+                        (int(text),)).fetchall() if text.isdecimal() and len(text) < 19 else []
     out = []
-    for uid, name, first_seen, last_seen, streak in rows:
+    for uid, first_seen, last_seen, streak in rows:
         total, correct = conn.execute("SELECT COUNT(*), COALESCE(SUM(correct), 0) FROM answers WHERE user_id = ?", (uid,)).fetchone()
         weak = conn.execute("SELECT section, COUNT(*) n, SUM(correct) FROM answers WHERE user_id = ? AND section LIKE '%:%' "
                             "GROUP BY section HAVING n >= 5 AND 1.0 * SUM(correct) / COUNT(*) < 0.7 ORDER BY 1.0 * SUM(correct) / COUNT(*) LIMIT 3", (uid,)).fetchall()
@@ -275,7 +272,7 @@ def find_users(text: str) -> list[dict]:
                             "ORDER BY id DESC LIMIT 5", (uid,)).fetchall()
         until = core.premium_until(uid)
         out.append({
-            "id": uid, "name": name or "", "first_seen": _d(first_seen), "last_seen": _d(last_seen), "streak": streak,
+            "id": uid, "first_seen": _d(first_seen), "last_seen": _d(last_seen), "streak": streak,
             "answers": total, "pct": _pct(correct, total),
             "premium_until": (until + timedelta(hours=3)).strftime("%d.%m.%Y") if until else None,
             "weak": [{"title": _section_title(s), "pct": _pct(c, n), "n": n} for s, n, c in weak],
@@ -310,7 +307,10 @@ async def api_stats(request: web.Request) -> web.Response:
 
 async def api_user(request: web.Request) -> web.Response:
     _require_admin(request)
-    return web.json_response({"users": find_users(request.query.get("q", ""))})
+    users = find_users(request.query.get("q", ""))
+    for u in users:
+        u["name"] = await request.app["chat_name"](request.app["token"], u["id"])
+    return web.json_response({"users": users})
 
 
 async def api_premium(request: web.Request) -> web.Response:
@@ -432,17 +432,17 @@ def users_csv() -> bytes:
     paid = dict(conn.execute("SELECT user_id, SUM(stars) FROM premium_payments WHERE refunded = 0 GROUP BY user_id"))
     until = dict(conn.execute("SELECT user_id, MAX(until) FROM premium_payments WHERE refunded = 0 GROUP BY user_id"))
     inviter = dict(conn.execute("SELECT invitee, inviter FROM referrals"))
-    rows = conn.execute("SELECT user_id, full_name, first_seen, last_seen, current_streak, longest_streak FROM users "
+    rows = conn.execute("SELECT user_id, first_seen, last_seen, current_streak, longest_streak FROM users "
                         "ORDER BY first_seen").fetchall()
     conn.close()
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
-    w.writerow(["id", "имя", "пришёл (МСК)", "заходил (МСК)", "серия", "лучшая серия", "ответов", "% верных",
+    w.writerow(["id", "пришёл (МСК)", "заходил (МСК)", "серия", "лучшая серия", "ответов", "% верных",
                 "звёзд заплатил", "Premium до (МСК)", "пригласил его"])
     now = datetime.utcnow().isoformat()
-    for uid, name, first_seen, last_seen, streak, longest in rows:
+    for uid, first_seen, last_seen, streak, longest in rows:
         n, c = stats.get(uid, (0, 0))
         u = until.get(uid)
-        w.writerow([uid, name or "", _d(first_seen), _d(last_seen), streak, longest, n, _pct(c, n) if n else "",
+        w.writerow([uid, _d(first_seen), _d(last_seen), streak, longest, n, _pct(c, n) if n else "",
                     paid.get(uid) or 0, _d(u) if u and u > now else "", inviter.get(uid, "")])
     return ("﻿" + buf.getvalue()).encode("utf-8")

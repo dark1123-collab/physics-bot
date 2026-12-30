@@ -1360,7 +1360,7 @@
       </div>
       <div class="group-title">Ученик</div>
       <div class="card">
-        <div class="answer-row"><input id="adq" ${TEXT_IN} placeholder="id или часть имени"></div>
+        <div class="answer-row"><input id="adq" ${TEXT_IN} placeholder="id ученика"></div>
         <button class="btn" id="adfind">Найти</button>
         <div id="adres"></div>
       </div>

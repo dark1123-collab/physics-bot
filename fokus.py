@@ -19,6 +19,7 @@ from aiogram.types import BufferedInputFile, CallbackQuery, FSInputFile, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 import core
+import who
 from webapp.admin import _d
 
 # ───────────── тексты, цены, даты ─────────────
@@ -53,7 +54,7 @@ AGAIN_HEAD = "Ты уже в списке ✅"
 DONE_BEFORE = "Перед стартом напишу сюда, как начать."
 DONE_AFTER = "Напишу сюда, как присоединиться."
 DONE_TAIL = "Не блокируй бота, иначе сообщение не дойдёт."
-PRIVACY = "Сохраняю только имя и ник в Telegram и твой выбор."
+PRIVACY = "Сохраняю только номер (id) в Telegram и твой выбор. Имя и ник не храню."
 CANCELLED = "Запись отменена. Передумаешь — записаться можно в любой момент."
 STALE = "Меню обновилось — открой его заново: /fokus"
 
@@ -94,7 +95,7 @@ def source_from_code(code: str) -> str | None:
 
 # ───────────── данные ─────────────
 
-FIELDS = ("user_id", "username", "full_name", "tariff", "level", "source", "created_at", "updated_at", "status", "notified_at")
+FIELDS = ("user_id", "tariff", "level", "source", "created_at", "updated_at", "status", "notified_at")
 
 
 def _now() -> str:
@@ -120,14 +121,12 @@ def _write(sql: str, args: tuple) -> None:
     conn.close()
 
 
-def remember(user, source: str) -> dict:
-    """Строка заявки создаётся при первом входе (status=new); источник потом не меняется, имя и ник обновляются."""
+def remember(user_id: int, source: str) -> dict:
+    """Строка заявки создаётся при первом входе (status=new); источник потом не меняется."""
     now = _now()
-    _write("INSERT INTO fokus_signups (user_id, username, full_name, source, created_at, updated_at, status) "
-           "VALUES (?, ?, ?, ?, ?, ?, 'new') "
-           "ON CONFLICT(user_id) DO UPDATE SET username = excluded.username, full_name = excluded.full_name",
-           (user.id, getattr(user, "username", None), user.full_name, source, now, now))
-    return get(user.id)
+    _write("INSERT OR IGNORE INTO fokus_signups (user_id, source, created_at, updated_at, status) "
+           "VALUES (?, ?, ?, ?, 'new')", (user_id, source, now, now))
+    return get(user_id)
 
 
 def set_tariff(user_id: int, tariff: str) -> None:
@@ -177,7 +176,7 @@ def screen_done(row: dict, again: bool = False):
 async def open_card(message: Message, user, source: str) -> None:
     """Вход в запись (любой): первый экран или текущая заявка — новым сообщением."""
     global image_id
-    row = remember(user, source)
+    row = remember(user.id, source)
     text, markup = screen_done(row, again=True) if row["status"] == "active" else screen_intro()
     if os.path.exists(IMAGE):
         try:
@@ -205,13 +204,13 @@ async def show(callback: CallbackQuery, text: str, markup) -> None:
 
 @router.message(Command("fokus"))
 async def cmd_fokus(message: Message) -> None:
-    core.touch_user(message.from_user.id, message.from_user.full_name)
+    core.touch_user(message.from_user.id)
     await open_card(message, message.from_user, "command")
 
 
 @router.callback_query(F.data == "fk:open")
 async def cb_open(callback: CallbackQuery) -> None:
-    core.touch_user(callback.from_user.id, callback.from_user.full_name)
+    core.touch_user(callback.from_user.id)
     await callback.answer()
     await open_card(callback.message, callback.from_user, "bot")
 
@@ -222,7 +221,7 @@ async def cb_tariff(callback: CallbackQuery) -> None:
     if tariff not in TARIFFS:
         await callback.answer(STALE, show_alert=True)
         return
-    remember(callback.from_user, "other")
+    remember(callback.from_user.id, "other")
     set_tariff(callback.from_user.id, tariff)
     await callback.answer()
     await show(callback, *screen_level())
@@ -234,7 +233,7 @@ async def cb_level(callback: CallbackQuery) -> None:
     if level not in LEVELS:
         await callback.answer(STALE, show_alert=True)
         return
-    before = remember(callback.from_user, "other")
+    before = remember(callback.from_user.id, "other")
     if not before["tariff"]:                # первый вопрос не пройден
         await callback.answer()
         await show(callback, *screen_intro())
@@ -245,12 +244,12 @@ async def cb_level(callback: CallbackQuery) -> None:
     await callback.answer()
     await show(callback, *screen_done(row))
     if before["status"] != "active":
-        await notify_admin(row, again=before["status"] == "cancelled")
+        await notify_admin(callback.from_user, row, again=before["status"] == "cancelled")
 
 
 @router.callback_query(F.data == "fk:edit")
 async def cb_edit(callback: CallbackQuery) -> None:
-    remember(callback.from_user, "other")
+    remember(callback.from_user.id, "other")
     await callback.answer()
     await show(callback, *screen_intro())
 
@@ -264,15 +263,10 @@ async def cb_cancel(callback: CallbackQuery) -> None:
 
 # ───────────── админ ─────────────
 
-def _who(row: dict) -> str:
-    name = html.escape((row["full_name"] or "без имени")[:40])
-    return f"{name} · " + (f"@{html.escape(row['username'])}" if row["username"] else f"без ника, id {row['user_id']}")
-
-
-async def notify_admin(row: dict, again: bool) -> None:
+async def notify_admin(user, row: dict, again: bool) -> None:
     try:
         await bot.send_message(ADMIN_ID, (
-            f"🎯 <b>Новая заявка на «Фокус»</b>{' (снова, после отмены)' if again else ''}\n{_who(row)}\n"
+            f"🎯 <b>Новая заявка на «Фокус»</b>{' (снова, после отмены)' if again else ''}\n{who.label(user, user.id)}\n"
             f"Формат: {TARIFFS[row['tariff']]}\nУровень: {LEVELS[row['level']]}\n"
             f"Откуда: {SOURCES.get(row['source'], row['source'])}"))
     except Exception:  # noqa: BLE001 — заявка уже сохранена, ученику ошибку не показываем
@@ -297,21 +291,21 @@ async def cmd_list(message: Message) -> None:
         f"\n{name}: {sum(r['source'] == key for r in active)} из {n}"
         for key, name in SOURCES.items() if (n := sum(r["source"] == key for r in rows)))
     if active:
+        names = await who.labels(bot, [r["user_id"] for r in active[:20]])
         text += "\n\n<b>Последние 20</b>" + "".join(
-            f"\n{_d(r['created_at'])[:5]} · {_who(r)} · {TARIFFS.get(r['tariff'], '—').split(',')[0]} · {LEVELS.get(r['level'], '—')}"
+            f"\n{_d(r['created_at'])[:5]} · {names[r['user_id']]} · {TARIFFS.get(r['tariff'], '—').split(',')[0]} · {LEVELS.get(r['level'], '—')}"
             for r in active[:20])
     await message.answer(text)
 
 
 def signups_csv() -> bytes:
     """Все заявки одной таблицей — в том же виде, что admin.users_csv (CSV с «;» и BOM для Excel)."""
-    safe = lambda s: "'" + s if s[:1] in ("=", "+", "-", "@") else s     # имя «=…» Excel принял бы за формулу
     status = {"new": "не дошёл до конца", "active": "активна", "cancelled": "отменена"}
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
-    w.writerow(["id", "имя", "ник", "формат", "уровень", "откуда", "статус", "открыл (МСК)", "изменил (МСК)", "последняя рассылка (МСК)"])
+    w.writerow(["id", "формат", "уровень", "откуда", "статус", "открыл (МСК)", "изменил (МСК)", "последняя рассылка (МСК)"])
     for r in _rows("ORDER BY created_at"):
-        w.writerow([r["user_id"], safe(r["full_name"] or ""), r["username"] or "", TARIFFS.get(r["tariff"], ""),
+        w.writerow([r["user_id"], TARIFFS.get(r["tariff"], ""),
                     LEVELS.get(r["level"], ""), SOURCES.get(r["source"], r["source"]), status.get(r["status"], r["status"]),
                     _d(r["created_at"]), _d(r["updated_at"]), _d(r["notified_at"])])
     return ("\ufeff" + buf.getvalue()).encode("utf-8")

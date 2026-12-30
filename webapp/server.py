@@ -18,7 +18,7 @@ from urllib.parse import parse_qsl
 
 from datetime import timedelta
 
-from aiohttp import ClientSession, web
+from aiohttp import ClientSession, ClientTimeout, web
 
 import core
 import legal
@@ -235,12 +235,11 @@ def core_section_key(track_key: str, section_key: str) -> str:
 async def api_me(request: web.Request) -> web.Response:
     user = current_user(request)
     uid = user["id"]
-    name = " ".join(x for x in (user.get("first_name"), user.get("last_name")) if x)
     # Пришёл впервые по ссылке друга (startapp=ref_<id>) — запоминаем, до touch_user (засчитываются только новые)
     ref = re.fullmatch(r"ref_(\d+)", start_param(request) or (request.query.get("start", "") if DEV else ""))
     if ref:
         core.add_referral(uid, int(ref[1]))
-    core.touch_user(uid, name)
+    core.touch_user(uid)
     stats = core.get_stats(uid)
     streak = core.get_streak(uid)
     sections = core.get_section_stats(uid)
@@ -392,6 +391,18 @@ async def telegram_notify(token: str, chat_id: int, text: str) -> None:
         pass
 
 
+async def telegram_chat_name(token: str, user_id: int) -> str:
+    """Имя и ник для экрана «Админ» — прямо из Telegram (в базе их нет); не ответил — пустая строка."""
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=5)) as http:
+            async with http.post(f"https://api.telegram.org/bot{token}/getChat", data={"chat_id": user_id}) as r:
+                chat = (await r.json()).get("result") or {}
+    except Exception:  # noqa: BLE001
+        return ""
+    return " ".join(x for x in (chat.get("first_name"), chat.get("last_name"),
+                                chat.get("username") and "@" + chat["username"]) if x)
+
+
 # ───────────── приложение
 
 @web.middleware
@@ -460,6 +471,7 @@ def make_app(token: str | None = None) -> web.Application:
     app["premium"] = is_premium
     app["invoice_link"] = telegram_invoice_link
     app["notify"] = telegram_notify
+    app["chat_name"] = telegram_chat_name
     app["question_payload"] = question_payload
     app.router.add_get("/", index)
     for path, doc in (("/privacy", legal.PRIVACY), ("/terms", legal.TERMS)):

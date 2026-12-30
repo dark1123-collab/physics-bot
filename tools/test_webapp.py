@@ -330,8 +330,10 @@ async def check_api():
         GIFT_UID = 4242  # отдельный ученик — остальные проверки идут с бесплатным 78
         hg = {"X-Init-Data": init_data(GIFT_UID)}
         await client.get("/api/me", headers=hg)
+        async def chat_name(token, uid): return f"Имя {uid}"
+        client.server.app["chat_name"] = chat_name
         found = (await (await client.get("/api/admin/user?q=" + str(GIFT_UID), headers=ha)).json())["users"]
-        if len(found) != 1 or found[0]["id"] != GIFT_UID:
+        if len(found) != 1 or found[0]["id"] != GIFT_UID or found[0]["name"] != f"Имя {GIFT_UID}":
             fail(f"поиск ученика: {found}")
         for bad in ({"uid": GIFT_UID, "days": 0}, {"uid": GIFT_UID, "days": 400}, {"uid": True, "days": 5}, {"uid": 123456789, "days": 5}):
             if (await client.post("/api/admin/premium", json=bad, headers=ha)).status not in (400, 404):
@@ -473,7 +475,7 @@ async def check_api():
         # пригласившему — не больше чем за REF_MAX_REWARDS друзей, другу — всегда
         conn = core.connect()
         now = datetime.utcnow().isoformat()
-        conn.execute("INSERT INTO users (user_id, full_name, first_seen, last_seen) VALUES (8600, 'x', ?, ?)", (now, now))
+        conn.execute("INSERT INTO users (user_id, first_seen, last_seen) VALUES (8600, ?, ?)", (now, now))
         conn.executemany("INSERT INTO referrals (invitee, inviter, created_at, rewarded_at) VALUES (?, 8600, ?, ?)",
                          [(17000 + i, now, now) for i in range(core.REF_MAX_REWARDS)])
         conn.commit()

@@ -83,7 +83,6 @@ def init_db() -> None:
         """
         CREATE TABLE IF NOT EXISTS users (
             user_id INTEGER PRIMARY KEY,
-            full_name TEXT,
             first_seen TEXT NOT NULL,
             last_seen TEXT NOT NULL,
             current_streak INTEGER NOT NULL DEFAULT 0,
@@ -131,7 +130,6 @@ def init_db() -> None:
         CREATE TABLE IF NOT EXISTS donations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
-            full_name TEXT,
             stars INTEGER NOT NULL,
             charge_id TEXT NOT NULL UNIQUE,
             created_at TEXT NOT NULL,
@@ -244,8 +242,6 @@ def init_db() -> None:
         """
         CREATE TABLE IF NOT EXISTS fokus_signups (
             user_id INTEGER PRIMARY KEY,
-            username TEXT,
-            full_name TEXT,
             tariff TEXT,
             level TEXT,
             source TEXT NOT NULL,
@@ -267,8 +263,19 @@ def init_db() -> None:
         )
         """
     )
+    forget_names(conn)
     conn.commit()
     conn.close()
+
+
+def forget_names(conn: sqlite3.Connection) -> None:
+    """Имена и ники не храним (legal.PRIVACY): в базах до 30.12.2026 и в восстановленных из копий стираем.
+    secure_delete — чтобы прежний текст не остался в файле базы."""
+    conn.execute("PRAGMA secure_delete = ON")
+    for table in ("users", "donations", "fokus_signups"):
+        have = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for column in have & {"full_name", "username"}:
+            conn.execute(f"UPDATE {table} SET {column} = NULL WHERE {column} IS NOT NULL")
 
 
 # ───────────── карточки формул
@@ -517,16 +524,15 @@ def delete_user_data(user_id: int) -> None:
     exist = {t for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     for table in exist.intersection(PERSONAL_TABLES):
         conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
-    conn.execute("UPDATE donations SET full_name = NULL WHERE user_id = ?", (user_id,))
     conn.commit()
     conn.close()
 
 
-def record_donation(user_id: int, full_name: str, stars: int, charge_id: str) -> None:
+def record_donation(user_id: int, stars: int, charge_id: str) -> None:
     conn = connect_durable()
     conn.execute(
-        "INSERT OR IGNORE INTO donations (user_id, full_name, stars, charge_id, created_at) VALUES (?, ?, ?, ?, ?)",
-        (user_id, full_name, stars, charge_id, datetime.utcnow().isoformat()),
+        "INSERT OR IGNORE INTO donations (user_id, stars, charge_id, created_at) VALUES (?, ?, ?, ?)",
+        (user_id, stars, charge_id, datetime.utcnow().isoformat()),
     )
     conn.commit()
     conn.close()
@@ -545,21 +551,21 @@ def get_donation_stats() -> dict:
         "SELECT COUNT(*), COALESCE(SUM(stars), 0) FROM donations WHERE refunded = 0"
     ).fetchone()
     last = conn.execute(
-        "SELECT full_name, stars, created_at FROM donations WHERE refunded = 0 ORDER BY id DESC LIMIT 5"
+        "SELECT user_id, stars, created_at FROM donations WHERE refunded = 0 ORDER BY id DESC LIMIT 5"
     ).fetchall()
     conn.close()
     return {"count": count, "stars": stars, "last": last}
 
 
-def touch_user(user_id: int, full_name: str) -> None:
+def touch_user(user_id: int) -> None:
     now = datetime.utcnow().isoformat()
     conn = connect()
     conn.execute(
         """
-        INSERT INTO users (user_id, full_name, first_seen, last_seen) VALUES (?, ?, ?, ?)
-        ON CONFLICT(user_id) DO UPDATE SET last_seen = excluded.last_seen, full_name = excluded.full_name
+        INSERT INTO users (user_id, first_seen, last_seen) VALUES (?, ?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET last_seen = excluded.last_seen
         """,
-        (user_id, full_name, now, now),
+        (user_id, now, now),
     )
     conn.commit()
     conn.close()
