@@ -275,5 +275,6 @@ body.kb .tabs { display: none; }  /* открыта клавиатура на т
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 .answer-row.shake { animation: shake .32s ease; }
 .answer-row.shake input { border-color: var(--red, #dc2626); }
+.price-note { text-align: center; font-size: 13px; }
 .legal { text-align: center; font-size: 13px; margin-top: 14px; }
 .legal a { color: inherit; padding: 8px 4px; }

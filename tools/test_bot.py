@@ -38,6 +38,7 @@ os.environ.setdefault("BOT_TOKEN", "123456:TEST-TOKEN-NOT-REAL-aaaaaaaaaaaaaaaaa
 from aiogram.client.session.base import BaseSession  # noqa: E402
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter  # noqa: E402
 from aiogram.types import (  # noqa: E402
+    BotDescription, BotShortDescription,
     CallbackQuery, Chat, MessageEntity, MessageId, PhotoSize, Update, Message as TgMessage, User as TgUser,
 )
 
@@ -860,6 +861,7 @@ class FakeTelegram(BaseSession):
         super().__init__()
         self.calls, self.blocked, self.retry, self.broken, self.slow = [], set(), {}, set(), 0
         self.messages, self.n, self.people = {}, 5000, {}
+        self.about = self.welcome = "старое"
 
     async def close(self):
         pass
@@ -869,6 +871,14 @@ class FakeTelegram(BaseSession):
 
     async def make_request(self, bot_, method, timeout=None):
         kind, chat = type(method).__name__, getattr(method, "chat_id", None)
+        if kind == "GetMyDescription":
+            return BotDescription(description=self.welcome)
+        if kind == "GetMyShortDescription":
+            return BotShortDescription(short_description=self.about)
+        if kind == "SetMyDescription":
+            self.welcome = method.description
+        if kind == "SetMyShortDescription":
+            self.about = method.short_description
         if kind == "GetChat":       # имён в базе нет — бот спрашивает их у Telegram
             if chat not in self.people:
                 raise TelegramBadRequest(method=method, message="Bad Request: chat not found")
@@ -971,6 +981,11 @@ async def test_launch() -> None:
         out = await switch(2)
         need(menus(out)[None] == "MenuButtonWebApp" and menus(out)[9101] == "MenuButtonDefault", f"режим 2: {menus(out)}")
         need(any(type(c).__name__ == "SetMyCommands" and c.commands[0].command == "app" for c in out), "режим 2: нет /app в командах")
+        need(tg.about == launch.ABOUT and "приложение внутри" in tg.welcome, "режим 2: описание бота")
+        n = len(tg.calls)
+        await launch.apply()
+        need(not any("Description" in type(c).__name__ and type(c).__name__.startswith("Set") for c in tg.calls[n:]), "описание переписано без изменений")
+        need(len(launch.ABOUT) <= 120 and len(tg.welcome) <= 512 and "приложение" not in launch.WELCOME.format(app=""), "длина описания")
         need(has_app(await say(9103, "/start")) and has_app(await say(9103, "/app")), "режим 2: нет приложения у всех")
         out = await switch(0)
         need(menus(out)[None] == "MenuButtonCommands" and not has_app(await say(9101, "/app")), "не закрылось обратно")

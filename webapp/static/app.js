@@ -1173,6 +1173,8 @@
   });
 
   // Статус Premium или кнопки оплаты звёздами (счёт создаёт сервер, оплату подтверждает бот).
+  const PRICE_NOTE = `<div class="muted price-note"><b>Стартовая цена.</b> Позже она может вырасти, но твоя подписка останется по прежней, пока ты её не отменишь.</div>
+        <div class="muted price-note">Оплата звёздами Telegram. Подписку можно отменить в любой момент</div>`;
   async function showBuy() {
     if (!state.me) { try { state.me = await api("/api/me"); } catch (e) { return; } }
     const box = document.getElementById("buy");
@@ -1185,7 +1187,7 @@
           <div class="muted">Пробные или бонусные дни. Чтобы Premium не прервался, оформите его заранее.</div></div>
           <button class="btn violet" data-plan="month">${me.prices.month} звёзд в месяц</button>
           <button class="btn ghost" data-plan="season">${me.prices.season} звёзд — до ${esc(me.season_until)}</button>
-          <div class="muted" style="text-align:center;font-size:13px">Оплата звёздами Telegram. Подписку можно отменить в любой момент</div>
+          ${PRICE_NOTE}
         </div>`;
       $screen.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = () => buy(b.dataset.plan, b)));
       return;
@@ -1201,7 +1203,7 @@
         ${me.trial_available ? `<button class="btn violet" id="trial">Попробовать ${me.trial_days} ${daysWord(me.trial_days)} бесплатно</button>` : ""}
         <button class="btn ${me.trial_available ? "ghost" : "violet"}" data-plan="month">${me.prices.month} звёзд в месяц</button>
         <button class="btn ghost" data-plan="season">${me.prices.season} звёзд — до ${esc(me.season_until)}</button>
-        <div class="muted" style="text-align:center;font-size:13px">Оплата звёздами Telegram. Подписку можно отменить в любой момент</div>
+        ${PRICE_NOTE}
       </div>`;
     const t = document.getElementById("trial");
     if (t) t.onclick = async () => {

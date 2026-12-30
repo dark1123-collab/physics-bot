@@ -22,6 +22,17 @@ NAMES = {CLOSED: "закрыто, только ты", EARLY: "первые уч�
 EARLY_CODE, EARLY_SEATS = "early", 30
 APP_BUTTON = "📱 Открыть приложение"
 
+# Тексты профиля бота: «О боте» (до 120 знаков) и экран перед кнопкой «Старт» (до 512)
+ABOUT = "Физика ЕГЭ и ОГЭ: задачи с решениями, работа над ошибками, пробники. Канал @nicholas_physics"
+WELCOME = (
+    "Подготовка к ЕГЭ и ОГЭ по физике ⚡️\n\n"
+    "• больше 1900 вопросов по номерам экзамена\n"
+    "• разбор сразу после ответа\n"
+    "• работа над ошибками: они вернутся, пока не решишь верно\n"
+    "• серия дней и напоминания, чтобы не бросить\n"
+    "{app}\nРешать задачи можно бесплатно. Нажми «Старт» и начни с первой 👇")
+WELCOME_APP = "• приложение внутри Telegram: пробники на время, карточки формул, симуляции\n"
+
 router = Router()
 bot = None
 ADMIN_ID = 0
@@ -67,6 +78,22 @@ async def _menu(button, chat_id: int | None = None) -> None:
         logging.exception("Не удалось поставить кнопку меню (%s)", chat_id)
 
 
+async def _profile(m: int) -> None:
+    """Описание бота меняем, только если текст другой; прежний остаётся в журнале."""
+    try:
+        text = WELCOME.format(app=WELCOME_APP if m == OPEN else "")
+        old = (await bot.get_my_description()).description
+        if old != text:
+            logging.info("описание бота было: %r", old)
+            await bot.set_my_description(text)
+        old = (await bot.get_my_short_description()).short_description
+        if old != ABOUT:
+            logging.info("«О боте» было: %r", old)
+            await bot.set_my_short_description(ABOUT)
+    except Exception as e:  # noqa: BLE001 — из-за описания бот не должен не запуститься
+        logging.warning("Описание бота не обновилось: %s", e)
+
+
 async def apply() -> None:
     """Привести кнопки и список команд к текущему режиму (при запуске бота и при переключении)."""
     m, app = mode(), MenuButtonWebApp(text="Открыть", web_app=WebAppInfo(url=WEBAPP_URL))
@@ -75,6 +102,7 @@ async def apply() -> None:
     await _menu(app, ADMIN_ID)
     for uid in early_users():
         await _menu(app if m == EARLY else MenuButtonDefault(), uid)
+    await _profile(m)
 
 
 async def join_early(message: Message) -> bool:

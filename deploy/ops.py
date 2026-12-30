@@ -145,6 +145,22 @@ def run(*cmd: str) -> str:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
 
 
+def polling_trouble(log: list[str]) -> dict[str, str]:
+    """Повторяющиеся отказы Telegram выдать боту сообщения. Разовые обрывы связи и перезапуск службы (1–2 строки) — норма."""
+    lines = [x for x in log if "Failed to fetch updates" in x]
+    conflict = sum("TelegramConflictError" in x for x in lines)
+    denied = sum("TelegramUnauthorizedError" in x for x in lines)
+    bad = {}
+    if conflict >= 3:
+        bad["second_bot"] = ("кто-то ещё подключился к боту с твоим токеном, часть сообщений учеников может уходить туда. "
+                             "Если это не ты запустил бота на другом компьютере — смени токен в @BotFather (Revoke) и впиши новый на сервере")
+    if denied >= 3:
+        bad["token"] = "Telegram не принимал токен бота, бот молчал. Если ты не менял токен — проверь @BotFather"
+    if len(lines) - conflict - denied >= 15:
+        bad["telegram"] = "бот несколько минут не может связаться с Telegram"
+    return bad
+
+
 def problems(state: dict) -> dict[str, str]:
     bad = {}
     for s in SERVICES:
@@ -174,6 +190,7 @@ def problems(state: dict) -> dict[str, str]:
     since = state.get("journal_since") or time.time() - 300
     state["journal_since"] = time.time()
     log = run("journalctl", "-u", "physics-bot", "-u", "physics-webapp", "--since", f"@{int(since)}", "-o", "cat", "--no-pager")
+    bad.update(polling_trouble(log.splitlines()))
     errs = [x for x in log.splitlines() if x.startswith(("ERROR:", "CRITICAL:")) and "Failed to fetch updates" not in x]
     if errs:
         bad["errors"] = f"ошибок в журнале: {len(errs)}. Последняя: {errs[-1][:200]}"
@@ -206,13 +223,15 @@ def watch() -> None:
     # ошибки журнала и перезапуски — разовые события: «прошло» о них не пишем, повтор — не чаще раза в час
     gone = []
     for k in [k for k in active if k not in bad]:
-        once = k == "errors" or k.startswith("restart:")
+        once = k in ("errors", "second_bot", "token", "telegram") or k.startswith("restart:")
         if not once:
             gone.append(k)
         if not once or now - active[k] > 3600:
             del active[k]
-    if fresh:
-        telegram("sendMessage", {"chat_id": ADMIN_ID, "text": "🚨 Сервер Physics:\n• " + "\n• ".join(fresh)})
+    # не дошло (нет связи, токен не принят) — досылаем при следующих проверках
+    fresh = list(dict.fromkeys(state.pop("unsent", []) + fresh))[-10:]
+    if fresh and not telegram("sendMessage", {"chat_id": ADMIN_ID, "text": "🚨 Сервер Physics:\n• " + "\n• ".join(fresh)}):
+        state["unsent"] = fresh
     if gone:
         telegram("sendMessage", {"chat_id": ADMIN_ID, "text": "✅ Снова в порядке: " + ", ".join(gone)})
     write_json(STATE, state)
