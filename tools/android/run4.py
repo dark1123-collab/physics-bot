@@ -25,7 +25,7 @@ async def sims(w, keys):
         v1 = await w.js(f"document.querySelector('[data-v={p}]').textContent"); ok(v1 != v0, k + ": ползунок пальцем", f"{v0} → {v1}")
         await tap(w, f"[data-s={p}][data-d=\"-1\"]"); await w.pump(.4)
         v2 = await w.js(f"document.querySelector('[data-v={p}]').textContent"); ok(v2 != v1, k + ": кнопка «−»", v2)
-        if not still:
+        if not still and not await w.js("document.querySelector('.sim-play').disabled"):  # после ползунка тела могли остановиться — перематывать нечего
             await tap(w, ".sim-reset"); await w.pump(.2)
             if not await w.js("document.querySelector('.sim-time').classList.contains('endless')"):
                 await drag(w, ".sim-seek", .1, .5, 300); s = await w.js("+document.querySelector('.sim-seek').value"); await w.pump(.4); s2 = await w.js("+document.querySelector('.sim-seek').value")

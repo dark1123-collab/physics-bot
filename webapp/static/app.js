@@ -109,10 +109,10 @@
     }
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  // Таблица из <pre>: столбцы разделены двумя и более пробелами. Если в первой строке
+  // Таблица из <pre>: столбцы разделены двумя и более пробелами. После «t, с:» хватает одного. Если в первой строке
   // нечисловые подписи — это шапка столбцов, иначе подписи стоят в первом столбце.
   function preTable(body) {
-    const rows = body.replace(/^\n+|\n+$/g, "").split("\n").map((l) => l.trim().split(/\s{2,}/));
+    const rows = body.replace(/^\n+|\n+$/g, "").split("\n").map((l) => l.trim().replace(/^([^:]+:)\s+/, "$1  ").split(/\s{2,}/));
     const n = Math.max(...rows.map((r) => r.length));
     if (rows.length < 2 || n < 2 || rows.some((r) => r.length !== n)) return null;
     const isNum = (c) => /^[-−+]?\d/.test(c);
@@ -1870,7 +1870,8 @@
       showProfile();
     };
   }
-  if (tgBack) tg.BackButton.onClick(() => { if (Date.now() - renderedAt > 250) goBack(); });  // двойной тап не уводит на два экрана
+  let backAt = 0;  // двойной тап не уводит на два экрана; считаем от прошлого «Назад», а не от показа экрана — иначе нажатие сразу после загрузки терялось
+  if (tgBack) tg.BackButton.onClick(() => { if (Date.now() - backAt > 350) { backAt = Date.now(); goBack(); } });
   document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
     if (state.prob && !state.prob.a.finished) saveProbAnswer();
     stopTimer(); state.prob = null; state.cardsScreen = null; state.fromProfile = false;
