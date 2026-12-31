@@ -6,6 +6,8 @@
 | `physics-backup.*` | каждый день в 4:00 МСК: копия базы → проверка восстановлением → `/root/backups` и файл админу в Telegram |
 | `physics-watch.*` | каждые 3 минуты: службы, сайт, ошибки, диск, память, сертификат, свежесть копии → сообщение админу |
 | `nginx-physics112.conf` | HTTPS, ограничение частоты запросов |
+| `nginx-privacy.conf` | → `/etc/nginx/conf.d/privacy.conf`: журнал посещений с IP не ведём (если нужно разобрать атаку — временно убрать и `systemctl reload nginx`) |
+| `tmpfiles-nginx.conf` | → `/etc/tmpfiles.d/physics-nginx.conf`: журналы nginx не старше 14 дней |
 
 **Выкладка** — `git push`, затем на сервере `bash /root/physics-bot/deploy/release.sh`.
 
