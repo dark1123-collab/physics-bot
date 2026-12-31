@@ -516,6 +516,14 @@ async def check_api():
         if (await client.post("/api/cards/mark", json={"id": "nope", "known": True}, headers=hc)).status != 404:
             fail("отметка несуществующей карточки")
 
+        was = core.get_flag(0, "demo_open") or 0
+        r = await client.get("/demo")       # демо: без входа, свежие версии файлов, счётчики без людей
+        page = await r.text()
+        if not (r.status == 200 and "no-cache" in r.headers.get("Cache-Control", "") and "demo.js?v=1" not in page): fail("демо не открывается")
+        for f in set(re.findall(r"/static/[\w./-]+", page)):
+            if not ((await client.get(f)).status == 200): fail(f"демо: нет файла {f}")
+        if not ((await client.post("/api/demo/done")).status == 200): fail("демо: конец не засчитан")
+        if not (core.get_flag(0, "demo_open") == was + 1 and core.get_flag(0, "demo_done")): fail("демо: счётчики не растут")
         for path, word in (("/privacy", "/delete_me"), ("/terms", "590")):      # документы открываются без Telegram
             r = await client.get(path)
             if r.status != 200 or word not in await r.text():

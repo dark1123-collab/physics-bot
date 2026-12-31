@@ -513,6 +513,15 @@ def set_flag(user_id: int, name: str, value: int) -> None:
     conn.close()
 
 
+def bump(name: str) -> None:
+    """Общий счётчик без привязки к людям (открытия демо)."""
+    conn = connect()
+    conn.execute("INSERT INTO app_flags (user_id, name, value) VALUES (0, ?, 1) "
+                 "ON CONFLICT(user_id, name) DO UPDATE SET value = value + 1", (name,))
+    conn.commit()
+    conn.close()
+
+
 PERSONAL_TABLES = ("answers", "users", "quiz_sessions", "video_link_hits", "video_link_answers", "app_flags",
                    "probnik_attempts", "card_progress", "fokus_signups", "fokus_deliveries",
                    "user_profile", "study_plan", "feedback", "app_events")      # последние создаёт приложение при первом обращении

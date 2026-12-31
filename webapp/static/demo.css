@@ -1,0 +1,32 @@
+/* Демо «Угадай, что будет» */
+.demo .top { padding: 12px 16px; gap: 12px; }
+.demo .top h1 { text-align: left; }
+#dots { display: flex; gap: 6px; }
+#dots i { width: 26px; height: 6px; border-radius: 3px; background: var(--line); }
+#dots i.cur { background: var(--violet); }
+#dots i.ok { background: var(--ok-line); }
+#dots i.no { background: #f59e0b; }
+.d-q { font-size: 18px; font-weight: 800; line-height: 1.35; margin: 0; }
+.d-lead { font-size: 15px; line-height: 1.45; margin: 0; color: var(--muted); }
+.d-ask { display: flex; flex-direction: column; gap: 8px; }
+.nb { white-space: nowrap; }
+@media (max-width: 350px) { .d-sim .sim-ctrl { gap: 4px; } .d-sim .sim-ctrl button { padding-left: 4px; padding-right: 4px; font-size: 13px; min-width: 0; } }
+.d-below { display: flex; flex-direction: column; gap: 14px; }
+.d-below .opt { text-align: left; }
+.d-below .opt:disabled { opacity: 1; }
+.d-hint { text-align: center; font-size: 14px; color: var(--muted); }
+/* пока не сделана ставка — только сцена и варианты */
+.asking .sim-time, .asking .sim-ctrl, .asking .sim-params { display: none; }
+.d-sim .sim-res { display: none; }
+.d-sim .sim-row[hidden] { display: none; }
+.d-ver { gap: 6px; font-size: 15px; line-height: 1.5; }
+.d-ver.ok { background: var(--ok-bg); color: var(--ok); }
+.d-ver.no { background: var(--mid-bg); color: #78350f; }
+.d-ver b { font-size: 17px; }
+.d-try { font-size: 15px; line-height: 1.45; padding: 4px 0 6px; }
+.d-try b { display: block; font-size: 16px; }
+.d-state { font-size: 15px; font-weight: 700; color: var(--violet); min-height: 22px; }
+.d-pair { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 15px; }
+.d-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
+a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.d-next { flex: none; }

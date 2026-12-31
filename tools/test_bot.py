@@ -969,6 +969,12 @@ async def test_launch() -> None:
         await tap(9101, "launch:set:2")
         need(launch.mode() == 0, "ученик переключил режим")
 
+        out = await say(9120, "/start demo")
+        need("Ты в списке" in texts(out) and not has_app(out) and launch.waiting() == [9120], "демо: нет записи в список ожидания")
+        need("уже в списке" in texts(await say(9120, "/start demo")) and launch.waiting() == [9120], "демо: повторная запись")
+        need("ждут запуска: 1" in texts(await say(bot.ADMIN_ID, "/launch")), "демо: нет числа ожидающих в /launch")
+        need(has_app(await say(bot.ADMIN_ID, "/start demo")), "демо: у кого есть доступ, должен получить приложение")
+
         out = await switch(1)
         need(launch.mode() == 1 and menus(out)[None] == "MenuButtonCommands", f"режим 1: {menus(out)}")
         out = await say(9101, "/start early")
@@ -977,6 +983,10 @@ async def test_launch() -> None:
         await say(9102, "/start early")
         out = await say(9103, "/start early")
         need("закончились" in texts(out) and not has_app(out) and len(launch.early_users()) == 2, "лимит мест не работает")
+        need("Ты в списке" in texts(await say(9121, "/start demo")) and 9121 in launch.waiting(), "демо: мест нет — в список ожидания")
+        launch.EARLY_SEATS = 3
+        need(has_app(await say(9120, "/start demo")) and launch.waiting() == [9121], "демо: место есть — сразу в приложение")
+        launch.EARLY_SEATS = 2
 
         out = await switch(2)
         need(menus(out)[None] == "MenuButtonWebApp" and menus(out)[9101] == "MenuButtonDefault", f"режим 2: {menus(out)}")

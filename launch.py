@@ -1,5 +1,7 @@
 """Открытие мини-приложения ученикам: режим переключает админ командой /launch, без выкладки кода.
 
+  Демо physics112.space/demo ведёт на ?start=demo: в режимах 1 и 2 — сразу в приложение, в режиме 0 — в список ожидания.
+
   0 закрыто — кнопка «Открыть» только у админа;
   1 первые ученики — у тех, кто пришёл по ссылке ?start=early (мест: EARLY_SEATS);
   2 открыто всем — кнопка меню и /app у каждого.
@@ -20,6 +22,7 @@ import legal
 CLOSED, EARLY, OPEN = 0, 1, 2
 NAMES = {CLOSED: "закрыто, только ты", EARLY: "первые ученики по ссылке", OPEN: "открыто всем"}
 EARLY_CODE, EARLY_SEATS = "early", 30
+DEMO_CODE = "demo"
 APP_BUTTON = "📱 Открыть приложение"
 
 # Тексты профиля бота: «О боте» (до 120 знаков) и экран перед кнопкой «Старт» (до 512)
@@ -123,6 +126,31 @@ async def join_early(message: Message) -> bool:
     return True
 
 
+def waiting() -> list[int]:
+    """Записались в список ожидания из демо и ещё не попали в приложение."""
+    conn = core.connect()
+    rows = conn.execute("SELECT user_id FROM app_flags WHERE name = 'wait' AND value = 1 AND user_id NOT IN "
+                        "(SELECT user_id FROM app_flags WHERE name = 'early' AND value = 1)").fetchall()
+    conn.close()
+    return [r[0] for r in rows]
+
+
+async def from_demo(message: Message) -> bool:
+    """Вход из демо. True — ответили сами, обычное приветствие не нужно."""
+    uid = message.from_user.id
+    if has_access(uid):
+        await message.answer("Приложение уже открыто для тебя 👇", reply_markup=app_markup())
+        return True
+    if mode() == EARLY and len(early_users()) < EARLY_SEATS:
+        return await join_early(message)
+    again = core.get_flag(uid, "wait") == 1
+    core.set_flag(uid, "wait", 1)
+    await message.answer(("Ты уже в списке ✅" if again else "✅ <b>Ты в списке</b>") + "\n\n"
+                         "Приложение откроется в январе, напишу сюда. Не блокируй бота, иначе сообщение не дойдёт.\n\n"
+                         "А пока можно решать задачи прямо здесь, кнопки внизу 👇")
+    return True
+
+
 # ───────────── админ: /launch ─────────────
 
 async def _panel() -> tuple[str, object]:
@@ -134,7 +162,10 @@ async def _panel() -> tuple[str, object]:
     return (f"🚀 <b>Запуск приложения</b>\n\nСейчас: <b>{NAMES[m]}</b>\n"
             f"Первых учеников: {len(early_users())} из {EARLY_SEATS}\n"
             f"Ссылка для них: https://t.me/{me.username}?start={EARLY_CODE}\n"
-            "(действует только в режиме «первые ученики»)\n\nПереключение меняет только кнопки, сообщений никому не отправляет.", b.as_markup())
+            "(действует только в режиме «первые ученики»)\n\n"
+            f"Демо: {WEBAPP_URL.rstrip('/')}/demo\n"
+            f"Открыли: {core.get_flag(0, 'demo_open') or 0}, прошли до конца: {core.get_flag(0, 'demo_done') or 0}, "
+            f"ждут запуска: {len(waiting())}\n\nПереключение меняет только кнопки, сообщений никому не отправляет.", b.as_markup())
 
 
 @router.message(Command("launch"))

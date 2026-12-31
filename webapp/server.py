@@ -442,7 +442,7 @@ async def metrics(request: web.Request, handler):
 @web.middleware
 async def no_cache_html(request: web.Request, handler):
     resp = await handler(request)
-    if request.path == "/" or request.path.endswith(".html"):
+    if request.path in ("/", "/demo") or request.path.endswith(".html"):
         resp.headers["Cache-Control"] = "no-cache"
     return resp
 
@@ -453,15 +453,26 @@ def asset_version(name: str) -> str:
         return hashlib.sha256(f.read()).hexdigest()[:10]
 
 
-def index_html() -> str:
-    with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
+def index_html(name: str = "index.html") -> str:
+    with open(os.path.join(STATIC, name), encoding="utf-8") as f:
         html = f.read()
-    return re.sub(r"/static/((?:app|sim)\.(?:js|css))\?v=\w+", lambda m: f"/static/{m[1]}?v={asset_version(m[1])}", html)
+    return re.sub(r"/static/((?:app|sim|demo)\.(?:js|css))\?v=\w+", lambda m: f"/static/{m[1]}?v={asset_version(m[1])}", html)
 
 
 async def index(request: web.Request) -> web.Response:
     # статика кэшируется на 7 дней (nginx), поэтому ссылки на app.js / app.css — с версией по содержимому
     return web.Response(text=index_html(), content_type="text/html")
+
+
+async def demo(request: web.Request) -> web.Response:
+    """Демо «Угадай, что будет»: открывается в любом браузере, без входа. Считаем только число открытий, без данных о людях."""
+    core.bump("demo_open")
+    return web.Response(text=index_html("demo.html"), content_type="text/html")
+
+
+async def api_demo_done(request: web.Request) -> web.Response:
+    core.bump("demo_done")
+    return web.json_response({"ok": True})
 
 
 def make_app(token: str | None = None) -> web.Application:
@@ -474,6 +485,8 @@ def make_app(token: str | None = None) -> web.Application:
     app["chat_name"] = telegram_chat_name
     app["question_payload"] = question_payload
     app.router.add_get("/", index)
+    app.router.add_get("/demo", demo)
+    app.router.add_post("/api/demo/done", api_demo_done)
     for path, doc in (("/privacy", legal.PRIVACY), ("/terms", legal.TERMS)):
         app.router.add_get(path, lambda _, html_=legal.page(doc): web.Response(text=html_, content_type="text/html"))
     app.router.add_get("/api/me", api_me)

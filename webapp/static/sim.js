@@ -243,11 +243,12 @@
           surface(ctx, () => ctx.arc(ox, oy, R * k, Math.PI, 2 * Math.PI));
           // место отрыва: бледно с самого начала, ярко — когда тело оторвалось
           ctx.globalAlpha = st.on ? 0.35 : clamp(0.35 + (st.t - st.tOff) * 2.5, 0.35, 1);
-          const dx = R * Math.sin(s.th), a = s.th, ra = Math.min(32, R * k * 0.4);
-          dashed(ctx, [[ox, oy], [ox, Y(R)]]); dashed(ctx, [[ox, oy], [X(dx), Y(s.h)]]); dashed(ctx, [[X(dx), Y(s.h)], [X(-R) - 8, Y(s.h)]]);
+          const dx = R * Math.sin(s.th), a = s.th, ra = Math.min(32, R * k * 0.4), hint = !ctx._quiz || !st.on;   // в демо ответ не подсказываем
+          if (hint) { dashed(ctx, [[ox, oy], [ox, Y(R)]]); dashed(ctx, [[ox, oy], [X(dx), Y(s.h)]]); dashed(ctx, [[X(dx), Y(s.h)], [X(-R) - 8, Y(s.h)]]);
           arrow(ctx, X(-R) - 6, oy, X(-R) - 6, Y(s.h), C.violet, 1.6);
           label(ctx, `h = ${fmt(s.h, 2)} м`, X(-R) - 4, Y(s.h) - 11, C.violet, "center");
           if (a > 0.05) { ctx.strokeStyle = C.violet; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ox, oy, ra, -Math.PI / 2, -Math.PI / 2 + a); ctx.stroke(); label(ctx, "α", ox + Math.sin(a / 2) * (ra + 10), oy - Math.cos(a / 2) * (ra + 10), C.violet, "center"); }
+          }
           ctx.globalAlpha = 1;
           tr.draw(ctx, X, Y, st.x, st.y);
           const r = 8, off = r, nx = st.on ? Math.sin(st.th) : Math.sin(s.th), ny = st.on ? Math.cos(st.th) : Math.cos(s.th);
@@ -709,7 +710,7 @@
           line(ctx, [[X(-H), Y(H)], [X(0), oy], [VW - 6, oy]], C.blue, 3);
           ctx.strokeStyle = C.blue; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X(xc), Y(R), R * k, 0, 2 * Math.PI); ctx.stroke();
           dashed(ctx, [[X(-H), Y(H)], [X(xc + R + 0.3), Y(H)]]); label(ctx, `H = ${fmt(H, 2)} м`, X(-H) + 40, Y(H) - 12, C.violet);
-          if (s.mode !== "pass") { dashed(ctx, [[X(xc - R - 0.15), Y(s.Hmin)], [X(xc + R + 0.15), Y(s.Hmin)]], C.red); if (Y(s.Hmin) > 20) label(ctx, "нужно 2,5R", X(xc), Y(s.Hmin) - 11, C.red, "center"); }
+          if (s.mode !== "pass" && !(ctx._quiz && !st.done)) { dashed(ctx, [[X(xc - R - 0.15), Y(s.Hmin)], [X(xc + R + 0.15), Y(s.Hmin)]], C.red); if (Y(s.Hmin) > 20) label(ctx, "нужно 2,5R", X(xc), Y(s.Hmin) - 11, C.red, "center"); }
           tr.draw(ctx, X, Y, st.x, st.y);
           const r = clamp(R * k * 0.2, 5, 8), bx = X(st.x) + st.nx * r, by = Y(st.y) - st.ny * r, n = Math.min(st.N * 22, 100);
           if (!st.done || s.mode === "pass") { vec(ctx, bx, by, 0, 22, C.red, "mg", -16); vec(ctx, bx, by, st.nx * n, -st.ny * n, C.green, "N"); }
@@ -1255,6 +1256,7 @@
   }
 
   // opts.params — числа из условия задачи (ползунок встанет на ближайшее деление, а считаем по точным);
+  // opts.quiz — демо «Угадай, что будет» (demo.js): стоит на старте без подсказок, пока не вызовут stop.run();
   // opts.embedded — симуляция под решением задачи из банка: свой разбор не показываем, решение уже есть выше.
   function mount(key, el, opts) {
     opts = opts || {};
@@ -1287,7 +1289,7 @@
     const playBtn = $(".sim-play"), slowBtn = $(".sim-slow"), seek = $(".sim-seek"), clock = $(".sim-clock"), timeRow = $(".sim-time");
     const inline = (t) => t.replace(/\$([^$]+)\$/g, (_, x) => tex(x));
     let model = null, dur = 0, running = true, slow = false, rate = 0, last = 0, raf = 0, stopped = false, dirty = true, tween = false, seekTo = null, resDirty = false, stepsTimer = 0, icon = "";
-    ctx._cam = {}; ctx._f = 1;
+    ctx._cam = {}; ctx._f = 1; ctx._quiz = !!opts.quiz;
 
     const paint = (inp, f) => inp.style.setProperty("--f", (100 * Math.max(0, Math.min(1, f))).toFixed(2) + "%");
     function showVals() {
@@ -1384,9 +1386,13 @@
     slowBtn.onclick = () => { slow = !slow; slowBtn.classList.toggle("on", slow); slowBtn.setAttribute("aria-pressed", slow); };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { widths.clear(); dirty = true; });
     const r0 = sim.results(p); showVals(); showRows(r0); showSteps(r0); reset();
+    if (opts.quiz) running = false;
     raf = requestAnimationFrame(frame);
     const stop = () => { stopped = true; cancelAnimationFrame(raf); clearTimeout(stepsTimer); };
-    stop.model = () => model;   // для автопроверки
+    stop.model = () => model;   // для автопроверки и демо
+    stop.run = reset;
+    stop.set = (id, v) => { const inp = $(`[data-p="${id}"]`); inp.value = v; change(id, v); };
+    stop.reveal = () => { ctx._quiz = false; dirty = true; };
     return stop;
   }
 

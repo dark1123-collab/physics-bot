@@ -412,6 +412,10 @@ async def cmd_start(message: Message) -> None:
         if keyboard_outdated(message.from_user.id):
             await message.answer("А это обычные кнопки бота 👇", reply_markup=MAIN_KEYBOARD)
         return
+    if code == launch.DEMO_CODE and await launch.from_demo(message):     # демо «Угадай, что будет»
+        if keyboard_outdated(message.from_user.id):
+            await message.answer("Кнопки бота 👇", reply_markup=MAIN_KEYBOARD)
+        return
     # Ссылка из ролика: t.me/<бот>?start=<code> → сразу задача из ролика.
     if code in VIDEO_INDEX:
         await start_video_session(message, code, "deeplink")
