@@ -886,7 +886,7 @@ class FakeTelegram(BaseSession):
             return Chat(id=chat, type="private", first_name=name, username=nick)
         if self.slow and kind == "CopyMessage":
             await asyncio.sleep(self.slow)
-        if kind in ("SendMessage", "CopyMessage"):
+        if kind in ("SendMessage", "CopyMessage", "SendPhoto"):
             if chat in self.blocked:
                 raise TelegramForbiddenError(method=method, message="Forbidden: bot was blocked by the user")
             if chat in self.broken:
@@ -1273,6 +1273,36 @@ async def test_fokus() -> None:
         await fokus.sending
         need([c.chat_id for c in tg.calls[n:] if type(c).__name__ == "CopyMessage"] == [8300], "повтор ушёл не только недополучившим")
         need("Получателей: <b>32</b>" in text_of(await say(admin, "/fokus_send", reply=78)), "новое сообщение — снова всем")
+
+        # приглашение всем: первым админу, без записавшихся и отменивших, повторный запуск никому не пишет
+        conn = core.connect()
+        for uid in range(8600, 8606):
+            conn.execute("INSERT OR REPLACE INTO users (user_id, first_seen, last_seen) VALUES (?, '2026-12-01', '2026-12-01')", (uid,))
+        conn.execute("INSERT OR REPLACE INTO users (user_id, first_seen, last_seen) VALUES (8606, '2027-01-05', '2027-01-05')")
+        conn.commit()
+        conn.close()
+        fokus.remember(8600, "tg"); fokus.set_tariff(8600, "self"); fokus.set_level(8600, "base")
+        fokus.remember(8601, "tg"); fokus.set_level(8601, "base"); fokus.cancel(8601)
+        fokus.remember(8602, "tg")
+        tg.blocked, tg.broken, tg.retry = {8603}, {8604}, {8605: 2}
+        hours, fokus.NEWS_HOURS = fokus.NEWS_HOURS, range(24)
+        todo, n = fokus.news_recipients(), len(tg.calls)
+        need({8602, 8603, 8604, 8605} <= set(todo) and not {8600, 8601, 8606, bot.ADMIN_ID} & set(todo), f"получатели приглашения: {todo}")
+        await fokus.send_news()
+        photos = [c for c in tg.calls[n:] if type(c).__name__ == "SendPhoto"]
+        got = [c.chat_id for c in photos]
+        need(got[0] == bot.ADMIN_ID and len(got) == len(set(got)) and {8602, 8605} <= set(got) and not {8600, 8601, 8606} & set(got), f"приглашение ушло: {got}")
+        need("стартует 12 января" in photos[0].caption and "Осталось " in photos[0].caption and buttons(photos[:1]) == ["fk:news"], "текст приглашения")
+        need("Заблокировали бота: 1" in text_of(tg.calls[-1:]) and "Не отправилось: 1" in text_of(tg.calls[-1:]), f"отчёт: {text_of(tg.calls[-1:])}")
+        tg.blocked, tg.broken = set(), set()
+        need(fokus.news_recipients() == [8604], f"повтор приглашения: {fokus.news_recipients()}")
+        await fokus.send_news()
+        n = len(tg.calls)
+        await fokus.send_news()
+        need(len(tg.calls) == n, "третий запуск снова пишет")
+        fokus.NEWS_HOURS = hours
+        out = await tap(person(8603), "fk:news")
+        need(fokus.get(8603)["source"] == "news" and "fk:t:self" in buttons(out), "кнопка приглашения")
 
         # старое работает как раньше
         out = await say(person(8500), "/start ref_8100")

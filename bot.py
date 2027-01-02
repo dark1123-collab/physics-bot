@@ -1338,6 +1338,7 @@ async def main() -> None:
     await launch.apply()
     asyncio.create_task(daily_reminder_loop())
     asyncio.create_task(admin_digest_loop())
+    news = asyncio.create_task(fokus.send_news())   # noqa: F841 — ссылка, чтобы задачу не убрал сборщик мусора
     await dp.start_polling(bot)
 
 

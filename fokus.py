@@ -61,7 +61,7 @@ STALE = "Меню обновилось — открой его заново: /fo
 # Метки ссылок ?start=fokus_<метка> → источник; незнакомая метка → other.
 LABELS = {"reels", "tt", "tg"}
 SOURCES = {"reels": "Reels", "tt": "TikTok", "tg": "Telegram", "other": "другая метка", "link": "ссылка без метки",
-           "bot": "кнопка в боте", "command": "команда /fokus", "word": "слово «фокус»"}
+           "bot": "кнопка в боте", "news": "рассылка 2 января", "command": "команда /fokus", "word": "слово «фокус»"}
 
 SEND_PAUSE = 0.1        # пауза между сообщениями рассылки, с (Telegram разрешает до 30 в секунду)
 SEND_RETRIES = 5        # сколько раз подряд ждать по TelegramRetryAfter для одного человека
@@ -213,6 +213,13 @@ async def cb_open(callback: CallbackQuery) -> None:
     core.touch_user(callback.from_user.id)
     await callback.answer()
     await open_card(callback.message, callback.from_user, "bot")
+
+
+@router.callback_query(F.data == "fk:news")
+async def cb_news(callback: CallbackQuery) -> None:
+    core.touch_user(callback.from_user.id)
+    await callback.answer()
+    await open_card(callback.message, callback.from_user, "news")
 
 
 @router.callback_query(F.data.startswith("fk:t:"))
@@ -429,4 +436,84 @@ async def deliver(message_id: int, user_id: int) -> str:
             return "failed"
         mark_delivered(message_id, user_id)
         return "ok"
+    return "failed"
+
+
+# ───────────── приглашение на курс всем, кто пользуется ботом (разово, 2 января 2027) ─────────────
+# Бот отправляет его сам при запуске. Кому уже дошло, помнит fokus_deliveries: перезапуск никому не пришлёт второй раз.
+
+NEWS_ID = -1                            # номер рассылки в fokus_deliveries (у обычных там id сообщения, он больше нуля)
+NEWS_BEFORE = "2027-01-02T12:00"        # только тем, кто пришёл в бота раньше (UTC): новые видят курс в приветствии
+NEWS_HOURS = range(10, 21)              # по Москве; в другое время ждём
+NEWS = (
+    "🎯 <b>Курс «Фокус» стартует 12 января</b>\n\n"
+    "Осталось {left}, предзапись открыта.\n\n"
+    "Это курс для тех, кто готовится к ЕГЭ по физике сам. Первый месяц, механика:\n"
+    "• 12 занятий: теория, разборы, домашка\n"
+    "• 214 прототипов из банка ФИПИ и прошлых ЕГЭ\n"
+    "• подробные решения и пробник\n\n"
+    "Предзапись бесплатная и ни к чему не обязывает.\n\n"
+    "📱 И ещё новость: скоро выйдет приложение. Пробники на время, карточки формул и симуляции прямо в Telegram."
+)
+
+
+def news_recipients() -> list[int]:
+    """Все, кроме админа, уже записавшихся, отменивших запись и тех, кому отправляли."""
+    conn = core.connect()
+    rows = conn.execute(
+        "SELECT user_id FROM users WHERE first_seen < ? AND user_id != ? "
+        "AND user_id NOT IN (SELECT user_id FROM fokus_signups WHERE status IN ('active', 'cancelled')) "
+        "AND user_id NOT IN (SELECT user_id FROM fokus_deliveries WHERE message_id = ?) ORDER BY last_seen DESC",
+        (NEWS_BEFORE, ADMIN_ID, NEWS_ID)).fetchall()
+    conn.close()
+    return [r[0] for r in rows]
+
+
+async def send_news() -> None:
+    todo = news_recipients()
+    if not todo or started():
+        return
+    while (datetime.utcnow() + timedelta(hours=3)).hour not in NEWS_HOURS:
+        await asyncio.sleep(600)
+    days = (START_DATE - (datetime.utcnow() + timedelta(hours=3)).date()).days
+    text = NEWS.format(left=f"{days} {core._days_word(days)}")
+    markup = _markup(("🎯 Записаться на «Фокус»", "fk:news"))
+    count = {"ok": 0, "blocked": 0, "failed": 0}
+    try:
+        # первым — админу: если сообщение с ошибкой, дальше оно не пойдёт
+        photo = (await bot.send_photo(ADMIN_ID, FSInputFile(IMAGE), caption=text, reply_markup=markup)).photo[-1].file_id
+        for user_id in todo:
+            row = get(user_id)
+            if row and row["status"] in ("active", "cancelled"):      # ответил на вопросы, пока шла рассылка
+                continue
+            result = await _send_news_to(user_id, photo, text, markup)
+            count[result] += 1
+            if result != "failed":
+                mark_delivered(NEWS_ID, user_id)
+                core.mark_reminder_sent(user_id)        # ежедневное напоминание в тот же день не придёт
+            await asyncio.sleep(SEND_PAUSE)
+        head = "✅ <b>Приглашение на «Фокус» разослано</b>"
+    except Exception:  # noqa: BLE001
+        logging.exception("Фокус: приглашение прервалось")
+        head = "⚠️ <b>Рассылка приглашения прервалась</b>"
+    logging.warning("Фокус: приглашение, получателей %s, итог %s", len(todo), count)
+    try:
+        await bot.send_message(ADMIN_ID, f"{head}\nДоставлено: {count['ok']} из {len(todo)}\n"
+                                         f"Заблокировали бота: {count['blocked']}\nНе отправилось: {count['failed']}")
+    except Exception:  # noqa: BLE001
+        logging.exception("Фокус: отчёт о приглашении не отправился")
+
+
+async def _send_news_to(user_id: int, photo: str, text: str, markup) -> str:
+    for _ in range(SEND_RETRIES):
+        try:
+            await bot.send_photo(user_id, photo, caption=text, reply_markup=markup)
+            return "ok"
+        except TelegramRetryAfter as e:
+            await asyncio.sleep(e.retry_after + 1)
+        except TelegramForbiddenError:
+            return "blocked"
+        except Exception:  # noqa: BLE001 — один сбой не останавливает остальных
+            logging.exception("Фокус: приглашение не отправилось пользователю %s", user_id)
+            return "failed"
     return "failed"
