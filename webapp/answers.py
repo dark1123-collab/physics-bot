@@ -110,7 +110,7 @@ def blank_answer(q: dict) -> dict | None:
         unit = pm.group(3).strip()
         if value is None or err is None or re.search(r"[0-9]", unit):
             return None
-        return {"kind": "pm", "value": [value, err], "unit": unit, "shown": f"({_fmt(value)} ± {_fmt(err)}) {unit}".strip()}
+        return {"kind": "pm", "value": [value, err], "unit": unit, "shown": correct}   # как в варианте: нули на конце (2,50) важны для бланка
     section = _section_of(q)
     if section in CHOICE_SECTIONS and len(q["options"]) <= 9:
         n = str(q["correct"] + 1)

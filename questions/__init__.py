@@ -129,6 +129,15 @@ for _q in _task06.RETIRED:
     _q["probnik_only"] = True
     QUESTION_INDEX.setdefault(_q["id"], ("ege", "task06", _q))
 
+# То же для задач, которые переписаны заново (questions/ege/retired.py): прежние версии по номерам.
+from .ege.retired import RETIRED as _RETIRED  # noqa: E402
+
+for _section_key, _old in _RETIRED.items():
+    for _q in _old:
+        _q["id"] = "ege:" + hashlib.sha1(_q["text"].encode("utf-8")).hexdigest()[:10]
+        _q["retired"] = True     # без probnik_only: в «Работе над ошибками» на них ещё можно ответить
+        QUESTION_INDEX.setdefault(_q["id"], ("ege", _section_key, _q))
+
 # Разделы, которые были до перехода на номера заданий. Старые ответы в stats.db
 # записаны с этими ключами — по ним статистика показывается с понятными названиями.
 LEGACY_SECTION_TITLES = {

@@ -250,6 +250,13 @@ async def check_api():
             r = await client.post("/api/answer", json={"id": po, "choice": 0}, headers=h)
             if r.status != 404:
                 fail(f"задача только для пробника через /api/answer: {r.status}")
+        # переписанные задачи (ege/retired.py): прежняя версия из «Работы над ошибками» открывается и принимает ответ
+        old = next(k for k, v in QUESTION_INDEX.items() if v[2].get("retired"))
+        h3 = {"X-Init-Data": init_data(79)}
+        for choice, left in (((QUESTION_INDEX[old][2]["correct"] + 1) % 4, True), (QUESTION_INDEX[old][2]["correct"], False)):
+            r = await client.post("/api/answer", json={"id": old, "choice": choice}, headers=h3)
+            if r.status != 200 or (old in core.get_mistakes(79)) != left:
+                fail(f"прежняя версия задачи в работе над ошибками: {r.status}, {left}")
 
         # «как на экзамене» — 20 задач в день бесплатно (у Premium — без лимита); «Работа над ошибками» без лимита
         if server.FREE_EXAM_PER_DAY != 20 or server.FREE_MISTAKES is not None:

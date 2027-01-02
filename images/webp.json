@@ -1424,6 +1424,11 @@
 "sha": "8a6ec08bd85489a2",
 "w": 1059
 },
+"t02_cart_aF.png": {
+"h": 737,
+"sha": "f7244f0980c38e22",
+"w": 1059
+},
 "t10_U_V.png": {
 "h": 737,
 "sha": "d027d22a476bc5db",
@@ -1573,6 +1578,11 @@
 "h": 738,
 "sha": "d6a893591271fb09",
 "w": 1393
+},
+"t11_heater_qt.png": {
+"h": 768,
+"sha": "7a26e95180a9a48d",
+"w": 1000
 },
 "t11_i_t_8_24.png": {
 "h": 531,
@@ -1739,6 +1749,11 @@
 "sha": "207ea2b079a4ec44",
 "w": 1021
 },
+"t14_balls_3q.png": {
+"h": 253,
+"sha": "d9aa84d31e8e2aad",
+"w": 897
+},
 "t14_beads.png": {
 "h": 304,
 "sha": "0d2d9367680ef835",
@@ -1809,6 +1824,11 @@
 "sha": "20a81eeda9b57666",
 "w": 711
 },
+"t14_plate_vert.png": {
+"h": 676,
+"sha": "dcfbfb5b100c16a5",
+"w": 766
+},
 "t14_plates_disconnected_ABC.png": {
 "h": 578,
 "sha": "5df5948385e50c02",
@@ -1838,6 +1858,11 @@
 "h": 891,
 "sha": "4d387d9974d6815d",
 "w": 916
+},
+"t14_sphere_field.png": {
+"h": 594,
+"sha": "6aa16bcaec9a8a52",
+"w": 835
 },
 "t15_air_to_benzene_alpha_beta.png": {
 "h": 488,
@@ -1984,6 +2009,11 @@
 "sha": "9ae990ff257b247f",
 "w": 2309
 },
+"t19_balls_row.png": {
+"h": 327,
+"sha": "f6623d9d7fd01076",
+"w": 1455
+},
 "t19_barometer.png": {
 "h": 1014,
 "sha": "c6c931fc70023023",
@@ -2003,6 +2033,11 @@
 "h": 1833,
 "sha": "489ee5604987c564",
 "w": 2326
+},
+"t19_dyn_34.png": {
+"h": 1322,
+"sha": "ef2147564e36ce9e",
+"w": 985
 },
 "t19_dynamometer.png": {
 "h": 1684,
@@ -2059,6 +2094,11 @@
 "sha": "df258290db53fb08",
 "w": 867
 },
+"t19_thermo_minus6.png": {
+"h": 1230,
+"sha": "c10360a54d238b6d",
+"w": 431
+},
 "t19_thermometer.png": {
 "h": 1297,
 "sha": "eea5f7f0a27dc458",
@@ -2068,6 +2108,11 @@
 "h": 1230,
 "sha": "79081a78e4095303",
 "w": 431
+},
+"t19_volt_43.png": {
+"h": 593,
+"sha": "093e653e10bd3ea4",
+"w": 990
 },
 "t19_voltmeter_12.png": {
 "h": 768,
@@ -2808,6 +2853,11 @@
 "h": 741,
 "sha": "30a8ed148050f9a8",
 "w": 789
+},
+"t24_cycle_up.png": {
+"h": 830,
+"sha": "56f91ef76a1174d4",
+"w": 948
 },
 "t24_cycle_work_ratio.png": {
 "h": 741,
