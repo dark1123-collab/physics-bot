@@ -2354,6 +2354,16 @@
 "sha": "8dc88dc22e6e2fa7",
 "w": 990
 },
+"t21_frame_magnet.png": {
+"h": 294,
+"sha": "cd2655ed2034d98c",
+"w": 1083
+},
+"t21_frame_magnet_s.png": {
+"h": 573,
+"sha": "3bfc5004e6d445fb",
+"w": 1083
+},
 "t21_heater_key_closed.png": {
 "h": 832,
 "sha": "ebeeaba0260ef5a5",
@@ -2409,6 +2419,16 @@
 "sha": "ea873de4e44c8670",
 "w": 1100
 },
+"t21_lens_plate.png": {
+"h": 722,
+"sha": "713ed437d9cf2dfb",
+"w": 1171
+},
+"t21_lens_plate_s.png": {
+"h": 722,
+"sha": "609ea7cafc8d550d",
+"w": 1151
+},
 "t21_n_p_to_pV.png": {
 "h": 546,
 "sha": "0a5c958a6081b9aa",
@@ -2454,6 +2474,16 @@
 "sha": "f3cfa5ce614b58cc",
 "w": 667
 },
+"t21_pendulum_plate.png": {
+"h": 663,
+"sha": "9fd92b68363eeb19",
+"w": 742
+},
+"t21_pendulum_plate_s.png": {
+"h": 663,
+"sha": "2c42941a716ac5ff",
+"w": 742
+},
 "t21_plates_rheostat.png": {
 "h": 568,
 "sha": "425152aedc9b65a5",
@@ -2483,6 +2513,26 @@
 "h": 1078,
 "sha": "6b5d0a62ffe481eb",
 "w": 1077
+},
+"t21_three_diodes.png": {
+"h": 511,
+"sha": "601906c12a8c257a",
+"w": 1207
+},
+"t21_three_diodes_s.png": {
+"h": 657,
+"sha": "6dae2d7bbc44277e",
+"w": 1259
+},
+"t21_three_wires.png": {
+"h": 660,
+"sha": "3c6a94c1167b3c6b",
+"w": 727
+},
+"t21_three_wires_s.png": {
+"h": 875,
+"sha": "3b295a00ae761421",
+"w": 804
 },
 "t21_two_capacitors_heat.png": {
 "h": 1560,
@@ -2598,6 +2648,11 @@
 "h": 685,
 "sha": "13841b11de2c3ae6",
 "w": 2278
+},
+"t22_pulley_spring_liquid.png": {
+"h": 860,
+"sha": "99e9229827de449c",
+"w": 576
 },
 "t22_pulley_tension.png": {
 "h": 688,
@@ -2804,6 +2859,16 @@
 "sha": "46e59c58db2816f4",
 "w": 773
 },
+"t25_VA_four_resistors.png": {
+"h": 719,
+"sha": "94ab0334d78fc54c",
+"w": 1083
+},
+"t25_ball_thread_E.png": {
+"h": 701,
+"sha": "b43e74213aef3877",
+"w": 804
+},
 "t25_burnt_resistor.png": {
 "h": 706,
 "sha": "82d5f545e55889ec",
@@ -2813,6 +2878,11 @@
 "h": 705,
 "sha": "c727e4a404fee129",
 "w": 760
+},
+"t25_charge_thread_B.png": {
+"h": 799,
+"sha": "114299f3642b6eae",
+"w": 773
 },
 "t25_conductor_springs.png": {
 "h": 972,
@@ -2964,6 +3034,16 @@
 "sha": "29329331b535233b",
 "w": 1134
 },
+"t25_rod_incline_current.png": {
+"h": 706,
+"sha": "a24e623e3e5bc667",
+"w": 890
+},
+"t25_rod_incline_current_s.png": {
+"h": 830,
+"sha": "531c04902a7da5ad",
+"w": 874
+},
 "t25_rod_threads_forces.png": {
 "h": 706,
 "sha": "7eb24bc2dbaca416",
@@ -3023,6 +3103,11 @@
 "h": 838,
 "sha": "da73838279e17531",
 "w": 1772
+},
+"t25_two_rods_rails.png": {
+"h": 547,
+"sha": "8189c66705686829",
+"w": 1052
 },
 "t26_M_F_alpha_pulley_m.png": {
 "h": 508,
@@ -3093,6 +3178,16 @@
 "h": 980,
 "sha": "8745b5a92f78246e",
 "w": 1509
+},
+"t26_cart_push.png": {
+"h": 583,
+"sha": "868443b9d702dafb",
+"w": 1031
+},
+"t26_cart_push_s.png": {
+"h": 1322,
+"sha": "9f463262a8f563ab",
+"w": 925
 },
 "t26_chute_jump.png": {
 "h": 877,
@@ -3209,6 +3304,16 @@
 "sha": "675e0304032479cf",
 "w": 866
 },
+"t26_pull_block_board.png": {
+"h": 506,
+"sha": "99b6c653f8e210a3",
+"w": 936
+},
+"t26_pull_block_board_s.png": {
+"h": 891,
+"sha": "aedb86654e03e413",
+"w": 904
+},
 "t26_ring_puck_detach.png": {
 "h": 820,
 "sha": "e4737bb8ba82b541",
@@ -3238,6 +3343,16 @@
 "h": 956,
 "sha": "252902faddd3e061",
 "w": 1484
+},
+"t26_rod_two_supports.png": {
+"h": 351,
+"sha": "ab4857f05d2e9f8a",
+"w": 1207
+},
+"t26_rod_two_supports_s.png": {
+"h": 706,
+"sha": "e5509c4a0e48ad03",
+"w": 1157
 },
 "t26_rod_two_weights.png": {
 "h": 944,
