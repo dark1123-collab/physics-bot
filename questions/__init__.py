@@ -121,13 +121,15 @@ for _v in VARIANTS:
         PROBNIK_ONLY.append(_q)
         QUESTION_INDEX.setdefault(_q["id"], (_v.get("exam", "ege"), f"task{_q['n']:02d}", _q))
 
+from .probnik_only._retired import RETIRED as _AUTHOR_RETIRED  # noqa: E402
+
 # Снятые с показа повторы (RETIRED в файле номера): только в индексе — ради сохранённых попыток пробника.
 from .ege import task06 as _task06  # noqa: E402
 
-for _q in _task06.RETIRED:
+for _q in [*_task06.RETIRED, *_AUTHOR_RETIRED]:
     _q["id"] = "ege:" + hashlib.sha1(_q["text"].encode("utf-8")).hexdigest()[:10]
     _q["probnik_only"] = True
-    QUESTION_INDEX.setdefault(_q["id"], ("ege", "task06", _q))
+    QUESTION_INDEX.setdefault(_q["id"], ("ege", f"task{_q.get('n', 6):02d}", _q))
 
 # То же для задач, которые переписаны заново (questions/ege/retired.py): прежние версии по номерам.
 from .ege.retired import RETIRED as _RETIRED  # noqa: E402

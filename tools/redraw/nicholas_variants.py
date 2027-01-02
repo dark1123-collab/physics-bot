@@ -5,7 +5,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import (ACCENT, FILL, FONT, INK, LW, MUTED, OIL, WATER, Arc, Circle, Polygon, Rectangle, arrow, battery, canvas,  # noqa: E402
+from kit import (ACCENT, FILL, FONT, INK, LW, MUTED, OIL, WATER, Arc, Circle, Polygon, Rectangle, arrow, battery, canvas, diode,  # noqa: E402
                  cap, coil, dim, dot, finish, force, hatch_line, lamp, meter, out, resistor, save, txt, wire)
 from style import Plot, _arc_scale, barometer, hatch, spring  # noqa: E402
 
@@ -80,12 +80,25 @@ wire(ax, (cx, cy + 0.46), (cx, 7.1), lw=1.3, z=5)
 finish(fig, ax, "nv1_19")
 
 
-def g(p):
-    for (x, y), n, dx, dy, ha in (((1, 1), "1", 0, 0.1, "center"), ((2.2, 1), "2", 0.08, -0.05, "left"), ((2.2, 2.4), "3", 0.08, 0.02, "left")):
-        p.point(x, y, n, dx=dx, dy=dy, ha=ha)
-
-
-plot("nv1_21", "T", "V", (0, 3, 0), (0, 3, 0), [], [], [[(1, 1), (2.2, 1), (2.2, 2.4)]], size=(5.2, 4.4), arrows=True, extra=g)
+fig, ax = canvas((7.2, 4.4))
+wire(ax, (0, 0), (0, 1.41))
+battery(ax, 0, 1.5, vertical=True, plus="top")
+wire(ax, (0, 1.59), (0, 3), (5.6, 3))
+it(ax, -0.5, 1.5, "$\\mathcal{E},\\ r$", ha="right")
+wire(ax, (0, 0), (5.6, 0))
+wire(ax, (1.3, 0), (1.3, 3))
+meter(ax, 1.3, 1.5, "V")
+meter(ax, 2.5, 3, "A")
+wire(ax, (3.8, 0), (3.8, 3))
+resistor(ax, 3.8, 1.5, vertical=True)
+it(ax, 3.45, 1.5, "$R_1$", ha="right")
+wire(ax, (5.6, 0), (5.6, 3))
+diode(ax, 5.6, 2.25, "up")
+resistor(ax, 5.6, 0.95, vertical=True)
+it(ax, 5.95, 0.95, "$R_2$", ha="left")
+for p in ((1.3, 0), (1.3, 3), (3.8, 0), (3.8, 3)):
+    dot(ax, *p)
+finish(fig, ax, "nv1_21_diode")
 
 fig, ax = canvas((6.6, 3.6))
 for y in (0, 2.4):
@@ -223,23 +236,29 @@ dot(ax, 1.5, 0)
 dot(ax, 4.1, 0)
 finish(fig, ax, "nv2_21")
 
-fig, ax = canvas((7.4, 3.8))
-wire(ax, (-3.4, 0), (6.6, 0), color=MUTED, lw=1.2)
-arrow(ax, (0, -2.2), (0, 2.0), lw=2.2, style="<|-|>", ms=18)
-for x in (-2, 2):
-    wire(ax, (x, -0.1), (x, 0.1), lw=1.6)
-    it(ax, x + (0.12 if x > 0 else 0), 0.32 if x > 0 else -0.45, "F")
-arrow(ax, (-3, 0), (-3, 0.95), color=ACCENT, lw=2.8, ms=18)
-arrow(ax, (6, 0), (6, -1.9), color=ACCENT, lw=2.8, ms=18)
-wire(ax, (6, -2.3), (6, 1.7), lw=1.2, color=MUTED, ls=(0, (5, 4)), z=0)
-wire(ax, (-3, 0.95), (0, 0), (6, -1.9), color=RED, lw=1.6)
-wire(ax, (-3, 0.95), (0, 0.95), (6, -1.9), color=RED, lw=1.6)
-it(ax, -3.15, 0.5, "h", ha="right")
-it(ax, 6.15, -0.95, "H", ha="left")
-dim(ax, (-3, -1.5), (0, -1.5), "d", off=(0, 0.08))
-dim(ax, (0, -2.1), (6, -2.1), "f", off=(0, 0.08))
-txt(ax, 6, 1.85, "экран", va="bottom", size=-1, color=MUTED)
-finish(fig, ax, "nv2_25_s")
+fig, ax = canvas((6.8, 4.2))
+wire(ax, (0, 0), (0, 0.95))
+battery(ax, 0, 1.04, vertical=True, plus="top")
+wire(ax, (0, 1.13), (0, 2.6), (0.7, 2.6))
+it(ax, -0.5, 1.04, "$\\mathcal{E},\\ r$", ha="right")
+dot(ax, 0.7, 2.6, r=0.08)
+dot(ax, 1.4, 2.6, r=0.08)
+wire(ax, (0.7, 2.6), (1.4, 2.6), lw=LW + 0.6)
+it(ax, 1.05, 2.92, "К")
+wire(ax, (1.4, 2.6), (5.6, 2.6), (5.6, 1.4))
+resistor(ax, 2.5, 2.6)
+it(ax, 2.5, 3.05, "R")
+wire(ax, (0, 0), (5.6, 0), (5.6, 1.2))
+wire(ax, (3.9, 0), (3.9, 0.66))
+wire(ax, (3.9, 1.94), (3.9, 2.6))
+for i in range(4):
+    ax.add_patch(Arc((3.9, 0.82 + 0.32 * i), 0.48, 0.32, theta1=-90, theta2=90, color=INK, lw=LW))
+it(ax, 3.65, 1.3, "L", ha="right")
+cap(ax, 5.6, 1.3, vertical_plates=False)
+it(ax, 6.1, 1.3, "C", ha="left")
+dot(ax, 3.9, 0)
+dot(ax, 3.9, 2.6)
+finish(fig, ax, "nv2_25")
 
 
 def incline(name, sol):
@@ -594,3 +613,47 @@ txt(ax, p[0], p[1] - 0.52, "$m_1$")
 txt(ax, x2 + 0.5, -l, "$m_2$", ha="left")
 finish(fig, ax, "nv5_26")
 print("ok")
+
+# ═════════════ №25 варианта 4 и №21 варианта 5 ═════════════
+for sol in (False, True):
+    fig, ax = canvas((7.2, 4.2))
+    for y in (1.2, -1.32):
+        ax.add_patch(Rectangle((0, y), 6, 0.12, fc="#94a3b8", ec=INK, lw=1.2, zorder=3))
+    wire(ax, (-1.6, 0), (6.6, 0), color=MUTED, lw=1.1, ls=(0, (5, 4)))
+    ax.add_patch(Circle((-1.2, 0), 0.14, fc=ACCENT, ec=INK, lw=1.2, zorder=6))
+    it(ax, -1.2, -0.38, "e", ha="center")
+    arrow(ax, (-1.06, 0), (-0.15, 0), color=RED, lw=2.2)
+    it(ax, -0.65, 0.34, "$\\vec{\\upsilon}_0$")
+    dim(ax, (0, -2.05), (6, -2.05), "L", off=(0, 0.1))
+    dim(ax, (6.45, -1.2), (6.45, 1.2), "d", off=(0.12, 0.25), ha="left", va="center")
+    if sol:
+        txt(ax, 3, 1.55, "+", size=3)
+        txt(ax, 3.4, -1.02, "−", size=3)
+        ax.plot([6 * i / 50 for i in range(51)], [1.2 * (i / 50) ** 2 for i in range(51)], color=ACCENT, lw=2, zorder=4)
+        arrow(ax, (1.6, 0), (1.6, 0.85), color=GREEN, lw=2)
+        it(ax, 1.48, 0.62, "$\\vec{F}$", ha="right")
+        arrow(ax, (-1.2, 0.9), (-0.4, 0.9), color=MUTED, lw=1.3)
+        arrow(ax, (-1.2, 0.9), (-1.2, 1.7), color=MUTED, lw=1.3)
+        it(ax, -0.25, 0.9, "x", color=MUTED)
+        it(ax, -1.42, 1.65, "y", color=MUTED)
+    finish(fig, ax, "nv4_25" + ("_s" if sol else ""))
+
+    fig, ax = canvas((6.4, 4.4))
+    for x in (0.5, 2, 3.5, 5):
+        for y in (-1.3, 1.3):
+            for k in (-1, 1):
+                wire(ax, (x - 0.12, y - 0.12 * k), (x + 0.12, y + 0.12 * k), color=MUTED, lw=1.8)
+    it(ax, 5.35, 1.3, "$\\vec{B}$", ha="left")
+    for x in (1.25, 2.75, 4.25):
+        arrow(ax, (x, 1.9), (x, -1.9), color=ACCENT, lw=1.3, z=1)
+    it(ax, 4.42, -1.75, "$\\vec{E}$", ha="left", color=ACCENT)
+    ax.add_patch(Circle((-0.4, 0), 0.15, fc="#fde68a", ec=INK, lw=1.4, zorder=6))
+    it(ax, *((-0.72, 0) if sol else (-0.4, -0.4)), "e")
+    arrow(ax, (-0.25, 0), (0.75, 0), color=RED, lw=2.4)
+    it(ax, 0.3, 0.34, "$\\vec{\\upsilon}$")
+    if sol:
+        arrow(ax, (-0.4, 0.15), (-0.4, 1.0), color=GREEN, lw=2.2)
+        it(ax, -0.55, 0.85, "$\\vec{F}_{э}$", ha="right")
+        arrow(ax, (-0.4, -0.15), (-0.4, -1.55), color=INK, lw=2.2)
+        it(ax, -0.55, -1.35, "$\\vec{F}_{Л}$", ha="right")
+    finish(fig, ax, "nv5_21" + ("_s" if sol else ""))
