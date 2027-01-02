@@ -23,9 +23,18 @@
 Варианты сложнее экзамена (СтатГрад) в общий банк не добавляем: их задачи лежат в questions/probnik_only/
 и подключаются полем "questions" (список из 26 задач по порядку) вместо "tasks".
 """
-from .probnik_only import statgrad_2026_10
+from .probnik_only import (nicholas_2027_01, nicholas_2027_02, nicholas_2027_03, nicholas_2027_04, nicholas_2027_05,
+                           statgrad_2026_10)
 
 VARIANTS = [
+    # авторские варианты: структура демоверсии 2027, все условия, числа и рисунки свои (questions/probnik_only/nicholas_*)
+    *({
+        "key": f"nicholas_2027_{i:02d}",
+        "exam": "ege",
+        "title": f"Вариант {i} · nicholas_physics",
+        "source": "Авторский, по демоверсии ЕГЭ 2027",
+        "questions": m.QUESTIONS,
+    } for i, m in enumerate((nicholas_2027_01, nicholas_2027_02, nicholas_2027_03, nicholas_2027_04, nicholas_2027_05), 1)),
     {
         "key": "ege_2026_early_center",
         "exam": "ege",
