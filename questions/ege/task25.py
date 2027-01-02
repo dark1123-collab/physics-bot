@@ -1490,7 +1490,7 @@ QUESTIONS = [
             r"$$F = 2BI_1 l_2 + BI_2 l_2 = \frac{B\mathcal{E}Sl_2}{\rho}\left(\frac{2}{l_1 + l_2} + \frac{1}{\sqrt{l_1^2 + l_2^2}}\right)$$" "\n"
             "\n"
             "4) Подставляем:\n"
-            r"$$\frac{B\mathcal{E}Sl_2}{\rho} = \frac{0{,}1 \cdot 1{,}5 \cdot 0{,}2 \cdot 10^{-6} \cdot 0{,}15}{42 \cdot 10^{-8}} \approx 0{,}0107\ \text{Н·м}$$" "\n"
+            r"$$\frac{B\mathcal{E}Sl_2}{\rho} = \frac{0{,}1 \cdot 1{,}5 \cdot 0{,}2 \cdot 10^{-6} \cdot 0{,}15}{42 \cdot 10^{-8}} \approx 0{,}0107\ \text{Н} \cdot \text{м}$$" "\n"
             r"$$F \approx 0{,}0107 \cdot \left(\frac{2}{0{,}35} + \frac{1}{0{,}25}\right) \approx 0{,}0107 \cdot 9{,}71 \approx 0{,}1\ \text{Н}$$" "\n"
             "\n"
             "<b>Ответ:</b> $F \\approx 0{,}1$ Н."

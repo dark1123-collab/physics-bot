@@ -1527,7 +1527,7 @@
       </div>` : `
       <div class="group-title">Собрать свой вариант</div>
       <div class="card">
-        <div class="muted">Отметь номера — из каждого возьмём случайную задачу. Время — пропорционально баллам, полный вариант — ${fullTime}.</div>
+        <div class="muted">${ege ? "Прогноз ЕГЭ-2027: на каждом номере — самая вероятная тема по демоверсии, сборнику и ЕГКР этого года и по вариантам 2026 года. Отметь номера." : "Отметь номера — из каждого возьмём случайную задачу."} Время — пропорционально баллам, полный вариант — ${fullTime}.</div>
         <div class="btns">
           <button class="btn ghost" data-q="all">Все</button><button class="btn ghost" data-q="p1">Часть 1</button><button class="btn ghost" data-q="p2">Часть 2</button>
         </div>

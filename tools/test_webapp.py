@@ -699,6 +699,24 @@ async def check_api():
         a = await (await client.get(f"/api/probnik/{att['id']}", headers=ht)).json()
         if len(a["items"]) != 26 or any(it["part2"] != (it["n"] >= 21) for it in a["items"]):
             fail("состав полного варианта")
+        if a["title"] != "Прогноз ЕГЭ-2027":
+            fail(f"название полного варианта: {a['title']}")
+        # прогноз: темы только 2027 года — №21 без МКТ, №23 без механики и электричества, №25 без оптики; без повторов
+        banned = {21: r"идеальн\w+ газ|гели[яй]|аргон|азот|диаграмм", 23: r"резистор|магнитн|конденсатор|пружин",
+                  25: r"линз|решётк|фотон|фотоэффект"}
+        for _ in range(300):
+            used = set()
+            for n in range(1, 27):
+                qid = probnik.pick_for_number(n, "ege", used)
+                if qid in used:
+                    fail(f"прогноз: повтор задачи {qid}")
+                used.add(qid)
+                text = QUESTION_INDEX[qid][2]["text"]
+                if n in banned and re.search(banned[n], text, re.I):
+                    fail(f"прогноз №{n}: тема не 2027 года — {text[:80]}")
+        for n, rows in probnik.FORECAST.items():
+            if not rows or abs(sum(p for _, p, _ in rows) - 1) > 0.1:
+                fail(f"прогноз №{n}: темы без задач — {[(t, round(p, 2)) for t, p, _ in rows]}")
         conn = core.connect()
         stored = json.loads(conn.execute("SELECT items FROM probnik_attempts WHERE id = ?", (att["id"],)).fetchone()[0])
         conn.close()

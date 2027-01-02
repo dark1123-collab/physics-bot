@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from aiohttp import web
 
 import core
-from questions import QUESTION_INDEX, TRACKS
+from questions import QUESTION_INDEX, TRACKS, forecast
 from questions.sim_links import SIM_LINKS
 from questions.variants import VARIANTS
 from webapp import answers as ans
@@ -117,12 +117,32 @@ def numbers_available(exam: str = EXAM) -> list[int]:
     return [n for n in range(1, EXAMS[exam]["count"] + 1) if number_questions(exam, n)]
 
 
-def pick_for_number(n: int, exam: str = EXAM, used: set | None = None) -> str:
-    """Случайная задача номера; в первой части — из тех, где ответ вписывается как в бланке."""
+def variant_pool(n: int, exam: str) -> list[dict]:
+    """Задачи номера для своего варианта; в первой части — только с ответом, который вписывается как в бланке."""
     qs = number_questions(exam, n)
     if n not in EXAMS[exam]["part2"]:
-        blankable = [q for q in qs if ans.blank_answer(q)]
-        qs = blankable or qs
+        qs = [q for q in qs if ans.blank_answer(q)] or qs
+    return qs
+
+
+def build_forecast() -> dict:
+    """Прогноз ЕГЭ-2027 (questions/forecast.py) с учётом реальных вариантов 2026 года."""
+    real = {}
+    for v in RESOLVED:
+        if v["key"].startswith("ege_2026"):
+            for n, qid in zip(v["nums"], v["qids"]):
+                real.setdefault(n, []).append(QUESTION_INDEX[qid][2])
+    return forecast.build({n: variant_pool(n, "ege") for n in range(1, 27)}, real)
+
+
+FORECAST = build_forecast()
+
+
+def pick_for_number(n: int, exam: str = EXAM, used: set | None = None) -> str:
+    """Задача для своего варианта: ЕГЭ — по прогнозу 2027 года, ОГЭ — случайная. used — не повторять по возможности."""
+    if exam == "ege" and FORECAST.get(n):
+        return forecast.pick(FORECAST[n], used or ())["id"]
+    qs = variant_pool(n, exam)
     fresh = [q for q in qs if q["id"] not in (used or ())]   # ОГЭ №20–22 берутся из общего набора — без повторов
     return random.choice(fresh or qs)["id"]
 
@@ -361,6 +381,15 @@ async def api_home(request: web.Request) -> web.Response:
     return web.json_response(out)
 
 
+def recent_qids(uid: int, exam: str, last: int = 10) -> set[str]:
+    """Задачи из последних пробников ученика — в новый вариант они попадают в последнюю очередь."""
+    conn = core.connect()
+    rows = conn.execute("SELECT items FROM probnik_attempts WHERE user_id = ? AND exam = ? ORDER BY id DESC LIMIT ?",
+                        (uid, exam, last)).fetchall()
+    conn.close()
+    return {it["qid"] for (items,) in rows for it in json.loads(items)}
+
+
 async def api_start(request: web.Request) -> web.Response:
     uid = auth_user(request)
     body = await request.json()
@@ -383,13 +412,15 @@ async def api_start(request: web.Request) -> web.Response:
         nums = sorted({int(n) for n in body.get("numbers", []) if str(n).isdigit()} & set(numbers_available(exam)))
         if not nums:
             raise web.HTTPBadRequest(text="Выберите номера")
-        items, used = [], set()
+        items, used = [], recent_qids(uid, exam)
         for n in nums:
             qid = pick_for_number(n, exam, used)
             used.add(qid)
             items.append({"n": n, "qid": qid})
         name = "ОГЭ" if exam == "oge" else "ЕГЭ"
         title = f"Свой вариант {name}" if len(nums) < EXAMS[exam]["count"] else f"Полный вариант {name}"
+        if exam == "ege" and title.startswith("Полный"):
+            title = "Прогноз ЕГЭ-2027"
         key = None
     now = datetime.utcnow()
     deadline = now + timedelta(minutes=minutes_for([it["n"] for it in items], exam))

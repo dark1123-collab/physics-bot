@@ -74,6 +74,9 @@ def check(q, where):
     if not q.get("explanation"):
         errors.append(f"{where}: нет объяснения")
     # Текст уходит в Telegram как HTML: «a < b» ломает разметку — писать «&lt;».
+    for field in ("text", "explanation", "solution"):
+        if re.search(r"\\text\{[^}]*·", q.get(field) or ""):
+            errors.append(f"{where}: в {field} точка «·» внутри \\text{{}} — KaTeX покажет красное \\cdotp, пишите \\cdot снаружи")
     for field in ("text", "explanation", "source", "solution"):
         value = q.get(field) or ""
         if re.search(r"<(?!/?(b|i|u|s|pre|code|a)( [^<>]*)?>)", value):

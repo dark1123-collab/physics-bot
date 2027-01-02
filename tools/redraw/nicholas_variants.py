@@ -657,3 +657,94 @@ for sol in (False, True):
         arrow(ax, (-0.4, -0.15), (-0.4, -1.55), color=INK, lw=2.2)
         it(ax, -0.55, -1.35, "$\\vec{F}_{Л}$", ha="right")
     finish(fig, ax, "nv5_21" + ("_s" if sol else ""))
+
+
+# ═════════════ Замены по прогнозу ЕГЭ-2027 (2 января 2027) ═════════════
+def dial(name, hi, major, minor, value, letter, fmt=com):
+    fig, ax = canvas((6.0, 4.4))
+    cx, cy, R, a0, a1 = 0, -3.2, 5.0, 130, 50
+    _arc_scale(ax, cx, cy, R, a0, a1, 0, hi, major, minor, fmt=fmt, label_r=R + 0.6)
+    t = math.radians(a0 + (a1 - a0) * value / hi)
+    ax.plot([cx + r * math.cos(t) for r in (2.2, R + 0.35)], [cy + r * math.sin(t) for r in (2.2, R + 0.35)], color=ACCENT, lw=2.6, zorder=5)
+    txt(ax, -2.9, 2.4, letter, size=8, fontweight="bold")
+    finish(fig, ax, name)
+
+
+dial("nv1_19_volt", 6, 1, 5, 4.4, "V")
+dial("nv5_19", 250, 50, 5, 170, "кПа")
+
+plot("nv4_01", "t, с", "υ, м/с", (0, 11, 1), (0, 12, 2), rng(1, 10, 1), [2, 4, 6, 8, 10], [[(0, 0), (2, 10), (5, 10), (10, 0)]])
+plot("nv4_02_af", "F, Н", "a, м/с²", (0, 14, 2), (0, 4, 1), [2, 4, 6, 8, 10, 12], [1, 2, 3], [[(0, 0), (13.4, 3.35)]])
+plot("nv4_11", "t, с", "q, Кл", (0, 11, 1), (0, 10, 1), rng(1, 10, 1), [3, 6, 9], [[(0, 0), (4, 6), (10, 9)]])
+plot("nv4_14", "t, с", "I₁, А", (0, 7, 1), (0, 4, 1), rng(1, 6, 1), [1, 2, 3], [[(0, 0), (2, 3), (5, 3), (6, 0)]])
+plot("nv5_01", "t, с", "υₓ, м/с", (0, 11, 1), (-6, 6, 2), [1, 3, 4, 5, 6, 7, 8, 10], [-6, -4, -2, 2, 4], [[(0, -6), (4, 4), (7, 4), (10, -2)]], yneg=-6)
+
+# линза по клеткам: F = 2, источник в 3 клетках, изображение в 6 клетках за линзой
+fig, ax = canvas((9.2, 5.4))
+for x in range(-4, 8):
+    wire(ax, (x, -3), (x, 3), color="#cbd5e1", lw=0.9, z=0)
+for y in range(-3, 4):
+    wire(ax, (-4, y), (7, y), color="#cbd5e1", lw=0.9, z=0)
+wire(ax, (-4.2, 0), (7.2, 0), lw=1.5)
+ax.annotate("", (0, 2.75), (0, -2.75), arrowprops=dict(arrowstyle="<|-|>", color=ACCENT, lw=2.4, mutation_scale=18, shrinkA=0, shrinkB=0), zorder=4)
+for x in (-2, 2):
+    wire(ax, (x, -0.13), (x, 0.13), lw=2)
+    it(ax, x, -0.42, "F")
+dot(ax, -3, 1, r=0.1, color=RED)
+it(ax, -3.25, 1.32, "S")
+for k, (x, y) in enumerate(((3, -1), (4, -2), (6, 2), (6, -2)), 1):
+    dot(ax, x, y, r=0.1)
+    txt(ax, x + 0.28, y + 0.32, str(k))
+finish(fig, ax, "nv2_13")
+
+fig, ax = canvas((7.6, 2.4))
+wire(ax, (-0.8, 0), (7, 0), color=MUTED, lw=1.2, ls=(0, (5, 4)))
+for x, s, fc in ((0, "+", "#fecaca"), (3, "−", "#bfdbfe")):
+    ax.add_patch(Circle((x, 0), 0.28, fc=fc, ec=INK, lw=1.6, zorder=5))
+    txt(ax, x, 0, s, zorder=6)
+it(ax, 0, 0.62, "$q_1$")
+it(ax, 3, 0.62, "$q_2$")
+for x, s in ((1.5, "K"), (6, "M")):
+    dot(ax, x, 0)
+    it(ax, x, 0.42, s)
+dim(ax, (0, -0.75), (3, -0.75), "a", off=(0, 0.08))
+dim(ax, (3, -0.75), (6, -0.75), "a", off=(0, 0.08))
+finish(fig, ax, "nv3_14_beads")
+
+# стержень на двух нитях в вертикальном поле
+fig, ax = canvas((6.4, 4.6))
+hatch_line(ax, -0.4, 3.2, 5.4, 3.2, side=1)
+wire(ax, (-0.4, 3.2), (5.4, 3.2), lw=2)
+for x in (0.6, 4.4):
+    wire(ax, (x, 3.2), (x, 0.5), lw=1.6)
+wire(ax, (0.3, 0.5), (4.7, 0.5), lw=6, color="#64748b", z=3)
+arrow(ax, (1.9, 0.12), (3.1, 0.12), color=RED, lw=2)
+it(ax, 2.5, -0.2, "I")
+for x in (1.55, 2.5, 3.45):
+    arrow(ax, (x, 0.95), (x, 2.45), color=ACCENT, lw=1.8)
+it(ax, 3.68, 2.25, "$\\vec{B}$", ha="left")
+finish(fig, ax, "nv2_25_rod")
+
+fig, ax = canvas((6.0, 5.6))
+al = math.atan(0.75)
+L = 3.6
+px, py = L * math.sin(al), -L * math.cos(al)
+hatch_line(ax, -1, 0, 1.6, 0, side=1)
+wire(ax, (-1, 0), (1.6, 0), lw=2)
+wire(ax, (0, 0), (0, -2.6), color=MUTED, lw=1.2, ls=(0, (5, 4)))
+wire(ax, (0, 0), (px, py), lw=1.5)
+arc(ax, 0, 0, 1.0, -90, -90 + math.degrees(al))
+it(ax, 0.42, -1.28, "α")
+ax.add_patch(Circle((px, py), 0.2, fc="#94a3b8", ec=INK, lw=1.6, zorder=6))
+arrow(ax, (px, py), (px - 2.0 * math.sin(al), py + 2.0 * math.cos(al)), color=GREEN, lw=2.6)
+it(ax, px - 0.75, py + 1.55, "$2\\vec{T}$", ha="left")
+arrow(ax, (px, py), (px + 1.2, py), color=RED, lw=2.6)
+it(ax, px + 1.05, py + 0.38, "$\\vec{F}_A$")
+arrow(ax, (px, py), (px, py - 1.6), color=INK, lw=2.6)
+it(ax, px + 0.18, py - 1.35, "$m\\vec{g}$", ha="left")
+ox, oy = -1.0, -4.2
+arrow(ax, (ox, oy), (ox + 1.0, oy), color=MUTED, lw=1.3)
+arrow(ax, (ox, oy), (ox, oy + 1.0), color=MUTED, lw=1.3)
+it(ax, ox + 1.15, oy, "x", color=MUTED)
+it(ax, ox - 0.22, oy + 0.95, "y", color=MUTED)
+finish(fig, ax, "nv2_25_rod_s")
