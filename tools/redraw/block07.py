@@ -126,7 +126,7 @@ fa = arrow(ax, P, (P[0] + 220 * ur[1], P[1] - 220 * ur[0]), lw=2.6, ms=24, z=5) 
 fa.set_path_effects([pe.withStroke(linewidth=7, foreground="white"), pe.Normal()])   # поверх контура сферы — без двойной линии
 arrow(ax, P, (P[0], P[1] + 275), lw=2.6, ms=24)                                     # mg
 arrow(ax, P, (P[0], P[1] - 175), color=GREY, lw=1.8, ms=20)                         # y
-arrow(ax, P, (P[0] + 200, P[1]), color=GREY, lw=1.8, ms=20)                         # x
+arrow(ax, P, (P[0] - 200, P[1]), color=GREY, lw=2.6, ms=20, z=4)                    # x — к оси холма, поверх r
 aR = math.degrees(math.atan2(O[1] - P[1], P[0] - O[0]))
 px.angle(ax, O, 100, 0, aR)
 px.angle(ax, P, 78, 180, 180 + aR)
@@ -134,7 +134,7 @@ tx(ax, (2445, 112), r"$\vec{N}$", fs=FS)
 tx(ax, (2010, 80), r"$\vec{F}_{тр}$", fs=FS)
 tx(ax, (2300, 470), r"$m\vec{g}$", fs=FS)
 tx(ax, (2262, 85), "$y$", fs=FS, color=GREY)
-tx(ax, (2455, 300), "$x$", fs=FS, color=GREY)
+tx(ax, (2030, 290), "$x$", fs=FS, color=GREY)
 tx(ax, (1808, 230), "$x$", fs=FS)
 tx(ax, (1990, 228), "$r$", fs=FS)
 tx(ax, (2150, 415), "$R$", fs=FS)
